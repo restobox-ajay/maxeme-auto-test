@@ -35,7 +35,7 @@
                     <tr>
                         {{ mx.sort_th(page, 'date', 'Date') }}{{ mx.sort_th(page, 'status', 'Status') }}
                         {% if canBook %}<th>Appointment</th>{% endif %}
-                        {{ mx.sort_th(page, 'client', 'Client Info') }}<th>Vehicle</th><th>Previous Appointment</th><th>Reminder note</th><th>Phone number</th>{{ mx.sort_th(page, 'phoneStatus', 'Phone Status') }}<th>Email</th>{{ mx.sort_th(page, 'emailStatus', 'Email Status') }}
+                        {{ mx.sort_th(page, 'client', 'Client Info') }}<th>Vehicle</th><th>Previous Appointment</th><th>Reminder note</th><th>Phone number</th>{{ mx.sort_th(page, 'phoneStatus', 'Phone Status') }}<th>Email</th>{{ mx.sort_th(page, 'emailStatus', 'Email Status') }}<th>Sent Timestamp</th>
                         <th>Action</th>
                     </tr>
                     <tr class="filter-row">
@@ -47,6 +47,7 @@
                         <th><select data-filter-field="phone" aria-label="Filter phone status"><option value="">All</option>{% for status in phoneStatuses %}<option value="{{ status.value }}" {{ (page.query.filters.phone ?? '') == status.value ? 'selected' }}>{{ status.label }}</option>{% endfor %}</select></th>
                         <th><input type="search" value="{{ page.query.filters.emailAddress ?? '' }}" data-filter-field="emailAddress" placeholder="Search" aria-label="Search email"></th>
                         <th><select data-filter-field="email" aria-label="Filter email status"><option value="">All</option>{% for value, label in emailStatuses %}<option value="{{ value }}" {{ (page.query.filters.email ?? '') == value ? 'selected' }}>{{ label }}</option>{% endfor %}</select></th>
+                        <th></th>
                         <th></th>
                     </tr>
                 </thead>
@@ -62,7 +63,13 @@
                             <td class="mx-nowrap">{{ row.date|date('m/d/Y') }}<div class="muted-line">{{ row.date|date('g:i A') }}</div></td>
                             <td><span class="badge {{ row.statusBadge }}">{{ row.statusLabel }}</span></td>
                             {% if canBook %}
-                                <td>{% if row.status in ['new', 'unavailable', 'delayed'] %}<a class="button mx-btn-sm mx-success" href="{{ path('maxeme_appointment_new', { id: client.id, vehicle: vehicle.id }) }}">Book Appointment</a>{% endif %}</td>
+                                <td>{% if row.status in ['new', 'unavailable', 'delayed'] %}<a class="button mx-btn-sm mx-success" href="{{ path('maxeme_appointment_new', { id: client.id, vehicle: vehicle.id }) }}">Book Appointment</a>
+                                    {%- elseif entry and entry.bookedAppointment -%}
+                                        {# The appointment that booked it (Asana 1221044157583929): its repair order, else the appointment. #}
+                                        {%- set booked = entry.bookedAppointment -%}
+                                        {%- if booked.repairOrder -%}<a class="mx-nowrap" href="{{ path('maxeme_repair_order_edit', { id: booked.repairOrder.id }) }}">{{ ro_number(booked.repairOrder) }}</a>
+                                        {%- else -%}<a class="mx-nowrap" href="{{ path('maxeme_appointment_edit', { id: booked.id }) }}">{{ booked.startTime|date('m/d/Y g:i A') }}</a>{%- endif -%}
+                                    {%- endif %}</td>
                             {% endif %}
                             <td><a href="{{ path('maxeme_client_show', { id: client.id }) }}"><strong>{{ client.fullName }}</strong></a>{% if client.latestNote %}<div class="muted-line">{{ client.latestNote.text }}</div>{% endif %}</td>
                             <td>{{ vehicle.fullName }}{% if vehicle.mileage %}<div class="muted-line">{{ vehicle.mileage }} {{ vehicle.mileageUnit.label|lower }}</div>{% endif %}{% if vehicle.licensePlate %}<div class="muted-line">{{ vehicle.licensePlate }}</div>{% endif %}</td>
@@ -85,7 +92,9 @@
                                 {% endif %}
                             </td>
                             <td class="mx-nowrap">
-                                {% for n, number in client.phones %}<div class="phone-line" title="Phone Number {{ n }}">{{ mx_icon('phone') }} {{ number|phone }}</div>{% else %}<span class="muted-line">—</span>{% endfor %}
+                                {# Two numbers, the rest behind a "+" (mockup reminder-queue.html, spec). #}
+                                {% for n, number in client.phones|slice(0, 2, true) %}<div class="phone-line" title="Phone Number {{ n }}">{{ mx_icon('phone') }} {{ number|phone }}</div>{% else %}<span class="muted-line">—</span>{% endfor %}
+                                {% if client.phones|length > 2 %}<details class="mx-more-lines"><summary title="More phone numbers">+</summary>{% for n, number in client.phones|slice(2, null, true) %}<div class="phone-line" title="Phone Number {{ n }}">{{ mx_icon('phone') }} {{ number|phone }}</div>{% endfor %}</details>{% endif %}
                             </td>
                             <td>
                                 {% if canManage %}
@@ -103,12 +112,15 @@
                                     {% if entry.error %}<div class="muted-line">{{ entry.error }}</div>{% endif %}
                                 {% else %}<span class="muted-line">—</span>{% endif %}
                             </td>
+                            <td class="mx-nowrap">{% if entry and entry.sentAt %}{{ entry.sentAt|date('m/d/Y') }}<div class="muted-line">{{ entry.sentAt|date('g:i A') }}</div>{% else %}<span class="muted-line">—</span>{% endif %}</td>
                             <td>
                                 <div class="mx-actions">
                                     {% if entry %}
                                         <a class="button mx-btn-sm outline" href="{{ path('maxeme_reminder_queue_email', { id: entry.id }) }}">View email</a>
-                                        {% if canManage and entry.live %}
+                                        {% if canManage and entry.canSend %}
                                             <button type="button" class="button mx-btn-sm outline js-post-action" data-reload data-url="{{ path('maxeme_reminder_queue_resend', { id: entry.id }) }}" data-token="{{ csrf_token_value() }}">{{ entry.sentAt ? 'Resend' : 'Send now' }}</button>
+                                        {% endif %}
+                                        {% if canManage and entry.live %}
                                             <button type="button" class="button mx-btn-sm primary js-post-action" data-reload data-url="{{ path('maxeme_reminder_queue_resolve', { id: entry.id }) }}" data-token="{{ csrf_token_value() }}">Resolved</button>
                                         {% endif %}
                                     {% elseif canManage and reminder.status.isOpen %}
@@ -127,7 +139,7 @@
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="{{ 11 + (canBook ? 1 : 0) }}" class="empty-table-cell">No reminders match.</td></tr>
+                        <tr><td colspan="{{ 12 + (canBook ? 1 : 0) }}" class="empty-table-cell">No reminders match.</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

@@ -111,7 +111,7 @@ final class ServiceReminderQueue
             if ($appointment->getRepairOrder() !== null && $entry->getRepairOrder() === $appointment->getRepairOrder()) {
                 continue;
             }
-            $entry->changeStatus(ServiceReminderQueueStatus::Booked);
+            $entry->book($appointment);
             $booked[] = $entry;
         }
 

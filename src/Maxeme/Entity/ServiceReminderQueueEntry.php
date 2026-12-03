@@ -67,6 +67,11 @@ class ServiceReminderQueueEntry
     #[ORM\Column(nullable: true)]
     private ?\DateTimeImmutable $sentAt = null;
 
+    /** The appointment that booked it (shown in the Reminders' Appointment column; Asana 1221044157583929). */
+    #[ORM\ManyToOne(targetEntity: Appointment::class)]
+    #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
+    private ?Appointment $bookedAppointment = null;
+
     #[ORM\Column(length: 180, nullable: true)]
     private ?string $email;
 
@@ -144,6 +149,21 @@ class ServiceReminderQueueEntry
     {
         return in_array($this->status, [ServiceReminderQueueStatus::Queued, ServiceReminderQueueStatus::Sent, ServiceReminderQueueStatus::Error], true);
     }
+
+    /** Send now while live; Resend also once an email went out, even after it was booked or resolved (markSent keeps that status). */
+    public function canSend(): bool
+    {
+        return $this->isLive() || $this->sentAt !== null;
+    }
+
+    /** Booked by a new appointment of the client's vehicle. */
+    public function book(Appointment $appointment): void
+    {
+        $this->bookedAppointment = $appointment;
+        $this->changeStatus(ServiceReminderQueueStatus::Booked);
+    }
+
+    public function getBookedAppointment(): ?Appointment { return $this->bookedAppointment; }
 
     public function getId(): ?int { return $this->id; }
     public function getStatus(): ServiceReminderQueueStatus { return $this->status; }

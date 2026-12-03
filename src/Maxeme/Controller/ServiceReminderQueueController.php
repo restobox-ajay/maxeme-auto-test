@@ -92,12 +92,12 @@ final class ServiceReminderQueueController extends AbstractMaxemeController
         return $this->render('maxeme/reminder_queue/email.html.twig', ['entry' => $entry, 'email' => $content, 'isSentCopy' => $entry->getSentBody() !== null]);
     }
 
-    /** Send now / Resend: only while it is queued, sent or in error (audit fix 34181b0). */
+    /** Send now / Resend: while it is queued, sent or in error (audit fix 34181b0), and Resend once it was sent (Asana 1221044157583929). */
     #[Route('/{id}/resend', name: 'resend', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[RequiresPermission(Permission::REMINDER_EDIT)]
     public function resend(#[MapEntity] ServiceReminderQueueEntry $entry, Request $request, ServiceReminderEmail $email): Response
     {
-        if (!$entry->isLive()) {
+        if (!$entry->canSend()) {
             return $this->done($request, sprintf('This service reminder is %s: it is not sent again.', strtolower($entry->getStatus()->label())), false);
         }
         $sent = $email->send($entry);
