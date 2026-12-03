@@ -107,10 +107,10 @@
                 <tbody>
                     {% for appointment in past.items %}
                         <tr id="row_{{ appointment.id }}">
-                            <td data-label="Date">{{ appointment.startTime|date('Y-m-d') }}</td>
+                            <td data-label="Date">{{ appointment.startTime|date('m/d/Y') }}</td>
                             <td data-label="Time">{{ appointment.startTime|date('h:i A') }}</td>
                             <td data-label="Vehicle">{{ _self.vehicle_cell(appointment) }}</td>
-                            <td data-label="Duration">{{ appointment.durationInHours }}</td>
+                            <td data-label="Duration">{{ appointment.durationInHours|number_format(2) }} Hours</td>
                             <td data-label="Status">{{ appointment.status.label }}</td>
                             <td data-label="Repair Order">{{ _self.ro_cell(appointment, canEditRepairOrders) }}</td>
                             <td data-label="$" class="num">{{ _self.amount_cell(appointment) }}</td>
