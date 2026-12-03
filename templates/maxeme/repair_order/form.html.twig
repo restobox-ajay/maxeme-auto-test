@@ -49,7 +49,7 @@
         </div>
     {% endif %}
 
-    <form id="repair-order-form" method="post" {{ locked ? 'data-locked' }} {{ repairOrder.id is null ? 'data-new' }}data-tax-map="{{ tax_map()|json_encode }}"
+    <form id="repair-order-form" method="post" {{ locked ? 'data-locked' }} {{ repairOrder.id is null ? 'data-new' }} data-tax-map="{{ tax_map()|json_encode }}"
           data-line-items-url="{{ path('maxeme_service_line_items') }}"
           data-services-url="{{ path('maxeme_repair_order_services') }}"
           data-clients-url="{{ path('maxeme_repair_order_clients') }}"
