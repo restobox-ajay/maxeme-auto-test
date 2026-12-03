@@ -351,6 +351,15 @@ final class ConfigController extends AbstractAdminController
                 // the operator's own address and not the store's to read or redirect (#351).
                 'visibility' => AppSetting::VISIBILITY_TECH_SUPPORT,
             ],
+            'page_scripts' => [
+                'name' => 'Page Scripts',
+                'value' => null,
+                'description' => 'HTML pasted at the end of every page (not PDFs or emails) — the embed code of '
+                    . 'third-party JS widgets, e.g. <script src="…" async></script>. Printed as is, so only '
+                    . 'paste code from a widget provider you trust. Blank = no widgets.',
+                // Raw HTML on every page, the login screen included: the operator's to change, not the store's.
+                'visibility' => AppSetting::VISIBILITY_TECH_SUPPORT,
+            ],
             'billing_email' => [
                 'name' => 'Billing Email',
                 'value' => null,

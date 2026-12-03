@@ -108,10 +108,8 @@
             <script src="/assets/js/maxeme.js?v=28"></script>
         {% endblock %}
         {% block body_end %}{% endblock %}
-        {# Site-wide widgets from maxeme.page_scripts (config/packages/maxeme.yaml). #}
-        {% for pageScript in maxeme_page_scripts|default([]) %}
-            <script src="{{ pageScript.src }}"{% for name, value in pageScript.attrs|default({}) %} {{ name|e('html_attr') }}="{{ value }}"{% endfor %}{{ (pageScript.async ?? true) ? ' async' : '' }}></script>
-        {% endfor %}
+        {# Site-wide widgets: the Tech Support setting page_scripts (Settings), printed as is. #}
+        {{ app_setting('page_scripts')|default('')|raw }}
     </body>
 </html>
 

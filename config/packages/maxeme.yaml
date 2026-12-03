@@ -64,13 +64,6 @@ parameters:
         location_id: '%env(GHL_LOCATION_ID)%'
         review_tag: 'send-review-request'
 
-    # Third-party JS widgets loaded on every page (templates/base.html.twig, end of <body>; not
-    # PDFs or emails). Each entry: src, optional attrs (rendered as HTML attributes), optional
-    # async (default true). Empty the list to drop them all.
-    maxeme.page_scripts:
-        - src: 'https://sites.delivery.ideatest.ca/embed.js'
-          attrs: { data-site: 'b95bc68f-f047-4559-9bf7-db7c1744b978' }
-
     # Reminder Todo's: an appointment this many months ago, with nothing booked since, becomes a reminder.
     maxeme.reminder_after_months: 6
 
@@ -327,7 +320,6 @@ parameters:
 twig:
     globals:
         maxeme_company: '%maxeme.company%'
-        maxeme_page_scripts: '%maxeme.page_scripts%'
 
 doctrine:
     orm:
