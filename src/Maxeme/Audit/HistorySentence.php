@@ -7,11 +7,16 @@ namespace App\Maxeme\Audit;
 use App\Entity\AuditLog;
 use App\Maxeme\Accounting\Money;
 use App\Maxeme\Document\DocumentNumbers;
+use App\Entity\ProductInventory;
 use App\Maxeme\Entity\Invoice;
+use App\Maxeme\Entity\RepairOrderCharge;
+use App\Maxeme\Entity\ServiceReminderQueueEntry;
 use App\Maxeme\Enum\AppointmentStatus;
 use App\Maxeme\Enum\InvoiceStatus;
+use App\Maxeme\Enum\PhoneStatus;
 use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Enum\ServiceLineType;
+use App\Maxeme\Enum\ServiceReminderQueueStatus;
 use App\Maxeme\Enum\WorkStatus;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -32,7 +37,7 @@ use Twig\Attribute\AsTwigFunction;
 final class HistorySentence
 {
     /** Bookkeeping that changes with every save and says nothing to the reader. */
-    private const QUIET = ['lastUpdated', 'position', 'subtotal', 'chargeTotal', 'gst', 'pst', 'repairOrder', 'job', 'client', 'vehicle', 'statusBeforeInvoiced', 'lastModified', 'gstAmount', 'salesTax'];
+    private const QUIET = ['lastUpdated', 'position', 'subtotal', 'chargeTotal', 'gst', 'pst', 'repairOrder', 'job', 'client', 'vehicle', 'statusBeforeInvoiced', 'lastModified', 'gstAmount', 'salesTax', 'updatedAt', 'sentBody', 'sentSubject'];
 
     /** Fields whose stored value is an enum with a label() the shop sees, per record type. */
     private const ENUMS = [
@@ -40,6 +45,7 @@ final class HistorySentence
         'Appointment' => ['status' => AppointmentStatus::class],
         'RepairOrderJob' => ['workStatus' => WorkStatus::class],
         'Invoice' => ['status' => InvoiceStatus::class],
+        'ServiceReminderQueueEntry' => ['status' => ServiceReminderQueueStatus::class, 'phoneStatus' => PhoneStatus::class],
     ];
 
     private string $entityType = '';
@@ -73,6 +79,8 @@ final class HistorySentence
             'RepairOrder' => match ($action) { 'created' => 'Created the repair order', 'updated' => $this->changed('Changed repair order', $before, $after), default => null },
             'Invoice' => $this->invoice($log, $before, $after),
             'RepairOrderInventoryReservation' => $this->hold($action, $after + $before),
+            'ServiceReminderQueueEntry' => $this->reminder($log, $before, $after),
+            'ProductInventory' => $this->stock($log, $before, $after),
             'Appointment' => $this->named($action, 'appointment', $this->when($after['startTime'] ?? $before['startTime'] ?? null) ?? $this->currentWhen($log), $before, $after),
             default => null,
         };
@@ -138,10 +146,42 @@ final class HistorySentence
     private function charge(AuditLog $log, array $before, array $after): ?string
     {
         $snapshot = $after + $before;
-        $kind = ucfirst(str_replace('_', ' ', (string) ($snapshot['kind'] ?? 'fee')));
-        $label = trim((string) ($snapshot['label'] ?? ''));
+        $current = $this->current($log);
+        $current = $current instanceof RepairOrderCharge ? $current : null;
+        $kind = isset($snapshot['kind']) ? ucfirst(str_replace('_', ' ', (string) $snapshot['kind'])) : ($current?->getKind()->label() ?? 'Fee');
+        $label = trim((string) ($snapshot['label'] ?? $current?->getLabel() ?? ''));
 
         return $this->named($log->getAction(), strtolower($kind), $label !== '' ? $label : null, $before, $after, $after['amount'] ?? null);
+    }
+
+    /** "Queued reminder: BRAKE SERVICE, due 02/28/2027" / "Changed reminder BRAKE SERVICE: Status Queued → Booked". */
+    private function reminder(AuditLog $log, array $before, array $after): ?string
+    {
+        $current = $this->current($log);
+        $service = $after['serviceName'] ?? $before['serviceName'] ?? ($current instanceof ServiceReminderQueueEntry ? $current->getServiceName() : null);
+        $due = $this->when($after['dueAt'] ?? null);
+        // The rule, template and catalogue service behind it never change on their own.
+        $before = array_diff_key($before, ['rule' => 1, 'template' => 1, 'service' => 1]);
+        $after = array_diff_key($after, ['rule' => 1, 'template' => 1, 'service' => 1]);
+
+        return match ($log->getAction()) {
+            'created' => sprintf('Queued reminder%s%s', $service ? ': ' . $service : '', $due ? ', due ' . substr($due, 0, 10) : ''),
+            'deleted' => sprintf('Removed reminder%s', $service ? ': ' . $service : ''),
+            'emailed' => sprintf('Emailed reminder%s%s', $service ? ' ' . $service : '', ($to = $after['email'] ?? ($current instanceof ServiceReminderQueueEntry ? $current->getEmail() : null)) ? ' to ' . $to : ''),
+            default => $this->changed(sprintf('Changed reminder%s', $service ? ' ' . $service : ''), $before, $after),
+        };
+    }
+
+    /** A part's stock count: "Changed stock of Brake Pad (PAD-1) at Main: Shipped 0 → 3; Received -3 → 0". */
+    private function stock(AuditLog $log, array $before, array $after): ?string
+    {
+        $current = $this->current($log);
+        $what = 'stock';
+        if ($current instanceof ProductInventory) {
+            $what .= sprintf(' of %s (%s)%s', $current->getProduct()->getName(), $current->getProduct()->getSku(), $current->getWarehouse() !== null ? ' at ' . $current->getWarehouse()->getName() : '');
+        }
+
+        return $this->changed(($log->getAction() === 'created' ? 'Started ' : 'Changed ') . $what, $before, $after);
     }
 
     /** "Added service: NAME (30.00)", "Removed service: NAME", "Changed service NAME: Price 30.00 → 45.00". */
@@ -169,8 +209,8 @@ final class HistorySentence
             }
         }
 
-        // Saved with nothing a reader would see change (45 → 45.00): the lead alone.
-        return $parts === [] ? $lead : $lead . ': ' . implode('; ', $parts);
+        // Saved with nothing a reader would see change (45 → 45.00): say so, not "Changed".
+        return $parts === [] ? (string) preg_replace('/^Changed\b/', 'Saved', $lead) . ' (no change)' : $lead . ': ' . implode('; ', $parts);
     }
 
     private function value(mixed $value, string $field = ''): string
@@ -270,6 +310,8 @@ final class HistorySentence
     /** "unitPrice" → "Unit price". */
     private static function label(string $field): string
     {
+        $field = (string) preg_replace('/(?<=.)Quantity$/', '', $field);
+
         return ucfirst(strtolower((string) preg_replace('/(?<!^)[A-Z]/', ' $0', $field)));
     }
 
