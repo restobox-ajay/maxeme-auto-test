@@ -249,7 +249,7 @@
                                     <td data-label="When" class="mx-nowrap">{{ entry.occurredAt|date('m/d/Y h:i A') }}</td>
                                     <td data-label="User">{{ entry.actorName ?: '—' }}</td>
                                     <td data-label="Action"><span class="badge {{ { created: 'success', updated: 'info', deleted: 'danger' }[entry.action]|default('') }}">{{ entry.action|replace({ '_': ' ' }) }}</span></td>
-                                    <td data-label="What">{{ entry.summary }}</td>
+                                    <td data-label="What">{{ history_sentence(entry) }}</td>
                                 </tr>
                             {% else %}
                                 <tr><td colspan="4" class="empty-table-cell">No history yet.</td></tr>

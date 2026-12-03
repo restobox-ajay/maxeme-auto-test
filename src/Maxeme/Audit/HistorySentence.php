@@ -1,0 +1,259 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Maxeme\Audit;
+
+use App\Entity\AuditLog;
+use App\Maxeme\Accounting\Money;
+use App\Maxeme\Enum\AppointmentStatus;
+use App\Maxeme\Enum\RepairOrderStatus;
+use App\Maxeme\Enum\ServiceLineType;
+use App\Maxeme\Enum\WorkStatus;
+use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
+use Twig\Attribute\AsTwigFunction;
+
+/**
+ * A repair order's History in words a shop worker reads (Asana 1221044157583925: "who changed what at
+ * when"), instead of core's "RepairOrderJobLine #481 created.":
+ *
+ *   Added Parts line: Cecile Test Brake Pad × 2 to CECILE TEST BRAKE SERVICE
+ *   Changed service CECILE TEST BRAKE SERVICE: Price 30.00 → 45.00
+ *   Changed repair order: Status Estimate being built → Completed; Total 0.00 → 33.60
+ *
+ * Built when shown, from the row's before / after snapshot and the records it names (looked up now;
+ * one deleted since is named by its snapshot only), so older rows read the same way. Times in a
+ * snapshot are UTC and are shown in the shop's time. Rows of any other record keep core's summary.
+ */
+final class HistorySentence
+{
+    /** Bookkeeping that changes with every save and says nothing to the reader. */
+    private const QUIET = ['lastUpdated', 'position', 'subtotal', 'chargeTotal', 'gst', 'pst', 'repairOrder', 'job', 'client', 'vehicle', 'statusBeforeInvoiced'];
+
+    /** Fields whose stored value is an enum with a label() the shop sees, per record type. */
+    private const ENUMS = [
+        'RepairOrder' => ['status' => RepairOrderStatus::class],
+        'Appointment' => ['status' => AppointmentStatus::class],
+        'RepairOrderJob' => ['workStatus' => WorkStatus::class],
+    ];
+
+    private string $entityType = '';
+
+    private const NAME_GETTERS = ['getName', 'getFullName', 'getLabel', 'getTitle'];
+
+    /** @var array<string, ?class-string> */
+    private array $classes = [];
+
+    public function __construct(
+        private readonly EntityManagerInterface $entityManager,
+        #[Autowire(param: 'maxeme.timezone')]
+        private readonly string $timezone,
+    ) {
+    }
+
+    #[AsTwigFunction('history_sentence')]
+    public function describe(AuditLog $log): string
+    {
+        $before = self::decode($log->getDataBefore());
+        $after = self::decode($log->getDataAfter());
+        $action = $log->getAction();
+        $this->entityType = $log->getEntityType();
+
+        $sentence = match ($log->getEntityType()) {
+            'RepairOrderJobLine' => $this->line($log, $before, $after),
+            'RepairOrderJob' => $this->named($action, 'service', $before['name'] ?? $after['name'] ?? $this->currentName($log), $before, $after, $after['price'] ?? null),
+            'RepairOrderCharge' => $this->charge($log, $before, $after),
+            'RepairOrderNote' => $action === 'created' ? 'Added note: ' . trim((string) ($after['text'] ?? $after['note'] ?? '')) : null,
+            'RepairOrder' => match ($action) { 'created' => 'Created the repair order', 'updated' => $this->changed('Changed repair order', $before, $after), default => null },
+            'Appointment' => $this->named($action, 'appointment', $this->when($after['startTime'] ?? $before['startTime'] ?? null) ?? $this->currentWhen($log), $before, $after),
+            default => null,
+        };
+
+        return $sentence !== null && trim($sentence) !== '' ? $sentence : $log->getSummary();
+    }
+
+    /** "Added Parts line: Brake Pad × 2 to BRAKE SERVICE" / "Removed …" / "Changed …: Qty 1 → 2". */
+    private function line(AuditLog $log, array $before, array $after): ?string
+    {
+        $current = $this->current($log);
+        $snapshot = $after + $before;
+        $type = ServiceLineType::tryFrom((string) ($snapshot['type'] ?? '')) ?? (\is_object($current) && method_exists($current, 'getType') ? $current->getType() : null);
+        $item = $snapshot['itemName'] ?? null;
+        foreach (['product', 'labour', 'govtFee'] as $ref) {
+            $item ??= isset($snapshot[$ref]) ? $this->refName((string) $snapshot[$ref]) : null;
+        }
+        if ($item === null && \is_object($current) && method_exists($current, 'getItemLabel')) {
+            $item = $current->getItemLabel();
+        }
+        $job = isset($snapshot['job']) ? $this->refName((string) $snapshot['job']) : null;
+        if ($job === null && \is_object($current) && method_exists($current, 'getJob')) {
+            $job = $current->getJob()->getName();
+        }
+
+        $what = trim(sprintf('%s line: %s', $type?->label() ?? 'A', $item ?? ''), ': ');
+        $quantity = $after['quantity'] ?? $before['quantity'] ?? null;
+
+        return match ($log->getAction()) {
+            'created' => sprintf('Added %s%s%s', $what, $quantity !== null ? ' × ' . self::number((string) $quantity) : '', $job ? ' to ' . $job : ''),
+            'deleted' => sprintf('Removed %s%s', $what, $job ? ' from ' . $job : ''),
+            default => $this->changed(sprintf('Changed %s%s', $what, $job ? ' on ' . $job : ''), $before, $after),
+        };
+    }
+
+    private function charge(AuditLog $log, array $before, array $after): ?string
+    {
+        $snapshot = $after + $before;
+        $kind = ucfirst(str_replace('_', ' ', (string) ($snapshot['kind'] ?? 'fee')));
+        $label = trim((string) ($snapshot['label'] ?? ''));
+
+        return $this->named($log->getAction(), strtolower($kind), $label !== '' ? $label : null, $before, $after, $after['amount'] ?? null);
+    }
+
+    /** "Added service: NAME (30.00)", "Removed service: NAME", "Changed service NAME: Price 30.00 → 45.00". */
+    private function named(string $action, string $noun, ?string $name, array $before, array $after, mixed $amount = null): ?string
+    {
+        return match ($action) {
+            'created' => sprintf('Added %s%s%s', $noun, $name ? ': ' . $name : '', $amount !== null ? ' (' . Money::rounded((string) $amount) . ')' : ''),
+            'deleted' => sprintf('Removed %s%s', $noun, $name ? ': ' . $name : ''),
+            default => $this->changed(sprintf('Changed %s%s', $noun, $name ? ' ' . $name : ''), $before, $after),
+        };
+    }
+
+    /** "$lead: Field before → after; …", or null when only bookkeeping changed. */
+    private function changed(string $lead, array $before, array $after): ?string
+    {
+        $parts = [];
+        foreach (array_unique([...array_keys($before), ...array_keys($after)]) as $field) {
+            if (\in_array($field, self::QUIET, true)) {
+                continue;
+            }
+            $from = $this->value($before[$field] ?? null, (string) $field);
+            $to = $this->value($after[$field] ?? null, (string) $field);
+            if ($from !== $to) {
+                $parts[] = sprintf('%s %s → %s', self::label((string) $field), $from, $to);
+            }
+        }
+
+        // Saved with nothing a reader would see change (45 → 45.00): the lead alone.
+        return $parts === [] ? $lead : $lead . ': ' . implode('; ', $parts);
+    }
+
+    private function value(mixed $value, string $field = ''): string
+    {
+        return match (true) {
+            $value === null || $value === '' => '—',
+            isset(self::ENUMS[$this->entityType][$field]) && ($case = self::ENUMS[$this->entityType][$field]::tryFrom((string) $value)) !== null => $case->label(),
+            preg_match('/price|amount|total|cost/i', $field) === 1 && is_numeric($value) => (string) Money::rounded((string) $value),
+            \is_bool($value) => $value ? 'Yes' : 'No',
+            \is_array($value) => (string) json_encode($value),
+            \is_string($value) && preg_match('/^[A-Z]\w*#\d+$/', $value) === 1 => $this->refName($value) ?? $value,
+            \is_string($value) && ($when = $this->when($value)) !== null => $when,
+            \is_string($value) && preg_match('/^-?\d+(\.\d+)?$/', $value) === 1 => self::number($value),
+            \is_string($value) && preg_match('/^[a-z]+(_[a-z]+)+$|^[a-z]+$/', $value) === 1 => ucfirst(str_replace('_', ' ', $value)),
+            default => (string) $value,
+        };
+    }
+
+    /** A UTC "Y-m-d H:i[:s]" from a snapshot, in the shop's time. */
+    public function when(mixed $value): ?string
+    {
+        if (!\is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?/', $value) !== 1) {
+            return null;
+        }
+        try {
+            return (new \DateTimeImmutable($value, new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone($this->timezone))->format('m/d/Y g:i A');
+        } catch (\Exception) {
+            return null;
+        }
+    }
+
+    /** "RepairOrderJob#12" → that record's name now, or null when it is gone or has none. */
+    private function refName(string $ref): ?string
+    {
+        if (preg_match('/^(\w+)#(\d+)$/', $ref, $m) !== 1) {
+            return null;
+        }
+        $class = $this->classFor($m[1]);
+        $record = $class !== null ? $this->entityManager->find($class, (int) $m[2]) : null;
+
+        return $record !== null ? self::nameOf($record) : null;
+    }
+
+    private function current(AuditLog $log): ?object
+    {
+        $class = $this->classFor($log->getEntityType());
+
+        return $class !== null && $log->getEntityId() !== null ? $this->entityManager->find($class, $log->getEntityId()) : null;
+    }
+
+    private function currentName(AuditLog $log): ?string
+    {
+        $record = $this->current($log);
+
+        return $record !== null ? self::nameOf($record) : null;
+    }
+
+    private function currentWhen(AuditLog $log): ?string
+    {
+        $record = $this->current($log);
+
+        return $record !== null && method_exists($record, 'getStartTime') && $record->getStartTime() instanceof \DateTimeInterface
+            ? \DateTimeImmutable::createFromInterface($record->getStartTime())->setTimezone(new \DateTimeZone($this->timezone))->format('m/d/Y g:i A')
+            : null;
+    }
+
+    private static function nameOf(object $record): ?string
+    {
+        foreach (self::NAME_GETTERS as $getter) {
+            if (method_exists($record, $getter)) {
+                $name = $record->$getter();
+                if (\is_string($name) && trim($name) !== '') {
+                    return trim($name);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /** @return class-string|null the shop's (else core's) entity with that short name */
+    private function classFor(string $shortName): ?string
+    {
+        if (!\array_key_exists($shortName, $this->classes)) {
+            $this->classes[$shortName] = null;
+            foreach (['App\\Maxeme\\Entity\\', 'App\\Entity\\'] as $namespace) {
+                if (class_exists($namespace . $shortName) && !$this->entityManager->getMetadataFactory()->isTransient($namespace . $shortName)) {
+                    $this->classes[$shortName] = $namespace . $shortName;
+                    break;
+                }
+            }
+        }
+
+        return $this->classes[$shortName];
+    }
+
+    /** "unitPrice" → "Unit price". */
+    private static function label(string $field): string
+    {
+        return ucfirst(strtolower((string) preg_replace('/(?<!^)[A-Z]/', ' $0', $field)));
+    }
+
+    /** "2.0000" → "2", "45" → "45" (whole), "45.5" → "45.50". */
+    private static function number(string $value): string
+    {
+        if (preg_match('/^-?\d+(\.0+)?$/', $value) === 1) {
+            return (string) (int) $value;
+        }
+
+        return number_format((float) $value, 2, '.', '');
+    }
+
+    /** @return array<string, mixed> */
+    private static function decode(?string $json): array
+    {
+        $data = json_decode($json ?? '', true);
+
+        return \is_array($data) ? $data : [];
+    }
+}

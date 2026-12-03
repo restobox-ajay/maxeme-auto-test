@@ -5,6 +5,9 @@
     {{ value|json_encode }}
 {%- elseif value is same as(true) or value is same as(false) -%}
     {{ value ? 'yes' : 'no' }}
+{%- elseif value matches '/^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(:\\d{2})?$/' -%}
+    {# Snapshots keep times in UTC: shown in the shop's time (Asana 1221044157583925). #}
+    {{ date(value, 'UTC')|date('m/d/Y h:i A') }}
 {%- else -%}
     {{ value }}
 {%- endif -%}
