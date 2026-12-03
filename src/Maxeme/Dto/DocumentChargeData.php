@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Dto;
 
+use App\Maxeme\Accounting\Money;
 use App\Maxeme\Entity\AbstractDocumentCharge;
 use App\Maxeme\Enum\DocumentChargeKind;
 use App\Maxeme\Validation\Formatted;
@@ -59,7 +60,7 @@ final class DocumentChargeData
         $data->id = (string) $charge->getId();
         $data->kind = $charge->getKind()->value;
         $data->label = $charge->getLabel();
-        $data->amount = $charge->getAmount();
+        $data->amount = Money::rounded($charge->getAmount());
 
         return $data;
     }

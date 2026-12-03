@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Dto;
 
+use App\Maxeme\Accounting\Money;
 use App\Maxeme\Entity\AbstractServiceLine;
 use App\Maxeme\Enum\ServiceLineType;
 use App\Maxeme\Validation\Formatted;
@@ -79,7 +80,7 @@ final class ServiceLineData
         $data->itemId = $line->getItemId() !== null ? (string) $line->getItemId() : null;
         $data->itemLabel = $line->getType()->hasItem() ? $line->getItemLabel() : null;
         $data->quantity = $line->getQuantity();
-        $data->unitPrice = $line->getUnitPrice();
+        $data->unitPrice = Money::rounded($line->getUnitPrice());
         $data->chargeThrough = $line->isChargeThrough();
 
         return $data;

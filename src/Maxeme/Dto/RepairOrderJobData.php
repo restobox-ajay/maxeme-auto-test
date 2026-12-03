@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Dto;
 
+use App\Maxeme\Accounting\Money;
 use App\Maxeme\Entity\RepairOrderJob;
 use App\Maxeme\Enum\WorkStatus;
 use App\Maxeme\Validation\Formatted;
@@ -80,7 +81,7 @@ final class RepairOrderJobData
         $data->id = (string) $job->getId();
         $data->serviceId = $job->getService()?->getId() !== null ? (string) $job->getService()->getId() : null;
         $data->name = $job->getName();
-        $data->price = $job->getPrice();
+        $data->price = Money::rounded($job->getPrice());
         $data->category = $job->getService()?->getCategory()?->getPath();
         $data->technicianId = $job->getTechnician()?->getId() !== null ? (string) $job->getTechnician()->getId() : null;
         $data->technicianName = $job->getTechnician()?->getName();
