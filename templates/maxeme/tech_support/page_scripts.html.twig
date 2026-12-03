@@ -1,0 +1,17 @@
+{# Tech Support › Page Scripts. Vars: pageScripts (the embed code in force, or ''). #}
+{% extends 'admin/_main/layout.html.twig' %}
+{% block title %}Page Scripts · Tech Support | {{ site_name() }}{% endblock %}
+{% block admin_body %}
+    {% include 'maxeme/_page_header.html.twig' with { eyebrow: 'Tech Support', title: 'Page Scripts' } %}
+
+    <section class="panel">
+        <form class="form-grid" method="post" action="{{ path('maxeme_tech_support_page_scripts_save') }}">
+            {{ csrf_field() }}
+            <label class="span-2">Widget embed code
+                <textarea name="page_scripts" rows="10" spellcheck="false" style="font-family: monospace;" placeholder='<script src="https://…" async></script>'>{{ pageScripts }}</textarea>
+                <small class="muted-line">Pasted as is at the end of every page, the login page included (not PDFs or emails). Paste the embed code a widget provider gives you, one after another for several widgets; only use code from providers you trust. Blank = no widgets.</small>
+            </label>
+            <div class="form-actions span-2"><button class="button primary" type="submit">Save</button></div>
+        </form>
+    </section>
+{% endblock %}

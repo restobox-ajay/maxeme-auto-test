@@ -309,13 +309,14 @@ parameters:
               # Core's own log screens (Super Admin only).
               - { key: email_log, label: Email Log, route: admin_email_log, role: ROLE_SUPER_ADMIN }
               - { key: error_log, label: Error Log, route: admin_error_log, role: ROLE_SUPER_ADMIN }
-        # Core's phpLiteAdmin console: Tech Support only (not Super Admin).
+        # Tech Support only (not Super Admin): core's phpLiteAdmin console, and the site-wide JS widgets.
         - key: database
-          label: Database
+          label: Tech Support
           icon: database
           role: ROLE_TECH_SUPPORT
           children:
               - { key: database_console, label: Database Console, route: admin_db_console, match: [admin_db_] }
+              - { key: page_scripts, label: Page Scripts, route: maxeme_tech_support_page_scripts, match: [maxeme_tech_support_page_scripts] }
 
 twig:
     globals:
