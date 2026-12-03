@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Maxeme\Command;
 
 use App\Maxeme\Entity\RepairOrder;
+use App\Maxeme\Inventory\RepairOrderStockIssue;
 use App\Maxeme\Inventory\RepairOrderStockSubscriber;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -23,6 +24,7 @@ final class SyncRepairOrderStockCommand
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
         private readonly RepairOrderStockSubscriber $stock,
+        private readonly RepairOrderStockIssue $issue,
     ) {
     }
 
@@ -32,7 +34,8 @@ final class SyncRepairOrderStockCommand
         foreach ($repairOrders as $repairOrder) {
             $this->stock->reconcile($repairOrder);
         }
-        $io->success(sprintf('%d repair order(s) checked.', \count($repairOrders)));
+        $rebucketed = $this->issue->rebucketIssued();
+        $io->success(sprintf('%d repair order(s) checked; %d stock row(s) moved from Received to Shipped.', \count($repairOrders), $rebucketed));
 
         return Command::SUCCESS;
     }

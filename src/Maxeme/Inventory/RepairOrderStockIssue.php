@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Inventory;
 
+use App\Entity\InvoiceInventoryReservation;
 use App\Entity\ProductCore;
+use App\Entity\ProductInventory;
 use App\Entity\Warehouse;
+use App\Maxeme\Entity\RepairOrderInventoryReservation;
 use App\Maxeme\Document\DocumentNumbers;
 use App\Maxeme\Entity\Invoice;
 use App\Maxeme\Entity\RepairOrder;
@@ -140,8 +143,80 @@ final class RepairOrderStockIssue
         foreach ([$back, $out] as $request) {
             if (!$request->isEmpty()) {
                 $this->movements->apply($request);
+                $this->countAsShipped($request, $warehouse);
             }
         }
+    }
+
+    /**
+     * Core books a plain withdrawal against Received (stock that left with no destination), so the
+     * stock grid read "Received âˆ’3, Shipped 0" for parts used on an invoiced repair order. They were
+     * shipped (Movement History says so), so what the movement took off Received goes to Shipped
+     * instead, and back again when the parts return. Available does not change.
+     */
+    private function countAsShipped(MovementRequest $request, Warehouse $warehouse): void
+    {
+        $products = [];
+        foreach ($request->lines() as $line) {
+            $products[(int) $line['product']->getId()] = $line['product'];
+        }
+        foreach ($products as $product) {
+            $delta = $request->receivedDelta($product, $warehouse);
+            $row = $this->entityManager->getRepository(ProductInventory::class)->findOneBy(['product' => $product, 'warehouse' => $warehouse]);
+            if ($row === null || QuantityScale::compare($delta, 0) === 0) {
+                continue;
+            }
+            $row->setReceivedQuantity(QuantityScale::sub($row->getReceivedQuantity(), $delta))
+                ->adjustShipped(QuantityScale::sub('0', $delta))
+                ->touch();
+        }
+        $this->entityManager->flush();
+    }
+
+    /**
+     * For parts issued before countAsShipped() existed: Shipped should be the shipped holds plus what
+     * every repair order's movements took out; whatever is missing is moved from Received. Safe to
+     * run again (nothing moves once they agree). Returns how many stock rows changed.
+     */
+    public function rebucketIssued(): int
+    {
+        $warehouse = $this->warehouses->warehouseForRegionName($this->warehouse['region']);
+        if (!$warehouse instanceof Warehouse) {
+            return 0;
+        }
+
+        $issued = [];
+        foreach ($this->entityManager->getRepository(RepairOrder::class)->findBy(['holdsStock' => true]) as $repairOrder) {
+            foreach ($repairOrder->getId() !== null ? $this->issuedByProduct($repairOrder->getId()) : [] as $productId => $quantity) {
+                $issued[$productId] = QuantityScale::add($issued[$productId] ?? '0', $quantity);
+            }
+        }
+
+        $changed = 0;
+        foreach ($issued as $productId => $quantity) {
+            $row = $this->entityManager->getRepository(ProductInventory::class)->findOneBy(['product' => $productId, 'warehouse' => $warehouse]);
+            if ($row === null || QuantityScale::compare($quantity, 0) <= 0) {
+                continue;
+            }
+            $held = '0';
+            foreach ([RepairOrderInventoryReservation::class, InvoiceInventoryReservation::class] as $reservation) {
+                $sum = $this->entityManager->createQueryBuilder()
+                    ->select('COALESCE(SUM(r.quantity), 0)')->from($reservation, 'r')
+                    ->where('r.product = :product AND r.warehouse = :warehouse AND r.bucket = :shipped')
+                    ->setParameter('product', $productId)->setParameter('warehouse', $warehouse)
+                    ->setParameter('shipped', InvoiceInventoryReservation::BUCKET_SHIPPED)
+                    ->getQuery()->getSingleScalarResult();
+                $held = QuantityScale::add($held, QuantityScale::canonical((string) $sum));
+            }
+            $missing = QuantityScale::sub(QuantityScale::add($held, $quantity), $row->getShippedQuantity());
+            if (QuantityScale::compare($missing, 0) > 0) {
+                $row->setReceivedQuantity(QuantityScale::add($row->getReceivedQuantity(), $missing))->adjustShipped($missing)->touch();
+                ++$changed;
+            }
+        }
+        $this->entityManager->flush();
+
+        return $changed;
     }
 
     /**
