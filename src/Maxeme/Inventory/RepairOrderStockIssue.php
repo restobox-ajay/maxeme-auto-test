@@ -150,7 +150,7 @@ final class RepairOrderStockIssue
 
     /**
      * Core books a plain withdrawal against Received (stock that left with no destination), so the
-     * stock grid read "Received âˆ’3, Shipped 0" for parts used on an invoiced repair order. They were
+     * stock grid read "Received -3, Shipped 0" for parts used on an invoiced repair order. They were
      * shipped (Movement History says so), so what the movement took off Received goes to Shipped
      * instead, and back again when the parts return. Available does not change.
      */

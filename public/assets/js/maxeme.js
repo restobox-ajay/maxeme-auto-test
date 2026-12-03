@@ -259,6 +259,75 @@
 }());
 
 /*
+ * A pop-up form keeps what was typed when the save is refused (Asana 1221044157583933). A modal form
+ * posts and the controller redirects back with error flashes, which used to leave the pop-up closed
+ * and empty. On submit its values are kept for this tab; when the next page of the same list comes
+ * back with an error, the pop-up opens again pointed at the same action, with the values and the
+ * errors inside it. Passwords and the CSRF token are never kept; any other page load forgets them.
+ */
+(function () {
+    'use strict';
+
+    var KEY = 'mxModalDraft';
+    var SKIP = /^(_token|_csrf_token|.*password.*)$/i;
+
+    document.addEventListener('submit', function (event) {
+        var form = event.target;
+        var modal = form.closest ? form.closest('.admin-modal-overlay[id]') : null;
+        if (!modal || (form.method || '').toLowerCase() !== 'post') { return; }
+        var values = [];
+        Array.prototype.forEach.call(form.elements, function (field) {
+            if (!field.name || SKIP.test(field.name) || field.type === 'file' || field.disabled) { return; }
+            if ((field.type === 'checkbox' || field.type === 'radio') && !field.checked) { return; }
+            if (field.tagName === 'SELECT' && field.multiple) {
+                Array.prototype.forEach.call(field.selectedOptions, function (o) { values.push([field.name, o.value]); });
+                return;
+            }
+            values.push([field.name, field.value]);
+        });
+        try {
+            window.sessionStorage.setItem(KEY, JSON.stringify({ path: window.location.pathname, modal: modal.id, action: form.getAttribute('action'), values: values }));
+        } catch (e) { /* no storage */ }
+    }, true);
+
+    var draft = null;
+    try { draft = JSON.parse(window.sessionStorage.getItem(KEY) || 'null'); window.sessionStorage.removeItem(KEY); } catch (e) { draft = null; }
+    if (!draft || draft.path !== window.location.pathname) { return; }
+
+    var errors = Array.prototype.map.call(document.querySelectorAll('.flash-message[data-type="error"]'), function (el) { return el.textContent.trim(); });
+    var modal = document.getElementById(draft.modal);
+    var form = modal ? modal.querySelector('form') : null;
+    if (errors.length === 0 || !form) { return; }
+
+    if (draft.action) { form.setAttribute('action', draft.action); }
+    form.reset();
+    var byName = {};
+    draft.values.forEach(function (pair) { (byName[pair[0]] = byName[pair[0]] || []).push(pair[1]); });
+    Array.prototype.forEach.call(form.elements, function (field) {
+        if (!field.name || SKIP.test(field.name) || field.type === 'file') { return; }
+        var kept = byName[field.name] || [];
+        if (field.type === 'checkbox' || field.type === 'radio') {
+            field.checked = kept.indexOf(field.value) !== -1;
+        } else if (field.tagName === 'SELECT' && field.multiple) {
+            Array.prototype.forEach.call(field.options, function (o) { o.selected = kept.indexOf(o.value) !== -1; });
+        } else if (field.type !== 'hidden' || kept.length) {
+            field.value = kept.length ? kept[0] : '';
+        }
+        field.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+
+    var box = document.createElement('div');
+    box.className = 'alert error mx-modal-errors';
+    box.setAttribute('role', 'alert');
+    errors.forEach(function (message, n) {
+        if (n) { box.appendChild(document.createElement('br')); }
+        box.appendChild(document.createTextNode(message));
+    });
+    form.insertBefore(box, form.firstChild);
+    modal.classList.add('is-visible');
+}());
+
+/*
  * An item autocomplete under a text input inside a .mx-name-group (the invoice builder's items, the
  * service page's lines): MxAutocomplete.attach(root, selector, options), options being
  *   url(input, term)  the JSON URL to ask, or null for no menu; it answers [{ label, value, price,
