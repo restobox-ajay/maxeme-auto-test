@@ -423,7 +423,6 @@
                         <option value="1" {{ product.visible == 'No' ? 'selected' : '' }}>Private — hidden from the catalogue</option>
                     </select>
                     {% for companyId in product.privateCompanyIds|default([]) %}<input type="hidden" name="private_companies[]" value="{{ companyId }}">{% endfor %}
-                    <small>Choosing customers for a private product needs B2B, which is off for this shop.</small>
                 </label>
                 <script>
                     (function () {

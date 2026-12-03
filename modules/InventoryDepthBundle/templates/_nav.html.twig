@@ -2,7 +2,8 @@
 <section class="panel compact-panel">
     <div class="panel-title-row">
         <div>
-            <p class="eyebrow">Apps › Inventory › Inventory Depth</p>
+            {# Maxeme: the shop's own menu path (mockup data-crumb), not the module's. #}
+            <p class="eyebrow">{{ eyebrow|default('Parts & Service › Products') }}</p>
             <h1>{{ heading }}</h1>
         </div>
         <div class="panel-actions">

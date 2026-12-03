@@ -9,7 +9,7 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * How an invoice is paid (Config › Settings › Payment Types), e.g. Cash 1 (NT) or Debit. The invoice
- * builder offers the active ones in list order; the Summary Report has a tab for each.
+ * builder offers the active ones in list order; the Payment Report filters by them.
  */
 #[ORM\Entity(repositoryClass: PaymentTypeRepository::class)]
 #[ORM\Table(name: 'maxeme_payment_type')]
