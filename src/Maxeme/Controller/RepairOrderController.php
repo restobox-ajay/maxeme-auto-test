@@ -351,6 +351,6 @@ final class RepairOrderController extends AbstractMaxemeController
     {
         $plate = $vehicle->getLicensePlate();
 
-        return ['id' => $vehicle->getId(), 'label' => $vehicle->getFullName() . ($plate !== null && $plate !== '' ? ' · ' . $plate : ''), 'mileage' => $vehicle->getMileage()];
+        return ['id' => $vehicle->getId(), 'label' => $vehicle->getFullName() . ($plate !== null && $plate !== '' ? ' · ' . $plate : ''), 'mileage' => $vehicle->getMileage(), 'mileageUnit' => $vehicle->getMileageUnit()->value];
     }
 }

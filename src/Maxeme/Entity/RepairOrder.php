@@ -183,10 +183,11 @@ class RepairOrder implements HasNotes
     public function getId(): ?int { return $this->id; }
 
     public function getStatus(): RepairOrderStatus { return $this->status; }
-    /** Once the work is done, every appointment of it that was not called off is completed. */
+    /** Once the work is done, every appointment of it that was not called off is completed, and every service's work is Done. */
     public function setStatus(RepairOrderStatus $status): self
     {
         $this->status = $status;
+        $this->markJobsDone();
         if ($status->isWorkDone()) {
             foreach ($this->appointments as $appointment) {
                 if (!$appointment->getStatus()->isCalledOff() && $appointment->getStatus() !== AppointmentStatus::Complete) {
@@ -409,6 +410,20 @@ class RepairOrder implements HasNotes
     public function replaceJobs(array $jobs): void
     {
         self::replace($this->jobs, $jobs, $this);
+        $this->markJobsDone();
+    }
+
+    /** A completed, picked-up or invoiced repair order has no service still "Not started" (Asana 1221044157583917). */
+    private function markJobsDone(): void
+    {
+        if (!$this->status->isWorkDone()) {
+            return;
+        }
+        foreach ($this->jobs as $job) {
+            if ($job->getWorkStatus() !== WorkStatus::Done) {
+                $job->setWorkStatus(WorkStatus::Done);
+            }
+        }
     }
 
     /** @return list<RepairOrderCharge> in order */

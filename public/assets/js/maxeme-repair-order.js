@@ -126,11 +126,25 @@
             var element = document.createElement('option');
             element.value = option.id;
             element.textContent = option.label;
+            element.setAttribute('data-mileage', option.mileage || '');
+            element.setAttribute('data-mileage-unit', option.mileageUnit || '');
             vehicle.appendChild(element);
         });
         vehicle.appendChild(keepNew);
         vehicle.value = vehicles.length === 1 ? String(vehicles[0].id) : '';
         newVehicle.hidden = true;
+        fillMileage();
+    }
+
+    /* The Odometer starts at the chosen vehicle's mileage on file, unless one was typed already (Asana 1221044157583917). */
+    var mileage = form.querySelector('input[name="mileage"]');
+    var mileageUnit = form.querySelector('select[name="mileage_unit"]');
+    function fillMileage() {
+        var picked = vehicle.options[vehicle.selectedIndex];
+        var onFile = picked ? picked.getAttribute('data-mileage') : '';
+        if (!mileage || mileage.value.trim() !== '' || !onFile) { return; }
+        mileage.value = onFile;
+        if (mileageUnit && picked.getAttribute('data-mileage-unit')) { mileageUnit.value = picked.getAttribute('data-mileage-unit'); }
     }
 
     /* The pickup address: the chosen customer's address book, none by default (mockup a38e7a2). */
@@ -193,7 +207,8 @@
         }
     });
 
-    vehicle.addEventListener('change', function () { newVehicle.hidden = vehicle.value !== 'new'; });
+    vehicle.addEventListener('change', function () { newVehicle.hidden = vehicle.value !== 'new'; fillMileage(); });
+    if (form.hasAttribute('data-new')) { fillMileage(); }
 
     /* ── Appointments ──────────────────────────────────────────────────────── */
     var appointments = $('#ro-appointment-body');

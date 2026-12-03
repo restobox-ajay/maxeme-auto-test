@@ -49,7 +49,7 @@
         </div>
     {% endif %}
 
-    <form id="repair-order-form" method="post" {{ locked ? 'data-locked' }} data-tax-map="{{ tax_map()|json_encode }}"
+    <form id="repair-order-form" method="post" {{ locked ? 'data-locked' }} {{ repairOrder.id is null ? 'data-new' }}data-tax-map="{{ tax_map()|json_encode }}"
           data-line-items-url="{{ path('maxeme_service_line_items') }}"
           data-services-url="{{ path('maxeme_repair_order_services') }}"
           data-clients-url="{{ path('maxeme_repair_order_clients') }}"
@@ -99,7 +99,7 @@
                     <div class="section-label">Vehicle</div>
                     <select id="ro-vehicle" name="vehicle_id" aria-label="Vehicle" class="{{ errors.vehicleId is defined ? 'is-invalid' }}">
                         <option value="">{{ client or data.clientId == 'new' ? '(none)' : 'Choose the customer first' }}</option>
-                        {% for vehicle in clientVehicles %}<option value="{{ vehicle.id }}" {{ data.vehicleId == vehicle.id ~ '' ? 'selected' }}>{{ vehicle.label }}</option>{% endfor %}
+                        {% for vehicle in clientVehicles %}<option value="{{ vehicle.id }}" data-mileage="{{ vehicle.mileage }}" data-mileage-unit="{{ vehicle.mileageUnit }}" {{ data.vehicleId == vehicle.id ~ '' ? 'selected' }}>{{ vehicle.label }}</option>{% endfor %}
                         <option value="new" {{ data.vehicleId == 'new' ? 'selected' }}>+ New vehicle</option>
                     </select>
                     <div id="ro-new-vehicle" class="mx-ro-new" {{ data.vehicleId != 'new' ? 'hidden' }}>
@@ -274,5 +274,5 @@
 {% block javascripts %}
     {{ parent() }}
     <script src="/assets/js/maxeme-service-lines.js?v=2"></script>
-    <script src="/assets/js/maxeme-repair-order.js?v=5"></script>
+    <script src="/assets/js/maxeme-repair-order.js?v=6"></script>
 {% endblock %}
