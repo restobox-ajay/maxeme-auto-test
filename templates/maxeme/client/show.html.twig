@@ -18,7 +18,8 @@
             <div>
                 <p class="eyebrow">Client</p>
                 <h1 id="client-fullname">{{ client.fullName }}</h1>
-                <p class="lead">Client #{{ client.id }}{{ client.primaryAddress ? ' · ' ~ client.primaryAddress.oneLine }}</p>
+                {# The first two addresses of the book (spec: "Top 2 address will show on customer profile page"; Asana 1221044157583931). #}
+                <p class="lead">Client #{{ client.id }}{% for address in client.addresses|slice(0, 2) %} · {{ address.label ? address.label ~ ': ' }}{{ address.oneLine }}{% endfor %}</p>
             </div>
             <div class="panel-actions">
                 <a class="button back-button" href="{{ path('maxeme_client_index') }}">Back</a>
