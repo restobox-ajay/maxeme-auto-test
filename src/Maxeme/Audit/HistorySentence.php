@@ -6,7 +6,10 @@ namespace App\Maxeme\Audit;
 
 use App\Entity\AuditLog;
 use App\Maxeme\Accounting\Money;
+use App\Maxeme\Document\DocumentNumbers;
+use App\Maxeme\Entity\Invoice;
 use App\Maxeme\Enum\AppointmentStatus;
+use App\Maxeme\Enum\InvoiceStatus;
 use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Enum\ServiceLineType;
 use App\Maxeme\Enum\WorkStatus;
@@ -29,13 +32,14 @@ use Twig\Attribute\AsTwigFunction;
 final class HistorySentence
 {
     /** Bookkeeping that changes with every save and says nothing to the reader. */
-    private const QUIET = ['lastUpdated', 'position', 'subtotal', 'chargeTotal', 'gst', 'pst', 'repairOrder', 'job', 'client', 'vehicle', 'statusBeforeInvoiced'];
+    private const QUIET = ['lastUpdated', 'position', 'subtotal', 'chargeTotal', 'gst', 'pst', 'repairOrder', 'job', 'client', 'vehicle', 'statusBeforeInvoiced', 'lastModified', 'gstAmount', 'salesTax'];
 
     /** Fields whose stored value is an enum with a label() the shop sees, per record type. */
     private const ENUMS = [
         'RepairOrder' => ['status' => RepairOrderStatus::class],
         'Appointment' => ['status' => AppointmentStatus::class],
         'RepairOrderJob' => ['workStatus' => WorkStatus::class],
+        'Invoice' => ['status' => InvoiceStatus::class],
     ];
 
     private string $entityType = '';
@@ -47,6 +51,7 @@ final class HistorySentence
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
+        private readonly DocumentNumbers $numbers,
         #[Autowire(param: 'maxeme.timezone')]
         private readonly string $timezone,
     ) {
@@ -66,11 +71,40 @@ final class HistorySentence
             'RepairOrderCharge' => $this->charge($log, $before, $after),
             'RepairOrderNote' => $action === 'created' ? 'Added note: ' . trim((string) ($after['text'] ?? $after['note'] ?? '')) : null,
             'RepairOrder' => match ($action) { 'created' => 'Created the repair order', 'updated' => $this->changed('Changed repair order', $before, $after), default => null },
+            'Invoice' => $this->invoice($log, $before, $after),
+            'RepairOrderInventoryReservation' => $this->hold($action, $after + $before),
             'Appointment' => $this->named($action, 'appointment', $this->when($after['startTime'] ?? $before['startTime'] ?? null) ?? $this->currentWhen($log), $before, $after),
             default => null,
         };
 
         return $sentence !== null && trim($sentence) !== '' ? $sentence : $log->getSummary();
+    }
+
+    /** "Issued invoice INV-015844" / "Changed invoice INV-015844: Status Unpaid → Paid; Payment type → Cash". */
+    private function invoice(AuditLog $log, array $before, array $after): ?string
+    {
+        $invoice = $this->current($log);
+        $number = $invoice instanceof Invoice ? ' ' . $this->numbers->number($invoice) : '';
+
+        return match ($log->getAction()) {
+            'created' => 'Issued invoice' . $number,
+            'deleted' => 'Deleted invoice' . $number,
+            default => $this->changed('Changed invoice' . $number, $before, $after),
+        };
+    }
+
+    /** The repair order's stock hold on a part: "Held in stock: Brake Pad × 1 (Shipped)" / "Released stock hold: Brake Pad × 1". */
+    private function hold(string $action, array $snapshot): ?string
+    {
+        $product = isset($snapshot['product']) ? $this->refName((string) $snapshot['product']) : null;
+        $product ??= isset($snapshot['product_id']) ? $this->refName('ProductCore#' . (int) $snapshot['product_id']) : null;
+        $what = trim(($product ?? 'a part') . (isset($snapshot['quantity']) ? ' × ' . self::number((string) $snapshot['quantity']) : ''));
+
+        return match ($action) {
+            'created' => sprintf('Held in stock: %s%s', $what, isset($snapshot['bucket']) ? ' (' . ucfirst(str_replace('_', ' ', (string) $snapshot['bucket'])) . ')' : ''),
+            'deleted' => 'Released stock hold: ' . $what,
+            default => $this->changed('Changed stock hold: ' . $what, [], []),
+        };
     }
 
     /** "Added Parts line: Brake Pad × 2 to BRAKE SERVICE" / "Removed …" / "Changed …: Qty 1 → 2". */
