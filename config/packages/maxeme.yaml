@@ -215,13 +215,14 @@ parameters:
               # Core's own log screens (Super Admin only).
               - { key: email_log, label: Email Log, route: admin_email_log, role: ROLE_SUPER_ADMIN }
               - { key: error_log, label: Error Log, route: admin_error_log, role: ROLE_SUPER_ADMIN }
-        # Core's phpLiteAdmin console (Super Admin, and Tech Support by inheritance).
+        # Core's phpLiteAdmin console (Super Admin, and Tech Support by inheritance), and the one-click System Update (Tech Support only).
         - key: database
           label: Database
           icon: database
           role: ROLE_SUPER_ADMIN
           children:
               - { key: database_console, label: Database Console, route: admin_db_console, match: [admin_db_] }
+              - { key: system_update, label: System Update, route: admin_system_update, role: ROLE_TECH_SUPPORT, match: [admin_system_update] }
 
 twig:
     globals:
