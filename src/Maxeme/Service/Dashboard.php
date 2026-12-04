@@ -21,7 +21,9 @@ use Doctrine\ORM\EntityManagerInterface;
 /**
  * The Dashboard (mockup 345c037): today's appointments, what is in the shop, what is ready for pick
  * up, unpaid invoices of the last 30 days and the "Needs attention" counts. Work is current when its
- * repair order has an appointment within two weeks either side of today; older records are history.
+ * repair order has an appointment within two weeks either side of today, or (QA #17: walk-ins and
+ * repair orders made straight from New Repair Order have none) was created or changed in the last
+ * 30 days; older records are history.
  */
 final class Dashboard
 {
@@ -64,9 +66,10 @@ final class Dashboard
         /** @var list<RepairOrder> $current */
         $current = $this->entityManager->createQueryBuilder()
             ->select('ro')->from(RepairOrder::class, 'ro')
-            ->andWhere('ro.id IN (SELECT IDENTITY(a2.repairOrder) FROM ' . Appointment::class . ' a2 WHERE a2.startTime >= :from AND a2.startTime < :to)')
+            ->andWhere('ro.id IN (SELECT IDENTITY(a2.repairOrder) FROM ' . Appointment::class . ' a2 WHERE a2.startTime >= :from AND a2.startTime < :to) OR ro.lastUpdated >= :recent OR ro.createdOn >= :recent')
             ->andWhere('ro.status IN (:statuses)')
             ->setParameter('from', $utc($today->modify('-14 days')))->setParameter('to', $utc($today->modify('+15 days')))
+            ->setParameter('recent', $utc($today->modify('-30 days')))
             ->setParameter('statuses', [...self::IN_SHOP, RepairOrderStatus::Completed, RepairOrderStatus::EstimateApproval])
             ->orderBy('ro.id', 'DESC')
             ->getQuery()->getResult();
