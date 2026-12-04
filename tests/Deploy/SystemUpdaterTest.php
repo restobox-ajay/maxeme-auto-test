@@ -248,12 +248,11 @@ final class SystemUpdaterTest extends TestCase
     }
 
     /**
-     * Files that already started a process through Symfony Process BEFORE the hard rule was written down (import queue spawning, the
-     * mail-queue admin screen, a dev-only provisioning command). They are the known exceptions, not a licence: the guard below fails
-     * for any other file, and nothing in the update system (src/Deploy, the System Update controller) may ever be added here.
+     * Files that already started a process through Symfony Process BEFORE the hard rule was written down (the mail-queue admin
+     * screen, a dev-only provisioning command). They are the known exceptions, not a licence: the guard below fails for any other
+     * file, and nothing in the update system (src/Deploy, the System Update controller) may ever be added here.
      */
     private const LEGACY_PROCESS_USERS = [
-        'src/Service/Import/ImportQueueSpawner.php',
         'src/Controller/Admin/MessengerQueueController.php',
         'src/Command/TestInstanceProvisionCommand.php',
     ];
