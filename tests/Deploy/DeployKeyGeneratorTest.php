@@ -145,7 +145,7 @@ final class DeployKeyGeneratorTest extends TestCase
         }
         $public = $this->generator()->generate(host: 'h');
 
-        $derived = trim((string) shell_exec(escapeshellarg($sshKeygen) . ' -y -f ' . escapeshellarg($this->root . '/var/.deploy_key') . ' 2>&1'));
+        $derived = trim((string) shell_exec(escapeshellarg($sshKeygen) . ' -y -P "" -f ' . escapeshellarg($this->root . '/var/.deploy_key') . ' </dev/null 2>&1'));
 
         self::assertSame(explode(' ', $public)[0] . ' ' . explode(' ', $public)[1], explode(' ', $derived)[0] . ' ' . explode(' ', $derived)[1], $derived);
     }
