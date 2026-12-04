@@ -18,6 +18,7 @@ use App\Maxeme\Repository\RepairOrderRepository;
 use App\Maxeme\Security\Attribute\RequiresPermission;
 use App\Maxeme\Security\Permission;
 use App\Maxeme\Enum\QuoteApproval;
+use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Service\InvoicePayments;
 use App\Maxeme\Service\NoteBook;
 use App\Maxeme\Service\RepairOrderInvoicing;
@@ -71,6 +72,14 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
     public function issueInvoice(int $id, Request $request, RepairOrderInvoicing $invoicing, InvoicePayments $payments): RedirectResponse
     {
         $repairOrder = $this->repairOrder($id);
+        // QA #3: nothing is approved yet while the estimate is being built or waits on the customer,
+        // so the invoice is issued only once that is confirmed (a deposit or prepayment still can be).
+        if (in_array($repairOrder->getStatus(), [RepairOrderStatus::EstimateBeingBuilt, RepairOrderStatus::EstimateApproval], true)
+            && $request->request->get('unapproved_ok') !== '1') {
+            $this->addFlash('error', sprintf('%s is still %s: nothing is approved yet. Confirm to issue the invoice anyway.', $this->numbers->repairOrderNumber($repairOrder), $repairOrder->getStatus()->label()));
+
+            return $this->redirectToRoute('maxeme_repair_order_invoices', ['id' => $id]);
+        }
         // A second invoice only once confirmed (mockup 34181b0).
         if ($invoicing->hasLiveInvoice($repairOrder) && $request->request->get('confirmed') !== '1') {
             $this->addFlash('error', 'This repair order already has an invoice. Confirm to issue another one.');
