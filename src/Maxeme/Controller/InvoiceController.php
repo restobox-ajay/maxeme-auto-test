@@ -347,7 +347,8 @@ final class InvoiceController extends AbstractMaxemeController
             'invoice' => $invoice,
             'actions' => $actions,
             'backUrl' => $repairOrder !== null ? $this->generateUrl('maxeme_repair_order_invoices', ['id' => $repairOrder->getId()]) : $this->generateUrl('maxeme_invoice_index'),
-            'numberChange' => $this->isGranted(Permission::ACCOUNTING_EDIT) ? [
+            // A paid invoice's number is locked (QA #10), so the dialog is not offered.
+            'numberChange' => $this->isGranted(Permission::ACCOUNTING_EDIT) && !$invoice->isPaid() ? [
                 'label' => 'Change Invoice #',
                 'url' => $this->generateUrl('maxeme_document_number_invoice', ['invoiceKey' => $invoice->getInvoiceKey()]),
                 'value' => $invoice->getCustomNumber(),

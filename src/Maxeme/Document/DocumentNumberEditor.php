@@ -13,6 +13,10 @@ use Doctrine\ORM\EntityManagerInterface;
  * "INV-001482" / "WO-000042" wherever the document is shown, printed or emailed (DocumentNumbers);
  * blank goes back to the automatic one. A number must be unique among invoices (or work orders),
  * typed in or automatic. The change is in the record's Activity Log like any other field.
+ *
+ * QA #10: a number must hold a non-zero digit ("0", "abc" were taken), digits alone get the
+ * document's prefix ("15999" is saved as "INV-15999", like the automatic numbers) and at most 9 of
+ * them, and a paid invoice's number is locked: it is already on the customer's receipt.
  */
 final class DocumentNumberEditor
 {
@@ -28,7 +32,10 @@ final class DocumentNumberEditor
     /** @return string|null why the number can't be used; null once it is saved */
     public function changeInvoiceNumber(Invoice $invoice, ?string $number): ?string
     {
-        $number = self::clean($number);
+        if ($invoice->isPaid()) {
+            return sprintf('%s is paid, so its number is locked.', $this->numbers->number($invoice));
+        }
+        $number = self::withPrefix(self::clean($number), $this->numbers->prefix(DocumentKind::Invoice->prefixKey()));
         $error = $number !== null ? (self::invalid($number) ?? $this->invoiceClash($invoice, $number)) : null;
         if ($error === null) {
             $invoice->setCustomNumber($number);
@@ -41,7 +48,7 @@ final class DocumentNumberEditor
     /** @return string|null why the number can't be used; null once it is saved */
     public function changeWorkOrderNumber(RepairOrder $repairOrder, ?string $number): ?string
     {
-        $number = self::clean($number);
+        $number = self::withPrefix(self::clean($number), $this->numbers->prefix(DocumentKind::WorkOrder->prefixKey()));
         $error = $number !== null ? (self::invalid($number) ?? $this->workOrderClash($repairOrder, $number)) : null;
         if ($error === null) {
             $repairOrder->setWorkOrderNumber($number);
@@ -97,7 +104,23 @@ final class DocumentNumberEditor
             return sprintf('Keep the number to %d characters.', self::MAX_LENGTH);
         }
 
-        return preg_match(self::PATTERN, $number) === 1 ? null : 'Use letters, digits, spaces and . _ / - only, starting with a letter or digit.';
+        if (preg_match(self::PATTERN, $number) !== 1) {
+            return 'Use letters, digits, spaces and . _ / - only, starting with a letter or digit.';
+        }
+        if (preg_match('/[1-9]/', $number) !== 1) {
+            return 'A number needs at least one digit other than 0, for example 20100.';
+        }
+        if (preg_match('/\d{10,}/', $number) === 1) {
+            return 'Keep the number part to 9 digits.';
+        }
+
+        return null;
+    }
+
+    /** Digits alone ("15999") get the document's prefix, so they print like the automatic numbers. */
+    private static function withPrefix(?string $number, string $prefix): ?string
+    {
+        return $number !== null && $prefix !== '' && preg_match('/^\d+$/', $number) === 1 ? $prefix . $number : $number;
     }
 
     private static function clean(?string $number): ?string
