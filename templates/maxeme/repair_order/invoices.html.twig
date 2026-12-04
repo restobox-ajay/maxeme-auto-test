@@ -104,27 +104,6 @@
             {% if left is empty %}<p class="muted-line">Everything on the repair order is charged.</p>{% endif %}
         </section>
 
-        {% if is_granted('/accounting/edit') and repairOrder.status.value in ['estimate_being_built', 'estimate_approval'] %}
-            <div class="admin-modal-overlay" id="issue-unapproved-modal" role="dialog" aria-modal="true" aria-labelledby="issue-unapproved-title">
-                <div class="admin-modal">
-                    <button class="admin-modal-x js-modal-close" type="button" aria-label="Close">&times;</button>
-                    <div class="admin-modal-header"><h2 id="issue-unapproved-title">Issue an invoice before approval?</h2></div>
-                    <form method="post" action="{{ path('maxeme_repair_order_invoice_issue', { id: repairOrder.id }) }}">
-                        {{ csrf_field() }}
-                        <input type="hidden" name="unapproved_ok" value="1">
-                        <input type="hidden" name="confirmed" value="1">
-                        <div class="admin-modal-body">
-                            <p>{{ ro_number(repairOrder) }} is still <strong>{{ repairOrder.status.label }}</strong>: the customer has not approved the work. Usually the invoice is issued once the work is done.</p>
-                            <p class="muted-line">Issue it now only for a deposit or prepayment.</p>
-                        </div>
-                        <div class="admin-modal-footer-split">
-                            <button type="button" class="button outline js-modal-close">Close</button>
-                            <button type="submit" class="button mx-warning">Issue anyway</button>
-                        </div>
-                    </form>
-                </div>
-            </div>
-        {% endif %}
         {% if is_granted('/accounting/edit') %}
             <div class="admin-modal-overlay" id="issue-another-modal" role="dialog" aria-modal="true" aria-labelledby="issue-another-title">
                 <div class="admin-modal">
@@ -165,5 +144,26 @@
                 </div>
             </div>
         {% endif %}
+    {% endif %}
+    {% if is_granted('/accounting/edit') and repairOrder.status.value in ['estimate_being_built', 'estimate_approval'] %}
+        <div class="admin-modal-overlay" id="issue-unapproved-modal" role="dialog" aria-modal="true" aria-labelledby="issue-unapproved-title">
+            <div class="admin-modal">
+                <button class="admin-modal-x js-modal-close" type="button" aria-label="Close">&times;</button>
+                <div class="admin-modal-header"><h2 id="issue-unapproved-title">Issue an invoice before approval?</h2></div>
+                <form method="post" action="{{ path('maxeme_repair_order_invoice_issue', { id: repairOrder.id }) }}">
+                    {{ csrf_field() }}
+                    <input type="hidden" name="unapproved_ok" value="1">
+                    <input type="hidden" name="confirmed" value="1">
+                    <div class="admin-modal-body">
+                        <p>{{ ro_number(repairOrder) }} is still <strong>{{ repairOrder.status.label }}</strong>: the customer has not approved the work. Usually the invoice is issued once the work is done.</p>
+                        <p class="muted-line">Issue it now only for a deposit or prepayment.</p>
+                    </div>
+                    <div class="admin-modal-footer-split">
+                        <button type="button" class="button outline js-modal-close">Close</button>
+                        <button type="submit" class="button mx-warning">Issue anyway</button>
+                    </div>
+                </form>
+            </div>
+        </div>
     {% endif %}
 {% endblock %}
