@@ -25,6 +25,7 @@ use App\Maxeme\Enum\WorkStatus;
 use App\Maxeme\Staff\Technicians;
 use App\Maxeme\Document\DocumentNumbers;
 use App\Maxeme\Entity\Vehicle;
+use App\Maxeme\Enum\AppointmentStatus;
 use App\Maxeme\Enum\MileageUnit;
 use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Enum\ServiceLineType;
@@ -446,6 +447,57 @@ final class RepairOrderWriter
             }
             if ($vehicle === null) {
                 $errors[sprintf('appointments.%d.start', $n)] = sprintf('Appointment %d: choose the vehicle before booking an appointment.', $n + 1);
+            }
+        }
+
+        return $errors + $this->checkAppointmentTimes($repairOrder, $rows);
+    }
+
+    /**
+     * QA #18: a typo such as 2015-01-06 booked an appointment that could then never be changed or
+     * deleted (past ones are read-only), a promised time before the start was taken, and the same
+     * slot could be booked ten times. A new or moved appointment may not start in the past, the
+     * promised time may not be before the start, and the repair order may not have two appointments
+     * starting at the same time. One already under way keeps its start and saves as it is.
+     *
+     * @param list<RepairOrderAppointmentData> $rows
+     *
+     * @return array<string, string>
+     */
+    private function checkAppointmentTimes(RepairOrder $repairOrder, array $rows): array
+    {
+        $errors = [];
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $starts = [];
+        $posted = [];
+        foreach ($rows as $row) {
+            if ($row->id !== null) {
+                $posted[$row->id] = true;
+            }
+        }
+        // The repair order's other appointments (not on the page, or not changed by it) take their slot.
+        foreach ($repairOrder->getAppointments() as $appointment) {
+            if (!isset($posted[(string) $appointment->getId()]) && $appointment->getStatus() !== AppointmentStatus::Cancelled) {
+                $starts[$appointment->getStartTime()->getTimestamp()] = true;
+            }
+        }
+        foreach ($rows as $n => $row) {
+            if ($row->start === null || preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/', $row->start) !== 1) {
+                continue;
+            }
+            $key = sprintf('appointments.%d.start', $n);
+            $start = $this->schedule->toUtc($row->start);
+            $existing = $row->id !== null ? $this->appointment($repairOrder, $row) : null;
+            $moved = $existing === null || $existing->getStartTime()->getTimestamp() !== $start->getTimestamp();
+            if ($moved && $start < $now->modify('-15 minutes')) {
+                $errors[$key] = sprintf('Appointment %d: %s is in the past. Check the date (a past appointment cannot be changed or deleted afterwards).', $n + 1, $this->schedule->toLocal($start)->format('m/d/Y g:i A'));
+            } elseif (isset($starts[$start->getTimestamp()])) {
+                $errors[$key] = sprintf('Appointment %d: this repair order already has an appointment at %s.', $n + 1, $this->schedule->toLocal($start)->format('m/d/Y g:i A'));
+            }
+            $starts[$start->getTimestamp()] = true;
+            if ($row->promised !== null && preg_match('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/', $row->promised) === 1
+                && $this->schedule->toUtc($row->promised) < $start) {
+                $errors[sprintf('appointments.%d.promised', $n)] = sprintf('Appointment %d: the promised time is before the appointment starts.', $n + 1);
             }
         }
 
