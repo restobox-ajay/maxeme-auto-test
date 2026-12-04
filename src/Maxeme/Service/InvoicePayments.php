@@ -152,15 +152,29 @@ final class InvoicePayments
         return $payment;
     }
 
-    /** Mark Paid: one payment of the whole balance, by $type, now. */
-    public function markPaid(Invoice $invoice, ?PaymentType $type): InvoicePayment
+    /**
+     * Mark Paid: one payment of the whole balance, by $type, now. A $0 invoice (warranty, VOID,
+     * no-charge) has nothing to pay, so it is closed as Paid without a payment (QA #1).
+     */
+    public function markPaid(Invoice $invoice, ?PaymentType $type): ?InvoicePayment
     {
+        if ($this->isNoCharge($invoice)) {
+            $this->sync($invoice);
+
+            return null;
+        }
         $balance = $this->balanceCents($invoice);
         if ($balance <= 0) {
             throw new \DomainException('Nothing is due on this invoice.');
         }
 
         return $this->save($invoice, null, $type, Money::fromCents($balance), new \DateTimeImmutable(), null);
+    }
+
+    /** A $0 (or less) invoice that is not cancelled: Paid as soon as it is issued, with no payment. */
+    public function isNoCharge(Invoice $invoice): bool
+    {
+        return $invoice->getStatus() !== InvoiceStatus::Cancelled && Money::toCents($invoice->getTotalPrice()) <= 0;
     }
 
     public function delete(InvoicePayment $payment): void
@@ -183,8 +197,9 @@ final class InvoicePayments
         $last = $payments !== [] ? $payments[count($payments) - 1] : null;
         if ($invoice->getStatus() !== InvoiceStatus::Cancelled) {
             $total = Money::toCents($invoice->getTotalPrice());
-            // Paid once the payments cover the total; a zero-total invoice already Paid stays Paid (nothing to pay).
-            $status = ($payments !== [] && $paid >= $total) || ($total <= 0 && $invoice->isPaid()) ? InvoiceStatus::Paid : InvoiceStatus::Unpaid;
+            // Paid once the payments cover the total; a zero-total invoice (warranty, VOID, no-charge)
+            // has nothing to pay, so it is Paid as it is (QA #1: it used to stay Issued for ever).
+            $status = ($payments !== [] && $paid >= $total) || $total <= 0 ? InvoiceStatus::Paid : InvoiceStatus::Unpaid;
             if ($invoice->getStatus() !== $status && !($promoteOnly && $status === InvoiceStatus::Unpaid && $invoice->isPaid())) {
                 $invoice->setStatus($status);
             }

@@ -18,6 +18,7 @@ use App\Maxeme\Repository\RepairOrderRepository;
 use App\Maxeme\Security\Attribute\RequiresPermission;
 use App\Maxeme\Security\Permission;
 use App\Maxeme\Enum\QuoteApproval;
+use App\Maxeme\Service\InvoicePayments;
 use App\Maxeme\Service\NoteBook;
 use App\Maxeme\Service\RepairOrderInvoicing;
 use Doctrine\ORM\EntityManagerInterface;
@@ -67,7 +68,7 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
     /** "+ Issue Invoice": a copy of the repair order as it is now. */
     #[Route('/invoices', name: 'invoice_issue', methods: ['POST'])]
     #[RequiresPermission(Permission::ACCOUNTING_EDIT)]
-    public function issueInvoice(int $id, Request $request, RepairOrderInvoicing $invoicing): RedirectResponse
+    public function issueInvoice(int $id, Request $request, RepairOrderInvoicing $invoicing, InvoicePayments $payments): RedirectResponse
     {
         $repairOrder = $this->repairOrder($id);
         // A second invoice only once confirmed (mockup 34181b0).
@@ -96,6 +97,13 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             $this->addFlash('error', $exception->getMessage());
 
             return $this->redirectToRoute('maxeme_repair_order_invoices', ['id' => $id]);
+        }
+        // A $0 invoice (warranty, VOID, no-charge) has nothing to pay: it is Paid as issued (QA #1).
+        if ($payments->isNoCharge($invoice)) {
+            $payments->sync($invoice);
+            $this->addFlash('success', 'Invoice issued. Nothing is due on it, so it is marked Paid.');
+
+            return $this->redirectToRoute('maxeme_invoice_show', ['invoiceKey' => $invoice->getInvoiceKey()]);
         }
         $this->addFlash('success', $pick === null ? 'Invoice issued.' : 'Invoice issued for the picked quantities.');
 
