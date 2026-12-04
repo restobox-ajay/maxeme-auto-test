@@ -15,11 +15,22 @@ use Twig\Environment;
  * PDF render the same document template (maxeme/invoice/pdf.html.twig wraps it).
  *
  * dompdf's bundled fonts have no Chinese glyphs; when `maxeme.pdf_font` points at an existing
- * TrueType font it is registered and used for the whole document.
+ * TrueType font it is registered and used for the whole document. When it does not (QA #20: the dev
+ * server had none, so "QUOTE / 報價單" printed "QUOTE / ???" and Chinese names as empty boxes), the
+ * first Chinese-capable TrueType font the server already has is used instead (SYSTEM_FONTS).
  */
 final class PdfRenderer
 {
     public const FONT_FAMILY = 'maxeme-cjk';
+
+    /** Chinese-capable TrueType fonts commonly installed on Linux servers, tried in order. */
+    private const SYSTEM_FONTS = [
+        '/usr/share/fonts/google-droid/DroidSansFallback.ttf',
+        '/usr/share/fonts/google-droid-sans-fonts/DroidSansFallbackFull.ttf',
+        '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf',
+        '/usr/share/fonts/wqy-microhei/wqy-microhei.ttf',
+        '/usr/share/fonts/truetype/arphic/uming.ttf',
+    ];
 
     public function __construct(
         private readonly Environment $twig,
@@ -45,7 +56,8 @@ final class PdfRenderer
     /** @param array<string, mixed> $context */
     private function pdf(string $template, array $context): string
     {
-        $hasFont = is_file($this->fontPath);
+        $fontPath = $this->font();
+        $hasFont = $fontPath !== null;
         $html = $this->twig->render($template, $context + ['fontFamily' => $hasFont ? self::FONT_FAMILY : null]);
 
         $fontDir = $this->cacheDir . '/maxeme-dompdf-fonts';
@@ -56,17 +68,29 @@ final class PdfRenderer
         $options = new Options();
         $options->setFontDir($fontDir);
         $options->setFontCache($fontDir);
-        $options->setChroot([dirname($this->fontPath)]);
+        $options->setChroot([dirname($fontPath ?? $this->fontPath)]);
 
         $dompdf = new Dompdf($options);
         if ($hasFont) {
-            $dompdf->getFontMetrics()->registerFont(['family' => self::FONT_FAMILY, 'style' => 'normal', 'weight' => 'normal'], $this->fontPath);
-            $dompdf->getFontMetrics()->registerFont(['family' => self::FONT_FAMILY, 'style' => 'normal', 'weight' => 'bold'], $this->fontPath);
+            $dompdf->getFontMetrics()->registerFont(['family' => self::FONT_FAMILY, 'style' => 'normal', 'weight' => 'normal'], $fontPath);
+            $dompdf->getFontMetrics()->registerFont(['family' => self::FONT_FAMILY, 'style' => 'normal', 'weight' => 'bold'], $fontPath);
         }
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
 
         return (string) $dompdf->output();
+    }
+
+    /** The configured font when it is there, else the first Chinese-capable system font, else none. */
+    private function font(): ?string
+    {
+        foreach ([$this->fontPath, ...self::SYSTEM_FONTS] as $path) {
+            if ($path !== '' && is_file($path) && is_readable($path)) {
+                return $path;
+            }
+        }
+
+        return null;
     }
 }
