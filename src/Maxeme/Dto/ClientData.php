@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace App\Maxeme\Dto;
 
 use App\Maxeme\Validation\ContactFormat;
-use App\Maxeme\Validation\Formatted;
-use App\Maxeme\Validation\InputRule;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
@@ -42,20 +40,22 @@ final class ClientData extends FormData
     #[Assert\Email(message: 'Enter a valid email address, e.g. name@example.com.')]
     public ?string $email = null;
 
+    /*
+     * Phones take free text like the old system (QA #19, asked for by Ken): "604-618-8961 (太太)",
+     * "6043135978 (FRANK) 客人朋友", "607-5088 KW". Digits-only numbers are still stored as digits
+     * and shown as 604-285-8200; the digits stay searchable and are what the duplicate check compares.
+     */
+
     #[Assert\Length(max: 40)]
-    #[Formatted(InputRule::Phone)]
     public ?string $phone1 = null;
 
     #[Assert\Length(max: 40)]
-    #[Formatted(InputRule::Phone)]
     public ?string $phone2 = null;
 
     #[Assert\Length(max: 40)]
-    #[Formatted(InputRule::Phone)]
     public ?string $phone3 = null;
 
     #[Assert\Length(max: 40)]
-    #[Formatted(InputRule::Phone)]
     public ?string $phone4 = null;
 
     #[Assert\Callback]

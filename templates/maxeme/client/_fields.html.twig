@@ -7,7 +7,8 @@
         {%- if field == 'email' -%}
             <input type="email" name="email" value="{{ value }}" maxlength="255" autocomplete="off" placeholder="name@example.com" {{ readonly|default(false) ? 'readonly' }}>
         {%- elseif field starts with 'phone_' -%}
-            <input type="tel" name="{{ field }}" value="{{ value }}" maxlength="40" {{ input_rule('phone') }} {{ readonly|default(false) ? 'readonly' }}>
+            {# Free text, like the old system (QA #19): a number with who it belongs to, e.g. 604-618-8961 (wife). #}
+            <input type="text" name="{{ field }}" value="{{ value }}" maxlength="40" autocomplete="off" placeholder="604-285-8200 (wife)" {{ readonly|default(false) ? 'readonly' }}>
         {%- else -%}
             <input type="text" name="{{ field }}" value="{{ value }}" maxlength="255" {{ readonly|default(false) ? 'readonly' }}>
         {%- endif -%}
