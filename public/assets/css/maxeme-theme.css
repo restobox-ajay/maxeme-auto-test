@@ -744,6 +744,9 @@ td.mx-inline input, td.mx-inline select { width: 100%; min-width: 80px; min-heig
 /* A paid, locked repair order (mockup ee7a843): no add / delete buttons. */
 #repair-order-form[data-locked] .job-remove, #repair-order-form[data-locked] .charge-remove, #repair-order-form[data-locked] .line-remove,
 #repair-order-form[data-locked] #ro-job-add, #repair-order-form[data-locked] #ro-charge-add, #repair-order-form[data-locked] .mx-lines-add { display: none !important; }
+/* QA #13: and it looks read-only: greyed fields, no other buttons inside the form (Back is a link). */
+#repair-order-form[data-locked] :is(input, select, textarea):disabled { background: #f3f4f6; color: #4b5563; border-color: #e5e7eb; cursor: not-allowed; -webkit-text-fill-color: #4b5563; opacity: 1; }
+#repair-order-form[data-locked] button { display: none !important; }
 /* Several roles per staff account (mockup 3d5095e): a row of checkboxes. */
 .mx-roles-field { display: grid; gap: 6px; }
 .mx-check-row { display: flex; flex-wrap: wrap; gap: 6px 18px; }
