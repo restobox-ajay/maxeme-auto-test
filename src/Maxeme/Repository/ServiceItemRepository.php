@@ -99,15 +99,23 @@ final class ServiceItemRepository extends ServiceEntityRepository
         return $services;
     }
 
-    /** @return list<ServiceItem> active services whose name or preferred name contains $term */
+    /**
+     * @return list<ServiceItem> active services whose name or preferred name holds every word of
+     * $term, in any order (QA #28: "front brake pad / rotor" finds "FRONT BRAKE PAD/ROTOR REPLACEMENT";
+     * "/", "," "&" and "+" separate words like spaces do)
+     */
     public function search(string $term, int $limit = 50): array
     {
-        return $this->createQueryBuilder('s')
+        $query = $this->createQueryBuilder('s')
             ->andWhere('s.active = true')
-            ->andWhere('LOWER(s.name) LIKE :term OR LOWER(s.preferredName) LIKE :term')->setParameter('term', '%' . mb_strtolower($term) . '%')
             ->orderBy('s.name', 'ASC')
-            ->setMaxResults($limit)
-            ->getQuery()
-            ->getResult();
+            ->setMaxResults($limit);
+        $words = preg_split('~[\s/,&+]+~u', mb_strtolower(trim($term)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        foreach (array_values(array_unique($words)) as $i => $word) {
+            $query->andWhere(sprintf('LOWER(s.name) LIKE :w%1$d OR LOWER(s.preferredName) LIKE :w%1$d', $i))
+                ->setParameter('w' . $i, '%' . $word . '%');
+        }
+
+        return $query->getQuery()->getResult();
     }
 }

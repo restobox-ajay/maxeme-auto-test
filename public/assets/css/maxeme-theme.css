@@ -390,6 +390,9 @@ td.mx-inline input, td.mx-inline select { width: 100%; min-width: 80px; min-heig
 .mx-ac-menu a { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; color: var(--ink-body); text-decoration: none; font-size: 0.85rem; }
 .mx-ac-menu a:hover { background: var(--mx-primary-soft); }
 .mx-ac-menu a small { color: var(--muted); }
+/* A part's stock in the picker (QA #28), after its price. */
+.mx-ac-menu a .mx-ac-stock { white-space: nowrap; }
+.mx-ac-menu a span { flex: 1; }
 .mx-ac-menu mark { background: transparent; color: var(--mx-danger); font-weight: 700; }
 .mx-ac-menu.is-floating { position: fixed; right: auto; margin-top: 0; z-index: 2000; }
 .mx-ac-empty { padding: 8px 10px; font-size: 0.8rem; color: var(--muted); }
