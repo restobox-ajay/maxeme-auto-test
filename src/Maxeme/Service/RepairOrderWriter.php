@@ -151,7 +151,9 @@ final class RepairOrderWriter
         $repairOrder->replaceJobs($jobs);
         $repairOrder->replaceCharges($charges);
         if (!$this->calculator->apply($repairOrder)) {
-            return ['charges' => "A discount can't be more than the subtotal plus fees: it would take the total below zero."];
+            $hasDiscount = array_filter($charges, static fn (RepairOrderCharge $charge): bool => $charge->getKind() === \App\Maxeme\Enum\DocumentChargeKind::Discount) !== [];
+
+            return ['charges' => \App\Maxeme\Accounting\BelowZero::message($hasDiscount)];
         }
         // Finished work saved without touching its services, fees or rates keeps the money it was saved
         // with (audit fix 34181b0): a later change in a tax class or price never re-prices it.

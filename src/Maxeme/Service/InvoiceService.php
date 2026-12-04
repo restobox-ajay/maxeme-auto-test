@@ -86,7 +86,7 @@ final class InvoiceService
         $totals = $this->calculator->calculate($invoice, $discount, $gst, $pst);
         // A discount is never more than the items plus fees: it would take the total below zero (mockup 8b30420).
         if (Money::toCents($totals->subtotal) < 0) {
-            throw new \DomainException("A discount can't be more than the subtotal plus fees: it would take the total below zero.");
+            throw new \DomainException(\App\Maxeme\Accounting\BelowZero::message(Money::toCents($discount) !== 0));
         }
         $invoice->applyTotals($totals, $discount, $gst, $pst);
 

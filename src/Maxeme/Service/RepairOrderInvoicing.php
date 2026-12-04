@@ -316,7 +316,9 @@ final class RepairOrderInvoicing
                 $cents += $row->getKind() === DocumentChargeKind::Discount ? -$amount : $amount;
             }
             if ($cents < 0) {
-                $errors['charges'] = "A discount can't be more than the subtotal plus fees: it would take the total below zero.";
+                $hasDiscount = Money::toCents($invoice->getDiscountAmount()) !== 0
+                    || array_filter($form->charges, static fn ($row): bool => $row->getKind() === DocumentChargeKind::Discount) !== [];
+                $errors['charges'] = \App\Maxeme\Accounting\BelowZero::message($hasDiscount);
             }
         }
 
