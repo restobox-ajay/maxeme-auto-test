@@ -25,6 +25,7 @@ final class RepairOrderJobData
     #[Assert\Length(max: 255)]
     public ?string $name = null;
 
+    /** A blank price is 0.00, as its placeholder shows (QA #23); listFromRequest fills it in. */
     #[Assert\NotBlank(message: 'Enter the service price.')]
     #[Formatted(InputRule::SignedMoney)]
     public ?string $price = null;
@@ -69,6 +70,9 @@ final class RepairOrderJobData
             if ($job->name === null && $job->serviceId === null && $job->price === null && $job->lines === []) {
                 continue;
             }
+            // QA #23: a service with no default price showed a grey "0.00" and then Save said "Enter
+            // the service price". Staff read it as 0, so a blank price is the 0.00 it shows.
+            $job->price ??= '0.00';
             $jobs[] = $job;
         }
 
