@@ -8,6 +8,9 @@
         @page { margin: 0.8cm; }
         body { font-family: {% if fontFamily %}'{{ fontFamily }}', {% endif %}'DejaVu Sans', Helvetica, sans-serif; font-size: 9px; color: #1e293b; margin: 0; }
         {% include 'maxeme/invoice/_document_styles.html.twig' with { c: { band: '#ffffff', bandInk: '#000000', accent: '#3071a9', ink: '#1e293b', line: '#d8dee9', soft: '#eef1f6', muted: '#64748b', card: '#ffffff' } } only %}
+        {# The Chinese font is registered for normal and bold only: weight 800 fell back to Times, which
+           printed "QUOTE / 報價單" as "QUOTE / ???" (QA #20). #}
+        .inv-band .label { font-weight: bold; }
     </style>
 </head>
 <body>
