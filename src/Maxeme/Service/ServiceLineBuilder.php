@@ -89,7 +89,8 @@ final class ServiceLineBuilder
     {
         return match ($type) {
             ServiceLineType::Labour, ServiceLineType::Sublet => $this->findLabour($id, $type === ServiceLineType::Sublet),
-            ServiceLineType::Part => $this->entityManager->find(ProductCore::class, $id),
+            // Active products only, like the part picker (QA #4: a posted inactive item_id was saved).
+            ServiceLineType::Part => ($product = $this->entityManager->find(ProductCore::class, $id)) !== null && $product->isSellable() ? $product : null,
             ServiceLineType::GovtFee => $this->entityManager->getRepository(GovtFee::class)->findOneBy(['id' => $id, 'active' => true]),
             ServiceLineType::Discount => null,
         };
