@@ -90,9 +90,9 @@ timezone), the status and the log of the run, which it follows while it runs.
 
 What an update does: compares the installed commit with the latest and stops if they match; refuses if the checkout has local changes
 (it lists them); fetches the new code into a fresh `temp-<random>` folder next to the app, **starting from a copy of the current
-`vendor/`** so Composer downloads almost nothing, then `composer install --no-dev --optimize-autoloader`; stops the background worker;
-backs up the database; **rehearses the new release on a copy of the database while the site stays live**; and only if that passes
-switches maintenance mode on and swaps the code in. If a migration or health check fails after the swap, it rolls itself back (code and
+`vendor/`** so Composer downloads almost nothing, then `composer install --no-dev --optimize-autoloader`; **rehearses the new release on a copy of the database while the site
+stays live**; and only if that passes switches maintenance mode on, stops the background worker, backs up the database (to
+`var/backups/`, mode 700) and swaps the code in. If a migration or health check fails after the swap, it rolls itself back (code and
 database) and lifts maintenance. It then clears and warms the Symfony cache, and the cron line restarts the worker.
 
 **The app folder itself is never renamed, moved, deleted or recreated** (a new folder would lose its group and mode on our servers). The
