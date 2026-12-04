@@ -254,8 +254,22 @@ final class RepairOrderWriter
         $appointment->assertUnlocked();
         $appointment->checkIn();
         $repairOrder = $appointment->getRepairOrder();
-        if ($repairOrder !== null && $repairOrder->getStatus()->isBeforeWork()) {
-            $repairOrder->setStatus(RepairOrderStatus::InProgress);
+        if ($repairOrder !== null) {
+            // QA #22: the car arriving is not an approval. Only approved work (Authorized) moves to
+            // In Progress; an estimate still being built or waiting on the customer stays where it is.
+            if ($repairOrder->getStatus() === RepairOrderStatus::Authorized) {
+                $repairOrder->setStatus(RepairOrderStatus::InProgress);
+            }
+            // And what is known already is filled in: the odometer on file for the vehicle, and the
+            // appointment's note as the repair name, when the repair order has none yet.
+            $vehicle = $appointment->getVehicle();
+            if (($repairOrder->getMileage() === null || $repairOrder->getMileage() === '') && $vehicle?->getMileage() !== null && $vehicle->getMileage() !== '') {
+                $repairOrder->setMileage($vehicle->getMileage())->setMileageUnit($vehicle->getMileageUnit());
+            }
+            $note = trim((string) $appointment->getNote());
+            if (($repairOrder->getName() === null || trim($repairOrder->getName()) === '') && $note !== '') {
+                $repairOrder->setName(mb_substr($note, 0, 255));
+            }
             $repairOrder->touch();
         }
         $this->entityManager->flush();
