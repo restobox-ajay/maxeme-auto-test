@@ -156,6 +156,7 @@ final class AdminMenuCatalog
         'system.error_log' => 'Error Log',
         'system.audit_log' => 'Audit Log',
         'system.database_console' => 'Database Console',
+        'system.system_update' => 'System Update',
         'system.mail_queue' => 'Mail Queue',
         // The unified admin view over every import run of any type (docs/plans/2026-09-18-
         // unified-import-framework.md) — beside Mail Queue for the same reason: an operator's
@@ -252,6 +253,7 @@ final class AdminMenuCatalog
         'system.error_log' => 'admin_error_log',
         'system.audit_log' => 'admin_audit_log',
         'system.database_console' => 'admin_db_console',
+        'system.system_update' => 'admin_system_update',
         'system.mail_queue' => 'admin_messenger_queue',
         'system.import_log' => 'admin_import_log',
 
@@ -337,7 +339,7 @@ final class AdminMenuCatalog
     ];
 
     /**
-     * The four entries the hardcoded template wraps in an `is_granted()` role check
+     * The entries the hardcoded template wraps in an `is_granted()` role check
      * on top of their admin_menu_enabled() guard. Purely a rendering detail carried over
      * unchanged from the old template — not something an override provider can grant or revoke,
      * since this is a genuine access-control-adjacent check, not the "hide a link" kind.
@@ -348,6 +350,7 @@ final class AdminMenuCatalog
         'apps.all_apps' => 'ROLE_TECH_SUPPORT',
         'system.error_log' => 'ROLE_TECH_SUPPORT',
         'system.database_console' => 'ROLE_SUPER_ADMIN',
+        'system.system_update' => 'ROLE_TECH_SUPPORT',
         'system.mail_queue' => 'ROLE_TECH_SUPPORT',
     ];
 

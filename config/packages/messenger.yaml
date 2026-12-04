@@ -1,18 +1,16 @@
-# Needs a worker, same crontab-driven pattern as app:inventory-recalc and its sibling commands
-# (InventoryRecalcCommand's own docblock is the precedent) -- no supervisor/systemd unit needed:
+# Needs a worker, driven by ONE cron line that bin/rbx-install.sh writes for you (install and update both keep it current, and it
+# is pinned to the PHP recorded as RBX_PHP in .env.local). No supervisor/systemd unit needed:
 #
-#   * * * * * cd /path/to/app && mkdir -p var/log && php bin/console messenger:consume async --time-limit=55 --limit=100 >> var/log/messenger.log 2>&1
+#   * * * * * cd /path/to/app && [ ! -f var/maintenance.json ] && flock -n var/cron.lock /path/to/php bin/console messenger:consume async --time-limit=3550 --sleep=5 --memory-limit=128M --env=prod >> var/log/messenger.log 2>&1
 #
-# The `mkdir -p var/log` is load-bearing, not defensive boilerplate: Symfony only creates
-# var/log/ lazily on the first real log write, so on a fresh deploy the shell's own `>>`
-# redirect has nothing to create the file in and the whole cron line fails silently, every
-# run, with no error surfaced anywhere -- which is exactly what happened on the first
-# number1tirecentre.ca deploy (var/log/.gitkeep in the repo covers the git-clone case; this
-# covers every other deploy path, e.g. files copied in individually rather than cloned fresh).
+#   * `[ ! -f var/maintenance.json ]` skips the start while an update is swapping the code (the file is the maintenance flag).
+#   * `flock -n var/cron.lock` keeps it to one worker: the next minute's start exits at once while one runs. The installer's update
+#     waits on the same lock after `messenger:stop-workers`, so the worker is gone before the code is swapped.
+#   * `--time-limit=3550` lets a worker live just under an hour; the next minute's cron start then takes over. Without flock (not
+#     installed) the line uses --time-limit=55 instead, so at most a few workers ever overlap.
+#   * var/log/ exists in every checkout (var/log/.gitkeep), which the shell's own `>>` redirect needs: it cannot create the folder.
 #
-# --time-limit=55 makes each run self-terminate before the next minute's cron entry starts a new
-# one; --limit=100 bounds a single run's memory growth on a burst. A message that exhausts its
-# retries lands in the `failed` transport below rather than being lost -- inspect with
+# A message that exhausts its retries lands in the `failed` transport below rather than being lost -- inspect with
 # `bin/console messenger:failed:show` and replay with `bin/console messenger:failed:retry`.
 framework:
     messenger:

@@ -5,28 +5,30 @@ declare(strict_types=1);
 namespace App\Service\Import;
 
 use Psr\Log\LoggerInterface;
-use Symfony\Component\Process\PhpExecutableFinder;
-use Symfony\Component\Process\Process;
 
 /**
- * Spawns `bin/console import:process` as a detached, fire-and-forget child process — the same
- * shape App\Controller\Admin\ProductImportController::spawnImportProcess() already uses for its
- * own import, factored out here so every import (and the admin "Process Queue"/"Retry Queue"
- * buttons) shares one implementation instead of each hand-rolling Process/PhpExecutableFinder.
+ * Spawns `bin/console import:process` as a detached, fire-and-forget child process using the
+ * server-mandated exec form: `exec("<command> >/dev/null 2>&1 &")`. Symfony Process and proc_open
+ * break on our servers, so this class is the one place that launches the import queue drain, and
+ * every import (and the admin "Process Queue"/"Retry Queue" buttons) shares it. On Windows (local
+ * WAMP) the same command is launched with `start /B` instead.
+ *
+ * The environment and debug flags are passed as console options (--env, --no-debug) rather than
+ * as APP_ENV/APP_DEBUG environment variables, because the server forbids environment assignments
+ * in front of the command.
+ *
+ * The PHP binary is IMPORT_PHP_BINARY when set, otherwise the CLI sibling of the running PHP. A
+ * binary older than 8.2 (or one that cannot run) is refused with an Error Log entry instead of
+ * starting a worker that would die on the first line (F17).
  *
  * ImportLock's flock is what actually prevents duplicate workers — this class does not check the
  * lock itself; calling it while a drain is already running is harmless, since import:process's own
  * tryAcquire() will just exit immediately (see D6/D9).
- *
- * Which PHP runs it: `IMPORT_PHP_BINARY` when set, else whatever PhpExecutableFinder finds. Under
- * a web server the finder cannot use the running PHP (that is the server's own binary) and takes
- * the first `php` on the PATH, which can be another version than the site runs on (WAMP's PHP 8.1
- * beside the site's 8.4; a cPanel default `php`). Such a child dies at once on the app's platform
- * check and the run stays queued with nothing said, so the binary's version is checked first and
- * a mismatch goes to the Error Log instead.
  */
 final class ImportQueueSpawner
 {
+    private const LAUNCH_SUFFIX = ' >/dev/null 2>&1 &';
+
     /** The oldest PHP the app runs on (composer.json "php": ">=8.2"). */
     private const MINIMUM_PHP_VERSION_ID = 80200;
 
@@ -41,7 +43,7 @@ final class ImportQueueSpawner
 
     public function spawn(): void
     {
-        $phpBinary = trim($this->phpBinary) !== '' ? trim($this->phpBinary) : ((new PhpExecutableFinder())->find() ?: 'php');
+        $phpBinary = $this->phpBinary();
 
         $version = $this->versionOf($phpBinary);
         if ($version < self::MINIMUM_PHP_VERSION_ID) {
@@ -54,46 +56,77 @@ final class ImportQueueSpawner
             return;
         }
 
-        $process = new Process(
-            [$phpBinary, $this->projectDir . '/bin/console', 'import:process'],
-            $this->projectDir,
-            [
-                'APP_ENV' => $this->environment,
-                'APP_DEBUG' => $this->debug ? '1' : '0',
-            ],
-            null,
-            null,
-        );
-
-        // create_new_console is the one setOptions() flag Process documents as letting a child
-        // "continue to run after the main process exited" — without it, Process::__destruct() calls
-        // stop(0) (SIGTERM then immediate SIGKILL) the instant $process's refcount hits zero, which
-        // happens right here at the end of this method with nothing else holding a reference. That
-        // is not a hypothetical: an adversarial test spawning this from a long-lived PHP process
-        // (unlike a short-lived FPM worker, where the request tears down before GC gets to it)
-        // caught it outright — the queued run never budged past 'queued'. See
-        // ImportProcessCommandTest::testProcessQueueButtonActuallyDrainsAQueuedRun.
-        $process->setOptions(['create_new_console' => true]);
-
         // Fire-and-forget: the caller (a web request, or another console command) must not block
         // on how long the whole queue takes to drain.
-        $process->disableOutput();
-
         try {
-            $process->start();
+            if (\DIRECTORY_SEPARATOR === '\\') {
+                pclose(popen($this->windowsLaunchLine($phpBinary), 'r'));
+            } else {
+                exec($this->launchLine());
+            }
         } catch (\Throwable $e) {
             $this->logger?->error(sprintf('Import queue not started: %s could not be run (%s).', $phpBinary, $e->getMessage()));
         }
+    }
+
+    /**
+     * The full string handed to exec(). Public so the exact launch form can be asserted in tests.
+     */
+    public function launchLine(): string
+    {
+        return $this->command($this->phpBinary()) . self::LAUNCH_SUFFIX;
+    }
+
+    private function windowsLaunchLine(string $phpBinary): string
+    {
+        return 'start "" /B ' . $this->command($phpBinary) . ' > NUL 2>&1';
+    }
+
+    private function command(string $phpBinary): string
+    {
+        return escapeshellarg($phpBinary)
+            . ' ' . escapeshellarg($this->projectDir . '/bin/console')
+            . ' import:process --env=' . escapeshellarg($this->environment)
+            . ($this->debug ? '' : ' --no-debug');
+    }
+
+    /**
+     * IMPORT_PHP_BINARY when set. Otherwise: under PHP-FPM, PHP_BINARY is the php-fpm binary, not
+     * a CLI interpreter, so look for the sibling CLI binary before falling back to whatever `php`
+     * is on the PATH.
+     */
+    private function phpBinary(): string
+    {
+        if (trim($this->phpBinary) !== '') {
+            return trim($this->phpBinary);
+        }
+
+        $candidates = [];
+        if (\in_array(PHP_SAPI, ['cli', 'cli-server'], true)) {
+            $candidates[] = PHP_BINARY;
+        }
+        $candidates[] = PHP_BINDIR . '/php';
+        $candidates[] = \dirname(PHP_BINARY) . '/php';
+        $candidates[] = str_replace('/sbin/php-fpm', '/bin/php', PHP_BINARY);
+
+        foreach ($candidates as $candidate) {
+            if ($candidate !== '' && is_executable($candidate)) {
+                return $candidate;
+            }
+        }
+
+        return 'php';
     }
 
     /** PHP_VERSION_ID of $phpBinary, or 0 when it cannot be run. */
     private function versionOf(string $phpBinary): int
     {
         try {
-            $probe = new Process([$phpBinary, '-r', 'echo PHP_VERSION_ID;'], $this->projectDir, null, null, 10);
-            $probe->run();
+            $output = [];
+            $code = 1;
+            exec(escapeshellarg($phpBinary) . ' -r ' . escapeshellarg('echo PHP_VERSION_ID;') . ' 2>&1', $output, $code);
 
-            return $probe->isSuccessful() ? (int) trim($probe->getOutput()) : 0;
+            return $code === 0 ? (int) trim(implode('', $output)) : 0;
         } catch (\Throwable) {
             return 0;
         }

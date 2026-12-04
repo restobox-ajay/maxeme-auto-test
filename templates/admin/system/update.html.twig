@@ -1,0 +1,121 @@
+{% extends 'admin/_main/layout.html.twig' %}
+{% block title %}System Update | Admin{% endblock %}
+{% block admin_body %}
+
+    <section class="panel compact-panel">
+        <div class="panel-title-row">
+            <div>
+                <p class="eyebrow">System</p>
+                <h1>System Update</h1>
+            </div>
+            <div class="panel-actions">
+                <a class="button back-button" href="{{ path('admin_settings') }}">Back</a>
+            </div>
+        </div>
+    </section>
+
+    {% for message in app.flashes('success') %}<div class="alert success">{{ message }}</div>{% endfor %}
+    {% for message in app.flashes('error') %}<div class="alert error">{{ message }}</div>{% endfor %}
+
+    <section class="form-card">
+        <p>Installed: <strong class="current-version">{{ current }}</strong></p>
+        <p class="update-last">Last update: {% if last %}<strong>{{ last.epoch|date('Y-m-d H:i T') }}</strong> <span class="muted">({{ last.mode }}: {{ last.label }})</span>{% else %}none recorded yet{% endif %}</p>
+        <p class="muted">
+            Check Update asks GitHub whether the main branch has a new commit (read-only). Update Now fetches that commit, tries it on a
+            copy of the database while the site stays up, then switches over in a short maintenance window (this page answers 503 for
+            that minute too, then carries on). A failed update rolls itself back. If the server's code has local changes, the update
+            refuses; fix those over SSH.
+        </p>
+
+        {% if problem %}
+            <div class="alert error update-problem">{{ problem }} Run it over SSH instead: <code>{{ sshCommand }}</code></div>
+        {% elseif not keyExists %}
+            <div class="alert error update-problem">There is no deploy key yet. Generate one below and add it to GitHub first.</div>
+        {% else %}
+            <form method="post" action="{{ path('admin_system_update_start') }}" class="update-form">
+                {{ csrf_field() }}
+                <div class="form-actions" style="gap:10px;">
+                    <button class="button" type="submit" formaction="{{ path('admin_system_update_check') }}" {{ running or checking ? 'disabled' }}>Check Update</button>
+                    <button class="button primary" type="submit" name="action" value="update" {{ running ? 'disabled' }}>Update Now</button>
+                    {% if previous %}
+                        <button class="button" type="submit" name="action" value="rollback" {{ running ? 'disabled' }}
+                                onclick="return confirm('Roll back to {{ previous|e('js') }}? Data saved since the last update is lost.');">Roll back to {{ previous }}</button>
+                    {% endif %}
+                </div>
+            </form>
+        {% endif %}
+
+        {% if check %}
+            <p class="update-check" data-state="{{ check.state }}">
+                Check ({{ check.epoch|date('Y-m-d H:i T') }}):
+                {% if check.state == 'ok' and check.new %}<strong>new commit available</strong>: {{ check.branch }}@{{ check.remote|slice(0, 7) }} (installed {{ check.local ? check.local|slice(0, 7) : 'unknown' }}).
+                {% elseif check.state == 'ok' %}up to date, no new commit ({{ check.branch }}@{{ check.remote|slice(0, 7) }}).
+                {% elseif check.state == 'checking' %}asking GitHub...
+                {% else %}failed: {{ check.message }}{% endif %}
+            </p>
+        {% endif %}
+    </section>
+
+    <section class="form-card">
+        <h2>Last run</h2>
+        <p class="update-status" data-running="{{ running ? '1' : '0' }}">
+            {% if status %}{{ status.state }}: {{ status.message }} <span class="muted">({{ status.epoch ? status.epoch|date('Y-m-d H:i T') : status.time }})</span>{% else %}No update has been run from here yet.{% endif %}
+        </p>
+        <pre class="update-log">{{ logTail }}</pre>
+        <p class="muted">Same thing over SSH: <code>{{ sshCommand }}</code></p>
+    </section>
+
+    <section class="form-card">
+        <h2>Deploy key</h2>
+        <p class="muted">
+            The code is fetched over a read-only SSH deploy key kept at <code>var/.deploy_key</code> (never in git). Generate Key makes the
+            key on this server; paste the public key below into GitHub, repository, Settings, Deploy keys, Add deploy key (leave
+            "Allow write access" off). The private key is never shown.
+        </p>
+        {% if keyTooOpen %}
+            <div class="alert error">The key file is readable by other users; the installer refuses it. Run: <code>chmod 600 var/.deploy_key</code></div>
+        {% endif %}
+        {% if publicKey %}
+            <p><strong>Public key</strong> <span class="muted">({{ fingerprint }})</span></p>
+            <textarea class="deploy-public-key" readonly rows="3" style="width:100%;font-family:monospace;" onclick="this.select();">{{ publicKey }}</textarea>
+        {% elseif keyExists %}
+            <p class="muted">A key file exists but its public half could not be read (it is not an unencrypted ed25519 OpenSSH key). Generate a new one.</p>
+        {% else %}
+            <p class="muted">No deploy key yet.</p>
+        {% endif %}
+        <form method="post" action="{{ path('admin_system_update_generate_key') }}" class="deploy-key-form">
+            {{ csrf_field() }}
+            {% if keyExists %}
+                <p>
+                    <label>
+                        <input type="checkbox" name="replace" value="1" required>
+                        Replace the existing key (GitHub must get the new public key, and the old one stops working)
+                    </label>
+                </p>
+            {% endif %}
+            <div class="form-actions">
+                <button class="button" type="submit">{{ keyExists ? 'Generate a new key' : 'Generate Key' }}</button>
+            </div>
+        </form>
+    </section>
+
+    {% if running or checking %}
+        <script>
+        (function () {
+            var url = {{ path('admin_system_update_status')|json_encode|raw }};
+            function poll() {
+                fetch(url, {credentials: 'same-origin'}).then(function (r) {
+                    if (r.status === 503) { document.querySelector('.update-status').textContent = 'Switching code (maintenance mode)...'; throw new Error('maintenance'); }
+                    return r.json();
+                }).then(function (d) {
+                    document.querySelector('.update-log').textContent = d.log;
+                    if (d.status) { document.querySelector('.update-status').textContent = d.status.state + ': ' + d.status.message; }
+                    document.querySelector('.current-version').textContent = d.current;
+                    if (d.running || d.checking) { setTimeout(poll, 3000); } else { window.location.reload(); }
+                }).catch(function () { setTimeout(poll, 3000); });
+            }
+            setTimeout(poll, 3000);
+        })();
+        </script>
+    {% endif %}
+{% endblock %}
