@@ -71,13 +71,27 @@ final class Csrf
      */
     public function isValidRequest(Request $request): bool
     {
-        $submitted = $request->headers->get(self::HEADER)
-            ?? $request->request->get(self::FIELD);
+        // Every token the request carries must be valid, and there must be at least one. app.js
+        // adds the header to every same-origin fetch/AJAX call, so a form field that is present but
+        // wrong (QA #9: `_token=bad` posted from the admin page) used to pass on the header alone.
+        $submitted = [];
+        if ($request->headers->has(self::HEADER)) {
+            $submitted[] = $request->headers->get(self::HEADER);
+        }
+        if ($request->request->has(self::FIELD)) {
+            $submitted[] = $request->request->get(self::FIELD);
+        }
 
-        if (!is_string($submitted) || $submitted === '') {
+        if ($submitted === []) {
             return false;
         }
 
-        return $this->tokenManager->isTokenValid(new CsrfToken(self::ID, $submitted));
+        foreach ($submitted as $value) {
+            if (!is_string($value) || $value === '' || !$this->tokenManager->isTokenValid(new CsrfToken(self::ID, $value))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
