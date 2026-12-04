@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Maxeme\Accounting;
 
 use App\Maxeme\Entity\Invoice;
+use App\Maxeme\Entity\InvoicePayment;
 use App\Maxeme\Entity\PaymentType;
 use App\Maxeme\Enum\InvoiceStatus;
 use App\Maxeme\Repository\InvoiceRepository;
@@ -18,6 +19,10 @@ use App\Maxeme\Service\InvoicePayments;
  * and the invoices issued in the period that nobody has paid yet (not payments, out of the totals).
  * An invoice paid with more than one method shows them all, is found by any of them, and counts toward
  * each method's total only what was paid with it.
+ *
+ * QA #14: money taken on an invoice that is not fully paid yet (a deposit, a partial payment) is
+ * listed on its own, by the day it was taken, so the day's cash-up matches the till. It is not in
+ * the totals above: those count the invoice in full once it is paid.
  */
 final class PaymentReport
 {
@@ -31,6 +36,7 @@ final class PaymentReport
     public function __construct(
         private readonly InvoiceRepository $invoices,
         private readonly InvoicePayments $payments,
+        private readonly \Doctrine\ORM\EntityManagerInterface $entityManager,
     ) {
     }
 
@@ -103,7 +109,52 @@ final class PaymentReport
             'byMethod' => $perMethod,
             // Issued but not paid: only shown when no method is picked (they have none yet).
             'unpaid' => $picked === [] ? $unpaid : [],
+            'partial' => $this->partialPayments($period, $picked, $allMethods),
         ];
+    }
+
+    /**
+     * Payments taken in the period (by payment date) on invoices that are not fully paid yet.
+     *
+     * @param list<?int> $picked
+     * @param list<PaymentType> $allMethods
+     *
+     * @return array{rows: list<InvoicePayment>, byMethod: list<array{method: PaymentType, count: int, total: string}>, total: string}
+     */
+    private function partialPayments(ReportPeriod $period, array $picked, array $allMethods): array
+    {
+        $qb = $this->entityManager->getRepository(InvoicePayment::class)->createQueryBuilder('p')
+            ->join('p.invoice', 'i')->addSelect('i')
+            ->andWhere('p.paidAt >= :from')->setParameter('from', $period->startUtc())
+            ->andWhere('p.paidAt <= :to')->setParameter('to', $period->endUtc())
+            ->andWhere('i.status NOT IN (:closed)')->setParameter('closed', [InvoiceStatus::Paid, InvoiceStatus::Cancelled])
+            ->orderBy('p.paidAt', 'ASC')->addOrderBy('p.id', 'ASC');
+        if ($picked !== []) {
+            $qb->andWhere('p.paymentType IN (:picked)')->setParameter('picked', $picked);
+        }
+        /** @var list<InvoicePayment> $rows */
+        $rows = $qb->getQuery()->getResult();
+
+        $byId = [];
+        $total = 0;
+        foreach ($rows as $payment) {
+            $cents = Money::toCents($payment->getAmount());
+            $total += $cents;
+            $id = $payment->getPaymentType()?->getId();
+            if ($id !== null) {
+                $byId[$id] ??= ['count' => 0, 'cents' => 0];
+                ++$byId[$id]['count'];
+                $byId[$id]['cents'] += $cents;
+            }
+        }
+        $byMethod = [];
+        foreach ($allMethods as $method) {
+            if (isset($byId[$method->getId()])) {
+                $byMethod[] = ['method' => $method, 'count' => $byId[$method->getId()]['count'], 'total' => Money::fromCents($byId[$method->getId()]['cents'])];
+            }
+        }
+
+        return ['rows' => $rows, 'byMethod' => $byMethod, 'total' => Money::fromCents($total)];
     }
 
     /**
