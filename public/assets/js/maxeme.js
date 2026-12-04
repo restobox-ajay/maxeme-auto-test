@@ -412,6 +412,13 @@
                 small.textContent = '$' + price.toFixed(2);
                 link.appendChild(small);
             }
+            // A part's stock (QA #28): "On hand 2 · Available 1".
+            if (item.stock) {
+                var stock = document.createElement('small');
+                stock.className = 'mx-ac-stock';
+                stock.textContent = item.stock;
+                link.appendChild(stock);
+            }
             link.addEventListener('mousedown', function (event) { event.preventDefault(); options.pick(input, item); close(); });
             menu.appendChild(link);
         });
@@ -440,8 +447,14 @@
 
     window.MxAutocomplete = {
         attach: function (root, selector, options) {
-            ['focusin', 'input'].forEach(function (type) {
-                root.addEventListener(type, function (event) { if (event.target.matches(selector)) { suggest(event.target, options); } });
+            // compositionend (QA #6 / #21): a Chinese / Japanese input method may send its last input
+            // event before the composed word is in the box, so the list is asked again once it is.
+            ['focusin', 'input', 'compositionend'].forEach(function (type) {
+                root.addEventListener(type, function (event) {
+                    if (!event.target.matches || !event.target.matches(selector)) { return; }
+                    if (type === 'input' && event.isComposing) { return; }
+                    suggest(event.target, options);
+                });
             });
             root.addEventListener('focusout', function () { setTimeout(close, 150); });
         }
