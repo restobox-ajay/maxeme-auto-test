@@ -171,6 +171,37 @@ final class InvoicePayments
         return $this->save($invoice, null, $type, Money::fromCents($balance), new \DateTimeImmutable(), null);
     }
 
+    /** The largest balance that Write off may close (QA #2: a customer paid $331.00 of $331.02). */
+    public const WRITE_OFF_LIMIT_CENTS = 100;
+    public const WRITE_OFF_NOTE = 'Small balance written off';
+
+    /** Whether the balance due is small enough to write off (more than $0, at most $1.00). */
+    public function canWriteOff(Invoice $invoice): bool
+    {
+        $balance = $this->balanceCents($invoice);
+
+        return $invoice->getStatus() !== InvoiceStatus::Cancelled && $balance > 0 && $balance <= self::WRITE_OFF_LIMIT_CENTS;
+    }
+
+    /**
+     * Write off: closes a small balance (at most $1.00) with an entry that has no payment method, so
+     * the invoice is Paid while the methods' totals still show only the money actually taken.
+     *
+     * @throws \DomainException
+     */
+    public function writeOff(Invoice $invoice): InvoicePayment
+    {
+        if (!$this->canWriteOff($invoice)) {
+            throw new \DomainException(sprintf('Only a balance of $%s or less can be written off.', Money::fromCents(self::WRITE_OFF_LIMIT_CENTS)));
+        }
+        $payment = new InvoicePayment($invoice, null, Money::fromCents($this->balanceCents($invoice)), new \DateTimeImmutable(), self::WRITE_OFF_NOTE);
+        $this->entityManager->persist($payment);
+        $this->entityManager->flush();
+        $this->sync($invoice);
+
+        return $payment;
+    }
+
     /** A $0 (or less) invoice that is not cancelled: Paid as soon as it is issued, with no payment. */
     public function isNoCharge(Invoice $invoice): bool
     {

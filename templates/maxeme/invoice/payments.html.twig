@@ -32,7 +32,7 @@
                     {% for payment in payments %}
                         <tr id="payment_{{ payment.id }}">
                             <td class="mx-nowrap">{{ payment.paidAt|date('m/d/Y h:i A') }}</td>
-                            <td>{{ payment.paymentType ? payment.paymentType.name : '—' }}</td>
+                            <td>{{ payment.paymentType ? payment.paymentType.name : (payment.note == 'Small balance written off' ? 'Written off' : '—') }}</td>
                             <td class="num">{{ mx.money(payment.amount) }}</td>
                             <td>{{ payment.note }}</td>
                             {% if canEdit %}

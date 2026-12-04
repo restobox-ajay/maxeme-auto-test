@@ -338,6 +338,8 @@ final class InvoiceController extends AbstractMaxemeController
                 'canEdit' => $this->isGranted(Permission::ACCOUNTING_EDIT) && $invoice->getStatus() !== InvoiceStatus::Cancelled,
                 // A $0 invoice still open (issued before QA #1 was fixed): Mark Paid closes it.
                 'noCharge' => $this->invoicePayments->isNoCharge($invoice) && !$invoice->isPaid(),
+                // A balance of $1.00 or less (QA #2): Write off closes it.
+                'canWriteOff' => $this->invoicePayments->canWriteOff($invoice),
                 'types' => $this->paymentTypes->findActive(),
             ] : null,
             // Mockup 84d136d: asked after a payment made the invoice Paid while the repair order is open.

@@ -108,6 +108,24 @@ final class InvoicePaymentController extends AbstractMaxemeController
         return $this->afterPayment($invoice, true);
     }
 
+    /** Payment › Write off: closes a balance of $1.00 or less (QA #2), recorded with no payment method. */
+    #[Route('/admin/invoices/{invoiceKey}/write-off', name: 'maxeme_invoice_write_off', methods: ['POST'])]
+    #[RequiresPermission(Permission::ACCOUNTING_EDIT)]
+    public function writeOff(#[MapEntity(mapping: ['invoiceKey' => 'invoiceKey'])] Invoice $invoice): Response
+    {
+        $balance = Money::fromCents($this->payments->balanceCents($invoice));
+        try {
+            $this->payments->writeOff($invoice);
+        } catch (\DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+
+            return $this->redirectToRoute('maxeme_invoice_show', ['invoiceKey' => $invoice->getInvoiceKey()]);
+        }
+        $this->addFlash('success', sprintf('$%s written off; %s is paid.', $balance, $this->numbers->number($invoice)));
+
+        return $this->afterPayment($invoice, true);
+    }
+
     private function form(Invoice $invoice, ?InvoicePayment $payment, Request $request): Response
     {
         $balance = $this->payments->balanceCents($invoice);

@@ -169,7 +169,8 @@ final class PaymentReport
             return (string) $methods[0]['type']?->getName();
         }
 
-        return implode(' + ', array_map(static fn (array $method): string => trim(sprintf('%s %s', $method['type']?->getName(), Money::fromCents($method['cents']))), $methods));
+        // An entry with no method is a written-off small balance (QA #2).
+        return implode(' + ', array_map(static fn (array $method): string => trim(sprintf('%s %s', $method['type']?->getName() ?? 'Written off', Money::fromCents($method['cents']))), $methods));
     }
 
     /** When the newest paid invoice is dated (for the default period: never an empty page). */

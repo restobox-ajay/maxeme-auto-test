@@ -60,6 +60,9 @@
                                 <button role="menuitem" type="button" data-modal-open="#mark-paid-modal">Mark Paid</button>
                                 <a role="menuitem" href="{{ path('maxeme_invoice_payment_new', { invoiceKey: invoice.invoiceKey }) }}">Add Payment</a>
                             {% endif %}
+                            {% if pay.canEdit and pay.canWriteOff|default(false) %}
+                                <button role="menuitem" type="button" data-modal-open="#write-off-modal">Write off ${{ mx.money(pay.balance) }}</button>
+                            {% endif %}
                             <a role="menuitem" href="{{ path('maxeme_invoice_payments', { invoiceKey: invoice.invoiceKey }) }}">View Payments ({{ pay.count }})</a>
                         </div>
                     </details>
@@ -140,6 +143,25 @@
                     <div class="admin-modal-footer-split">
                         <button type="button" class="button outline js-modal-close">Close</button>
                         <button type="submit" class="button mx-success">Mark Paid</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+    {% if invoice and paymentMenu|default(null) and paymentMenu.canEdit and paymentMenu.canWriteOff|default(false) %}
+        {# QA #2: a small balance left open (customer paid $331.00 of $331.02). #}
+        <div class="admin-modal-overlay" id="write-off-modal" role="dialog" aria-modal="true" aria-labelledby="write-off-title">
+            <div class="admin-modal">
+                <button class="admin-modal-x js-modal-close" type="button" aria-label="Close">&times;</button>
+                <div class="admin-modal-header"><h2 id="write-off-title">Write off the balance of {{ doc_number(invoice) }}</h2></div>
+                <form method="post" action="{{ path('maxeme_invoice_write_off', { invoiceKey: invoice.invoiceKey }) }}">
+                    {{ csrf_field() }}
+                    <div class="admin-modal-body">
+                        <p>Close the invoice without collecting the last <strong>${{ mx.money(paymentMenu.balance) }}</strong>. It is listed in Payments as "Small balance written off", with no payment method, so the method totals show only money actually taken.</p>
+                    </div>
+                    <div class="admin-modal-footer-split">
+                        <button type="button" class="button outline js-modal-close">Close</button>
+                        <button type="submit" class="button mx-success">Write off</button>
                     </div>
                 </form>
             </div>
