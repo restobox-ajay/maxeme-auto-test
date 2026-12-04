@@ -135,6 +135,11 @@ final class InvoicePayments
         if ($type === null) {
             throw new \DomainException('Choose a payment method.');
         }
+        // QA #11: the form lists active methods only, so a switched-off one is refused unless the
+        // payment being changed already had it.
+        if (!$type->isActive() && $editing?->getPaymentType() !== $type) {
+            throw new \DomainException(sprintf('%s is switched off. Choose another payment method.', $type->getName()));
+        }
         $room = $this->balanceCents($invoice) + ($editing !== null ? Money::toCents($editing->getAmount()) : 0);
         if ($cents > $room) {
             throw new \DomainException(sprintf('That is more than the balance due ($%s).', Money::fromCents($room)));
