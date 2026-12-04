@@ -157,10 +157,12 @@
                     </tbody>
                 </table>
             </div>
+            {% if not locked %}
             <div class="mx-line-actions">
                 <button type="button" id="ro-appointment-add" class="button mx-btn-sm mx-success">+ Add appointment</button>
                 <span class="muted-line">A new appointment lasts two hours. Set when it starts, how long it lasts and the time you promised the customer.</span>
             </div>
+            {% endif %}
         </section>
 
         {# ── Services (a plain card: core's .table-card script expects one table per card) ── #}

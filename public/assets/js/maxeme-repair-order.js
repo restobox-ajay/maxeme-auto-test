@@ -212,7 +212,9 @@
 
     /* ── Appointments ──────────────────────────────────────────────────────── */
     var appointments = $('#ro-appointment-body');
-    $('#ro-appointment-add').addEventListener('click', function () {
+    var addAppointment = $('#ro-appointment-add');
+    // Not there on a locked (paid) repair order (QA #13 / #35).
+    if (addAppointment) addAppointment.addEventListener('click', function () {
         var row = fromTemplate('ro-appointment-template', 'tbody', { '__APPT__': nextIndex(appointments), '__NUMBER__': String(appointments.rows.length + 1) });
         appointments.appendChild(row);
         $('input[type=datetime-local]', row).focus();
