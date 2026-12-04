@@ -38,7 +38,11 @@ final class PrintedDocuments
     {
         $rows = [];
         foreach ($invoice->getTopServiceLines() as $service) {
-            $rows[] = self::row((string) $service->getName(), null, null, $service->totalCents(), false, $service->getTax());
+            // Qty and Price per unit filled for services too (QA #7); a continued service (the heading of
+            // its remaining lines on another invoice, at 0) keeps them blank.
+            $rows[] = $service->isContinued()
+                ? self::row((string) $service->getName(), null, null, $service->totalCents(), false, $service->getTax())
+                : self::row((string) $service->getName(), $service->getQuantity(), $service->getSalePrice() ?? '0', $service->totalCents(), false, $service->getTax());
             foreach ($invoice->getChargeThroughLines($service) as $line) {
                 $rows[] = self::row((string) $line->getName(), $line->getQuantity(), $line->getSalePrice(), $line->totalCents(), true, $line->getTax());
             }
@@ -107,7 +111,8 @@ final class PrintedDocuments
         $rows = [];
         foreach ($repairOrder->getJobs() as $job) {
             $serviceTax = RepairOrderCalculator::serviceTax($job);
-            $rows[] = self::row(self::billedName($job), null, null, Money::toCents($job->getPrice()), false, $serviceTax);
+            // One of the service at its price (QA #7: the Qty and Price per unit columns were blank).
+            $rows[] = self::row(self::billedName($job), '1', $job->getPrice(), Money::toCents($job->getPrice()), false, $serviceTax);
             foreach ($job->getChargeThroughLines() as $line) {
                 $rows[] = self::row($line->getItemLabel(), $line->getQuantity(), $line->getUnitPrice(), $line->getExtendedCents(), true, LineTax::ofLine($line, $serviceTax, $this->partTaxes));
             }
