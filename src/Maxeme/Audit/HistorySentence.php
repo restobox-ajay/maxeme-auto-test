@@ -9,6 +9,7 @@ use App\Maxeme\Accounting\Money;
 use App\Maxeme\Document\DocumentNumbers;
 use App\Entity\ProductInventory;
 use App\Maxeme\Entity\Invoice;
+use App\Maxeme\Entity\RepairOrder;
 use App\Maxeme\Entity\RepairOrderCharge;
 use App\Maxeme\Entity\ServiceReminderQueueEntry;
 use App\Maxeme\Enum\AppointmentStatus;
@@ -70,6 +71,12 @@ final class HistorySentence
         $after = self::decode($log->getDataAfter());
         $action = $log->getAction();
         $this->entityType = $log->getEntityType();
+
+        // A named action (emailed, downloaded, printed…) wrote its own sentence: "Emailed
+        // INV-015849.pdf to …" is kept, not read as an edit that changed nothing (Asana 1221190185019813).
+        if (!\in_array($action, ['created', 'updated', 'deleted'], true) && $log->getEntityType() !== 'ServiceReminderQueueEntry') {
+            return $log->getSummary();
+        }
 
         $sentence = match ($log->getEntityType()) {
             'RepairOrderJobLine' => $this->line($log, $before, $after),
@@ -272,6 +279,38 @@ final class HistorySentence
             \is_string($value) && preg_match('/^-?\d+(\.\d+)?$/', $value) === 1 => self::number($value),
             \is_string($value) && preg_match('/^[a-z]+(_[a-z]+)+$|^[a-z]+$/', $value) === 1 => ucfirst(str_replace('_', ' ', $value)),
             default => (string) $value,
+        };
+    }
+
+    /**
+     * A logged reference as the shop reads it, for the Activity Log's Changes: "RepairOrder#4209"
+     * → "RO-015375", "Invoice#12" → "INV-015849", any other record → its name. A record created in
+     * the same save as the row was logged before it had an id ("RepairOrder#?"): it is read off
+     * the logged record now (Asana 1221190185019813).
+     */
+    #[AsTwigFunction('audit_ref')]
+    public function ref(AuditLog $log, string $field, string $value): string
+    {
+        if (preg_match('/^(\w+)#\?$/', $value, $m) === 1) {
+            $current = $this->current($log);
+            $getter = 'get' . ucfirst($field);
+            $related = $current !== null && method_exists($current, $getter) ? $current->$getter() : null;
+            if (!\is_object($related) || !method_exists($related, 'getId') || $related->getId() === null) {
+                return $m[1] . ' (new)';
+            }
+            $value = $m[1] . '#' . $related->getId();
+        }
+        if (preg_match('/^(\w+)#(\d+)$/', $value, $m) !== 1) {
+            return $value;
+        }
+        $class = $this->classFor($m[1]);
+        $record = $class !== null ? $this->entityManager->find($class, (int) $m[2]) : null;
+
+        return match (true) {
+            $record instanceof RepairOrder => $this->numbers->repairOrderNumber($record),
+            $record instanceof Invoice => $this->numbers->number($record),
+            $record !== null => self::nameOf($record) ?? $value,
+            default => $value,
         };
     }
 

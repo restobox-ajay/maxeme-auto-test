@@ -179,7 +179,7 @@ final class AuditLogger
                 ->setAction($item['action'])
                 ->setSummary($summary)
                 ->setDataBefore($item['dataBefore'] !== null ? json_encode($this->bounded($item['dataBefore'])) : null)
-                ->setDataAfter($item['dataAfter'] !== null ? json_encode($this->bounded($item['dataAfter'])) : null);
+                ->setDataAfter($item['dataAfter'] !== null ? json_encode($this->bounded($this->filledReferences($item['dataAfter'], $item['entity']))) : null);
 
             $this->entityManager->persist($log);
         }
@@ -222,6 +222,33 @@ final class AuditLogger
                     substr($value, 0, self::MAX_VALUE_LENGTH),
                     strlen($value),
                 );
+            }
+        }
+
+        return $data;
+    }
+
+    /**
+     * A record saved together with the one it points to was snapshotted before either had an id
+     * ("repairOrder": "RepairOrder#?"). Once the flush has run the id exists: read it off the record.
+     *
+     * @param array<string, mixed> $data
+     *
+     * @return array<string, mixed>
+     */
+    private function filledReferences(array $data, ?object $entity): array
+    {
+        if ($entity === null) {
+            return $data;
+        }
+        foreach ($data as $field => $value) {
+            if (!\is_string($value) || preg_match('/^(\w+)#\?$/', $value, $m) !== 1) {
+                continue;
+            }
+            $getter = 'get' . ucfirst((string) $field);
+            $related = method_exists($entity, $getter) ? $entity->$getter() : null;
+            if (\is_object($related) && method_exists($related, 'getId') && \is_int($related->getId())) {
+                $data[$field] = $m[1] . '#' . $related->getId();
             }
         }
 

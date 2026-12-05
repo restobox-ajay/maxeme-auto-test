@@ -100,7 +100,7 @@
                                 {% if changes.fields is not empty %}
                                     <ul class="mx-change-list">
                                         {% for field, pair in changes.fields %}
-                                            <li><strong>{{ field }}</strong>: {% if entry.action != 'created' %}{% include 'maxeme/activity_log/_value.html.twig' with { value: pair[0] } only %} → {% endif %}{% include 'maxeme/activity_log/_value.html.twig' with { value: entry.action == 'deleted' ? pair[0] : pair[1] } only %}</li>
+                                            <li><strong>{{ field }}</strong>: {% if entry.action != 'created' %}{% include 'maxeme/activity_log/_value.html.twig' with { value: pair[0], entry: entry, field: field } only %} → {% endif %}{% include 'maxeme/activity_log/_value.html.twig' with { value: entry.action == 'deleted' ? pair[0] : pair[1], entry: entry, field: field } only %}</li>
                                         {% endfor %}
                                         {% if changes.more %}<li class="mx-muted">+{{ changes.more }} more</li>{% endif %}
                                     </ul>

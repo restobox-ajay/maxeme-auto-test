@@ -1,4 +1,4 @@
-{# One logged field value. Vars: value (scalar, list or null). #}
+{# One logged field value. Vars: value (scalar, list or null); entry and field, to name a record it points to. #}
 {%- if value is null or value is same as('') -%}
     <span class="mx-muted">—</span>
 {%- elseif value is iterable -%}
@@ -8,6 +8,8 @@
 {%- elseif value matches '/^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}(:\\d{2})?$/' -%}
     {# Snapshots keep times in UTC: shown in the shop's time (Asana 1221044157583925). #}
     {{ date(value, 'UTC')|date('m/d/Y h:i A') }}
+{%- elseif entry is defined and field is defined and value matches '/^[A-Z]\\w*#(\\d+|\\?)$/' -%}
+    {{ audit_ref(entry, field, value) }}
 {%- else -%}
     {{ value }}
 {%- endif -%}

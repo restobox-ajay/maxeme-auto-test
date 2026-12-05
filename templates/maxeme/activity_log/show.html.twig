@@ -30,8 +30,8 @@
                         {% for field, pair in changes.fields %}
                             <tr>
                                 <td data-label="Field"><strong>{{ field }}</strong></td>
-                                <td data-label="Before">{% include 'maxeme/activity_log/_value.html.twig' with { value: pair[0] } only %}</td>
-                                <td data-label="After">{% include 'maxeme/activity_log/_value.html.twig' with { value: pair[1] } only %}</td>
+                                <td data-label="Before">{% include 'maxeme/activity_log/_value.html.twig' with { value: pair[0], entry: entry, field: field } only %}</td>
+                                <td data-label="After">{% include 'maxeme/activity_log/_value.html.twig' with { value: pair[1], entry: entry, field: field } only %}</td>
                             </tr>
                         {% else %}
                             <tr><td colspan="3" class="empty-table-cell">This action changed no record.</td></tr>
