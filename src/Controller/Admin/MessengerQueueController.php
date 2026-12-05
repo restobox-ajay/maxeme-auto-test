@@ -6,23 +6,24 @@ namespace App\Controller\Admin;
 
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
+use Symfony\Bundle\FrameworkBundle\Console\Application;
+use Symfony\Component\Console\Input\ArrayInput;
+use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\KernelInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Transport\Serialization\PhpSerializer;
 use Symfony\Component\Mime\Email;
-use Symfony\Component\Process\Process;
-use Symfony\Component\Process\Exception\ExceptionInterface as ProcessExceptionInterface;
-use Symfony\Component\Process\PhpExecutableFinder;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
  * Tech-Support-only view onto the raw `messenger_messages` table (see #337's Doctrine async
- * transport). Read-mostly: the two write actions (retry/remove) shell out to Symfony's own
- * `messenger:failed:*` commands rather than hand-rolling envelope/redelivery-stamp manipulation
- * here, the same "delegate to the tested command" choice ProductImportController's
- * spawnImportProcess() makes for its own subprocess.
+ * transport). Read-mostly: the two write actions (retry/remove) run Symfony's own
+ * `messenger:failed:*` commands in-process through the console Application, so the envelope and
+ * redelivery-stamp handling stays in the tested command rather than being hand-rolled here. No
+ * subprocess is started: the owner's servers forbid starting processes from web requests.
  *
  * A queued message's body is an admin's own application data (an Email, in practice), not
  * attacker-controlled markup — but it is still opaque serialized PHP, so the body-viewing route
@@ -181,7 +182,7 @@ final class MessengerQueueController extends AbstractAdminController
     }
 
     #[Route('/{id}/retry', name: 'admin_messenger_retry', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function retry(int $id, Connection $connection): JsonResponse
+    public function retry(int $id, Connection $connection, KernelInterface $kernel): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_TECH_SUPPORT');
 
@@ -193,7 +194,7 @@ final class MessengerQueueController extends AbstractAdminController
             return $this->json(['message' => 'Only failed messages can be retried.'], 400);
         }
 
-        [$ok, $output] = $this->runConsole(['messenger:failed:retry', (string) $id, '--force', '--no-interaction', '--transport=failed']);
+        [$ok, $output] = $this->runConsole($kernel, ['command' => 'messenger:failed:retry', 'id' => [(string) $id], '--force' => true, '--transport' => 'failed']);
         if (!$ok) {
             return $this->json(['message' => 'Retry failed: ' . $output], 500);
         }
@@ -202,7 +203,7 @@ final class MessengerQueueController extends AbstractAdminController
     }
 
     #[Route('/{id}/remove', name: 'admin_messenger_remove', methods: ['POST'], requirements: ['id' => '\d+'])]
-    public function remove(int $id, Connection $connection): JsonResponse
+    public function remove(int $id, Connection $connection, KernelInterface $kernel): JsonResponse
     {
         $this->denyAccessUnlessGranted('ROLE_TECH_SUPPORT');
 
@@ -212,7 +213,7 @@ final class MessengerQueueController extends AbstractAdminController
         }
 
         if ($queue === 'failed') {
-            [$ok, $output] = $this->runConsole(['messenger:failed:remove', (string) $id, '--force', '--no-interaction', '--transport=failed']);
+            [$ok, $output] = $this->runConsole($kernel, ['command' => 'messenger:failed:remove', 'id' => [(string) $id], '--force' => true, '--transport' => 'failed']);
             if (!$ok) {
                 return $this->json(['message' => 'Remove failed: ' . $output], 500);
             }
@@ -227,27 +228,29 @@ final class MessengerQueueController extends AbstractAdminController
         return $this->json(['message' => 'Message removed.']);
     }
 
-    /** @param list<string> $args @return array{0: bool, 1: string} */
-    private function runConsole(array $args): array
+    /**
+     * Runs one console command in-process through the kernel's own Application — no child process.
+     * $input is an ArrayInput map: 'command' plus that command's arguments and options.
+     *
+     * @param array<string, mixed> $input @return array{0: bool, 1: string}
+     */
+    private function runConsole(KernelInterface $kernel, array $input): array
     {
-        $projectDir = (string) $this->getParameter('kernel.project_dir');
-        $phpBinary = (new PhpExecutableFinder())->find() ?: 'php';
+        $application = new Application($kernel);
+        $application->setAutoExit(false);
+        $application->setCatchExceptions(false);
 
-        $process = new Process(
-            [$phpBinary, $projectDir . '/bin/console', ...$args],
-            $projectDir,
-            [
-                'APP_ENV' => (string) $this->getParameter('kernel.environment'),
-                'APP_DEBUG' => $this->getParameter('kernel.debug') ? '1' : '0',
-            ],
-        );
+        $output = new BufferedOutput();
 
         try {
-            $process->run();
-        } catch (ProcessExceptionInterface $e) {
+            $arguments = new ArrayInput($input);
+            $arguments->setInteractive(false);
+
+            $exitCode = $application->run($arguments, $output);
+        } catch (\Throwable $e) {
             return [false, $e->getMessage()];
         }
 
-        return [$process->isSuccessful(), trim($process->getErrorOutput() ?: $process->getOutput())];
+        return [$exitCode === 0, trim($output->fetch())];
     }
 }

@@ -248,13 +248,26 @@ final class SystemUpdaterTest extends TestCase
     }
 
     /**
-     * Files that already started a process through Symfony Process BEFORE the hard rule was written down (the mail-queue admin
-     * screen, a dev-only provisioning command). They are the known exceptions, not a licence: the guard below fails for any other
-     * file, and nothing in the update system (src/Deploy, the System Update controller) may ever be added here.
+     * Files that already started a process through Symfony Process BEFORE the hard rule was written down (a dev-only provisioning
+     * command). They are the known exceptions, not a licence: the guard below fails for any other file, and nothing in the update
+     * system (src/Deploy, the System Update controller) may ever be added here.
      */
     private const LEGACY_PROCESS_USERS = [
-        'src/Controller/Admin/MessengerQueueController.php',
         'src/Command/TestInstanceProvisionCommand.php',
+    ];
+
+    /**
+     * Calls allowed by their EXACT text in one named file, never by file: anything else in that file is still scanned.
+     * - The import queue's Windows branch: `&` does not background under cmd.exe, so local WAMP development launches with
+     *   `start /B` through popen. It only runs when DIRECTORY_SEPARATOR is '\', i.e. never on our Linux servers.
+     * - The import queue's PHP version probe: a SYNCHRONOUS exec that waits for the configured PHP's version (it is refused,
+     *   with an Error Log entry, when too old). It detaches nothing, so the detached-launch form does not apply to it.
+     */
+    private const EXACT_EXCEPTIONS = [
+        'src/Service/Import/ImportQueueSpawner.php' => [
+            "pclose(popen(\$this->windowsLaunchLine(\$phpBinary), 'r'));",
+            "exec(escapeshellarg(\$phpBinary) . ' -r ' . escapeshellarg('echo PHP_VERSION_ID;') . ' 2>&1', \$output, \$code);",
+        ],
     ];
 
     /**
@@ -293,6 +306,10 @@ final class SystemUpdaterTest extends TestCase
             }
             if (\in_array($path, self::LEGACY_PROCESS_USERS, true)) {
                 continue;
+            }
+            foreach (self::EXACT_EXCEPTIONS[$path] ?? [] as $allowed) {
+                // Only the whole call: `shell_exec(...)` contains the allowed `exec(...)` text, so a match must not start mid-name.
+                $code = (string) preg_replace('/(?<![\w>:$\\\\])' . preg_quote($allowed, '/') . '/', '', $code);
             }
             // A method call or declaration (DocumentActor::system(), function system()) is not the PHP function.
             if (preg_match('/(?<![>:\w$])(?<!function )(proc_open|shell_exec|popen|pcntl_exec|passthru|system)\s*\(/', $code, $m) === 1) {
