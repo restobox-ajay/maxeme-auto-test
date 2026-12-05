@@ -134,7 +134,8 @@ final class AppointmentService
             default => false,
         };
         if (!$allowed) {
-            throw new \DomainException(sprintf('A %s appointment cannot be marked %s.', strtolower($appointment->getStatus()->label()), $status->label()));
+            $current = strtolower($appointment->getStatus()->label());
+            throw new \DomainException(sprintf('%s %s appointment cannot be marked %s.', preg_match('/^[aeiou]/', $current) === 1 ? 'An' : 'A', $current, $status->label()));
         }
         $appointment->setStatus($status);
         $this->entityManager->flush();

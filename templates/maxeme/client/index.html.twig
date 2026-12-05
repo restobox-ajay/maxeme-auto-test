@@ -72,7 +72,8 @@
                                         <button type="button" class="button mx-btn-sm mx-success edit_client" data-modal-open="#manageEditModal"
                                                 data-form-action="{{ path('maxeme_client_update', { id: client.id }) }}"
                                                 data-form-values="{{ form_values(client)|json_encode }}">Edit</button>
-                                        {{ mx.delete_button(path('maxeme_client_delete', { id: client.id }), '#row_' ~ client.id, client.fullName, 'delete_client') }}
+                                        {# QA #37: an inactive client is reactivated from its page, not deleted again. #}
+                                        {% if client.active %}{{ mx.delete_button(path('maxeme_client_delete', { id: client.id }), '#row_' ~ client.id, client.fullName, 'delete_client') }}{% else %}<span class="badge warn">Inactive</span>{% endif %}
                                     {% endif %}
                                     {{ mx.logs_link(client) }}
                                 </div>
