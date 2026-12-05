@@ -103,7 +103,8 @@
             {% endfor %}
         </div>
         {% block javascripts %}
-            <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+            {# QA #51: pinned by its hash (SRI): a changed file on the CDN is refused instead of run. #}
+            <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
             <script src="/assets/js/app.js?v=159-drag-backdrop"></script>
             <script src="/assets/js/maxeme.js?v=30"></script>
         {% endblock %}
