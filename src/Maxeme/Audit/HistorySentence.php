@@ -79,7 +79,7 @@ final class HistorySentence
             'RepairOrderNote' => $action === 'created' ? 'Added note: ' . trim((string) ($after['text'] ?? $after['note'] ?? '')) : null,
             'RepairOrder' => match ($action) { 'created' => 'Created the repair order', 'updated' => self::pickedUp($before, $after) ?? $this->changed('Changed repair order', $before, $after), default => null },
             'Invoice' => $this->invoice($log, $before, $after),
-            'RepairOrderInventoryReservation' => $this->hold($action, $after + $before),
+            'RepairOrderInventoryReservation' => $this->hold($log, $action, $before, $after),
             'ServiceReminderQueueEntry' => $this->reminder($log, $before, $after),
             'ProductInventory' => $this->stock($log, $before, $after),
             'Appointment' => $this->named($action, 'appointment', $this->when($after['startTime'] ?? $before['startTime'] ?? null) ?? $this->currentWhen($log), $before, $after),
@@ -103,16 +103,27 @@ final class HistorySentence
     }
 
     /** The repair order's stock hold on a part: "Held in stock: Brake Pad × 1 (Shipped)" / "Released stock hold: Brake Pad × 1". */
-    private function hold(string $action, array $snapshot): ?string
+    private function hold(AuditLog $log, string $action, array $before, array $after): ?string
     {
+        $snapshot = $after + $before;
         $product = isset($snapshot['product']) ? $this->refName((string) $snapshot['product']) : null;
         $product ??= isset($snapshot['product_id']) ? $this->refName('ProductCore#' . (int) $snapshot['product_id']) : null;
-        $what = trim(($product ?? 'a part') . (isset($snapshot['quantity']) ? ' × ' . self::number((string) $snapshot['quantity']) : ''));
+        // An update records only what changed: the part is read off the hold itself.
+        $current = $product === null ? $this->current($log) : null;
+        if ($current !== null && method_exists($current, 'getProduct') && $current->getProduct() !== null) {
+            $product = self::nameOf($current->getProduct());
+        }
+        $quantity = $snapshot['quantity'] ?? ($current !== null && method_exists($current, 'getQuantity') ? $current->getQuantity() : null);
+        $what = trim(($product ?? 'a part') . ($quantity !== null ? ' × ' . self::number((string) $quantity) : ''));
+        $bucket = static fn (mixed $value): string => ucfirst(str_replace('_', ' ', (string) $value));
 
         return match ($action) {
-            'created' => sprintf('Held in stock: %s%s', $what, isset($snapshot['bucket']) ? ' (' . ucfirst(str_replace('_', ' ', (string) $snapshot['bucket'])) . ')' : ''),
+            'created' => sprintf('Held in stock: %s%s', $what, isset($snapshot['bucket']) ? ' (' . $bucket($snapshot['bucket']) . ')' : ''),
             'deleted' => 'Released stock hold: ' . $what,
-            default => $this->changed('Changed stock hold: ' . $what, [], []),
+            // "Moved stock hold: Brake Pad × 2: Sales hold → Approved" (the RO moved on), not "(no change)".
+            default => isset($after['bucket']) && ($before['bucket'] ?? null) !== $after['bucket']
+                ? sprintf('Moved stock hold: %s: %s → %s', $what, $bucket($before['bucket'] ?? ''), $bucket($after['bucket']))
+                : $this->changed('Changed stock hold: ' . $what, array_intersect_key($before, ['quantity' => 1]), array_intersect_key($after, ['quantity' => 1])),
         };
     }
 
