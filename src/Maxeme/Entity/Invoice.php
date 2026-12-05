@@ -288,7 +288,7 @@ class Invoice
     /** "First Last (Preferred)", as on the client. */
     public function getClientFullName(): string
     {
-        $name = trim(sprintf('%s %s', $this->clientFirstName, $this->clientLastName));
+        $name = \App\Maxeme\Validation\PersonName::join($this->clientFirstName, $this->clientLastName);
 
         return $this->clientPreferredName !== null && $this->clientPreferredName !== '' ? sprintf('%s (%s)', $name, $this->clientPreferredName) : $name;
     }

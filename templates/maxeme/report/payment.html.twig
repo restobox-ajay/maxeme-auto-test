@@ -104,7 +104,7 @@
                             <tr>
                                 <td>{{ payment.paidAt|date('m/d/Y h:i A') }}</td>
                                 <td><a href="{{ path('maxeme_invoice_show', { invoiceKey: invoice.invoiceKey }) }}" target="_blank" rel="noopener">{{ doc_number(invoice) }}</a></td>
-                                <td>{{ (invoice.clientFirstName ~ ' ' ~ invoice.clientLastName)|trim ?: '—' }}</td>
+                                <td>{{ invoice.clientFullName ?: '—' }}</td>
                                 <td>{{ payment.paymentType ? payment.paymentType.name : '—' }}</td>
                                 <td class="num">{{ mx.money(invoice.totalPrice) }}</td>
                                 <td class="num">{{ mx.money(payment.amount) }}</td>
@@ -127,7 +127,7 @@
                             <tr>
                                 <td><a href="{{ path('maxeme_invoice_show', { invoiceKey: invoice.invoiceKey }) }}" target="_blank" rel="noopener">{{ doc_number(invoice) }}</a></td>
                                 <td>{{ invoice.documentDate|date('m/d/Y') }}</td>
-                                <td>{{ (invoice.clientFirstName ~ ' ' ~ invoice.clientLastName)|trim ?: '—' }}</td>
+                                <td>{{ invoice.clientFullName ?: '—' }}</td>
                                 <td><span class="badge {{ invoice.status.badge }}">{{ invoice.status.label }}</span></td>
                                 <td class="num">{{ mx.money(invoice.totalPrice) }}</td>
                             </tr>

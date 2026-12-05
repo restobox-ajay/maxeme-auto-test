@@ -49,7 +49,7 @@ final class RecordRules
         $found = static function (string $by, callable $match) use ($rows, $self): ?string {
             foreach ($rows as $row) {
                 if (($self === null || $row['id'] !== $self->getId()) && $match($row)) {
-                    $label = trim($row['firstName'] . ' ' . $row['lastName']) ?: ($row['preferredName'] ?: 'Client #' . $row['id']);
+                    $label = \App\Maxeme\Validation\PersonName::join($row['firstName'], $row['lastName']) ?: ($row['preferredName'] ?: 'Client #' . $row['id']);
 
                     return sprintf('%s already exists with the same %s: open that client instead%s.', $label, $by, $row['active'] ? '' : ' (it is inactive: open its profile to reactivate it)');
                 }

@@ -165,7 +165,7 @@ class Client implements SoftDeletable, HasNotes
     /** "First Last (Preferred)", the legacy Client::getFullname(). */
     public function getFullName(): string
     {
-        $fullName = trim(sprintf('%s %s', $this->firstName, $this->lastName));
+        $fullName = \App\Maxeme\Validation\PersonName::join($this->firstName, $this->lastName);
 
         if ($this->preferredName === null || $this->preferredName === '') {
             return $fullName;
