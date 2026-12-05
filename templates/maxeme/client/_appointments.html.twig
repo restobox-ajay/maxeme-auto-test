@@ -72,6 +72,7 @@
                                             <button type="button" class="button mx-btn-sm primary js-post-action" data-reload
                                                     data-url="{{ path('maxeme_appointment_check_in', { id: appointment.id }) }}" data-token="{{ csrf_token_value() }}">Check-in</button>
                                         {% endif %}
+                                        {% if not appointment.locked %}{% include 'maxeme/schedule/_status_buttons.html.twig' with { appointment: appointment } only %}{% endif %}
                                         <a class="button mx-btn-sm mx-success edit_client_appointment" href="{{ path('maxeme_appointment_edit', { id: appointment.id }) }}">Edit Appointment</a>
                                         <button type="button" class="button mx-btn-sm danger delete_client_appointment js-post-action" data-remove-row="#row_{{ appointment.id }}"
                                                 data-url="{{ path('maxeme_appointment_delete', { id: appointment.id }) }}"

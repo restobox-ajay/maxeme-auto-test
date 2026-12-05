@@ -10,6 +10,7 @@ use App\Maxeme\Staff\Technicians;
 use App\Maxeme\Entity\Appointment;
 use App\Maxeme\Entity\Client;
 use App\Maxeme\Enum\ClientProfileTab;
+use App\Maxeme\Schedule\ScheduleCalendar;
 use App\Maxeme\Schedule\ScheduleSettings;
 use App\Maxeme\Enum\AppointmentStatus;
 use App\Maxeme\Enum\AppointmentType;
@@ -37,6 +38,7 @@ final class AppointmentController extends AbstractMaxemeController
         private readonly RepairOrderRepository $repairOrders,
         private readonly DocumentNumbers $numbers,
         private readonly Technicians $technicians,
+        private readonly ScheduleCalendar $calendar,
     ) {
     }
 
@@ -78,6 +80,9 @@ final class AppointmentController extends AbstractMaxemeController
                         $booked = $this->appointments->book($client, $data, $user instanceof AdminUser ? $user : null);
                         $made = $data->repairOrderId === AppointmentData::NEW_REPAIR_ORDER && $booked->getRepairOrder() !== null;
                         $this->addFlash('success', $made ? sprintf('Appointment booked. Repair order %s created.', $this->numbers->repairOrderNumber($booked->getRepairOrder())) : 'Appointment booked.');
+                    }
+                    if (($busy = $this->calendar->busyWarning($appointment ?? $booked)) !== null) {
+                        $this->addFlash('warning', $busy);
                     }
 
                     return $this->redirectToRoute('maxeme_client_show', ['id' => $client->getId(), 'tab' => ClientProfileTab::Appointments->value]);

@@ -120,6 +120,26 @@ final class AppointmentService
         $this->entityManager->flush();
     }
 
+    /**
+     * QA #47: No Show and Cancelled for a booked (New) appointment, Extended for a car already here
+     * (In Progress), straight from the lists, so staff do not Delete instead (losing the history and
+     * the dashboard's no-show count).
+     */
+    public function markStatus(Appointment $appointment, AppointmentStatus $status): void
+    {
+        $appointment->assertUnlocked();
+        $allowed = match ($status) {
+            AppointmentStatus::NoShow, AppointmentStatus::Cancelled => $appointment->getStatus() === AppointmentStatus::New,
+            AppointmentStatus::Extended => $appointment->getStatus() === AppointmentStatus::InProgress,
+            default => false,
+        };
+        if (!$allowed) {
+            throw new \DomainException(sprintf('A %s appointment cannot be marked %s.', strtolower($appointment->getStatus()->label()), $status->label()));
+        }
+        $appointment->setStatus($status);
+        $this->entityManager->flush();
+    }
+
     /** The car is here: the appointment is In Progress, and its repair order's work starts (as on the repair order page). */
     public function checkIn(Appointment $appointment): void
     {

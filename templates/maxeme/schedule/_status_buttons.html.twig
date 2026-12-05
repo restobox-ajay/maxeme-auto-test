@@ -1,0 +1,16 @@
+{# QA #47: No Show / Cancel for a booked (New) appointment and Extended for a car already here (In
+   Progress), beside Check-in, so staff do not Delete instead (losing the history and the dashboard's
+   no-show count). ScheduleController::status. Vars: appointment. #}
+{% set when = appointment.startTime|date('m/d/Y g:i A') %}
+{% if appointment.status.value == 'new' %}
+    <button type="button" class="button mx-btn-sm outline js-post-action" data-reload
+            data-url="{{ path('maxeme_appointment_status', { id: appointment.id, status: 'no_show' }) }}" data-token="{{ csrf_token_value() }}"
+            data-confirm-title="No Show" data-confirm-before="Mark the appointment on " data-item="{{ when }}" data-confirm-after=" as No Show (the customer did not come)?">No Show</button>
+    <button type="button" class="button mx-btn-sm outline js-post-action" data-reload
+            data-url="{{ path('maxeme_appointment_status', { id: appointment.id, status: 'cancelled' }) }}" data-token="{{ csrf_token_value() }}"
+            data-confirm-title="Cancel Appointment" data-confirm-before="Cancel the appointment on " data-item="{{ when }}" data-confirm-after="? It stays in the history.">Cancel</button>
+{% elseif appointment.status.value == 'in_progress' %}
+    <button type="button" class="button mx-btn-sm outline js-post-action" data-reload
+            data-url="{{ path('maxeme_appointment_status', { id: appointment.id, status: 'extended' }) }}" data-token="{{ csrf_token_value() }}"
+            data-confirm-title="Extended" data-confirm-before="The vehicle from " data-item="{{ when }}" data-confirm-after=" has to stay longer: mark it Extended?">Extended</button>
+{% endif %}

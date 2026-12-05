@@ -16,7 +16,7 @@ parameters:
         day_start: '07:00'          # first bookable slot
         day_end: '19:00'            # the calendar's last hour ends here
         slot_minutes: 15
-        busy_slot_count: 5          # a slot with this many appointments starting in it shows as full
+        busy_slot_count: 2          # a slot with this many appointments starting in it shows as full; booking more warns (QA #47: a two-bay shop)
         default_duration_hours: 2   # the booking form's Duration
 
     # How long a forgot-password link stays valid, and how long before another can be requested

@@ -142,6 +142,16 @@ final class ScheduleController extends AbstractMaxemeController
         return $this->act(fn () => $this->appointments->checkIn($appointment), $appointment, 'Checked in.');
     }
 
+    /** QA #47: No Show / Cancelled (a New one) or Extended (In Progress) from the lists' buttons. */
+    #[Route('/{id}/status/{status}', name: 'status', requirements: ['id' => '\d+', 'status' => 'no_show|cancelled|extended'], methods: ['POST'])]
+    #[RequiresPermission(Permission::APPOINTMENT_EDIT)]
+    public function status(#[MapEntity] Appointment $appointment, string $status): JsonResponse
+    {
+        $to = AppointmentStatus::from($status);
+
+        return $this->act(fn () => $this->appointments->markStatus($appointment, $to), $appointment, sprintf('Marked %s.', $to->label()));
+    }
+
     #[Route('/{id}/delete', name: 'delete', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[RequiresPermission(Permission::APPOINTMENT_EDIT)]
     public function delete(#[MapEntity] Appointment $appointment): JsonResponse

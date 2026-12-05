@@ -42,6 +42,7 @@
                                 data-url="{{ path('maxeme_repair_order_appointment_check_in', { id: repairOrder.id, appointmentId: appointment.id }) }}"
                                 data-token="{{ csrf_token_value() }}">Check-in</button>
                     {% endif %}
+                    {% include 'maxeme/schedule/_status_buttons.html.twig' with { appointment: appointment } only %}
                     {{ mx.delete_button(path('maxeme_repair_order_appointment_delete', { id: repairOrder.id, appointmentId: appointment.id }), '#appointment_' ~ appointment.id, 'Appt ' ~ number, '', 'Delete ') }}
                 </div>
             {% else %}

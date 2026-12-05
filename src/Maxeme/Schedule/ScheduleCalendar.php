@@ -6,6 +6,7 @@ namespace App\Maxeme\Schedule;
 
 use App\Maxeme\Document\DocumentNumbers;
 use App\Maxeme\Entity\Appointment;
+use App\Maxeme\Enum\AppointmentStatus;
 use App\Maxeme\Repository\AppointmentRepository;
 use App\Maxeme\Validation\ContactFormat;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -115,7 +116,7 @@ final class ScheduleCalendar
         $step = new \DateInterval(sprintf('PT%dM', $this->settings->slotMinutes));
 
         $counts = [];
-        foreach ($this->appointments->startingBetween($slot->setTimezone(new \DateTimeZone('UTC')), $close->setTimezone(new \DateTimeZone('UTC'))) as $appointment) {
+        foreach (self::occupying($this->appointments->startingBetween($slot->setTimezone(new \DateTimeZone('UTC')), $close->setTimezone(new \DateTimeZone('UTC')))) as $appointment) {
             $key = $this->slotOf($this->settings->toLocal($appointment->getStartTime()));
             $counts[$key] = ($counts[$key] ?? 0) + 1;
         }
@@ -141,7 +142,7 @@ final class ScheduleCalendar
     public function dayCounts(string $start, string $end): array
     {
         $days = [];
-        foreach ($this->appointments->startingBetween($this->settings->dayStartsAt($start), $this->settings->dayStartsAt($end)) as $appointment) {
+        foreach (self::occupying($this->appointments->startingBetween($this->settings->dayStartsAt($start), $this->settings->dayStartsAt($end))) as $appointment) {
             $day = $this->settings->toLocal($appointment->getStartTime())->format('Y-m-d');
             $days[$day] = ($days[$day] ?? 0) + 1;
         }
@@ -169,7 +170,37 @@ final class ScheduleCalendar
             'vehicle' => $appointment->getVehicle()?->getFullName() ?? '(no vehicle)',
             'start' => $this->settings->toLocal($appointment->getStartTime())->format('h:i A'),
             'end' => $this->settings->toLocal($appointment->getEndTime())->format('h:i A'),
-        ], $this->appointments->startingBetween($from, $to));
+        ], self::occupying($this->appointments->startingBetween($from, $to)));
+    }
+
+    /**
+     * QA #47: the day and slot counts counted cancelled appointments too ("Dec 4" still had the
+     * cancelled one). A cancelled or no-show appointment holds no bay, so it is left out.
+     *
+     * @param list<Appointment> $appointments
+     *
+     * @return list<Appointment>
+     */
+    private static function occupying(array $appointments): array
+    {
+        return array_values(array_filter($appointments, static fn (Appointment $appointment): bool => !in_array($appointment->getStatus(), [AppointmentStatus::Cancelled, AppointmentStatus::NoShow], true)));
+    }
+
+    /**
+     * QA #47: the calendar took 3 cars in one 9:00 slot without a word. When the slot $appointment
+     * starts in now holds more than the shop's busy_slot_count, a warning to show (the booking stands).
+     */
+    public function busyWarning(Appointment $appointment): ?string
+    {
+        $local = $this->settings->toLocal($appointment->getStartTime());
+        $slotStart = $this->settings->toUtc($this->slotOf($local));
+        $slotEnd = $slotStart->add(new \DateInterval(sprintf('PT%dM', $this->settings->slotMinutes)));
+        $count = count(self::occupying($this->appointments->startingBetween($slotStart, $slotEnd)));
+        if ($count <= $this->settings->busySlotCount) {
+            return null;
+        }
+
+        return sprintf('Note: %d cars are now booked at %s on %s, more than the %d a time slot takes. Check the bays are free, or move one.', $count, $local->format('g:i A'), $local->format('m/d/Y'), $this->settings->busySlotCount);
     }
 
     private function local(\DateTimeImmutable $time): string
