@@ -80,9 +80,28 @@ final class RecordRules
         return sprintf('The VIN %s is already on %s (%s): open that vehicle instead of adding another.', $vin, $other->getFullName() ?: 'vehicle #' . $other->getId(), $other->getClient()->getFullName());
     }
 
+    /**
+     * QA #39: a name taken by an inactive service was refused while the service showed nowhere (the
+     * list and the picker show active services only), so staff could neither use nor re-create it.
+     * The message now says it is inactive and where to turn it back on.
+     */
     public function serviceNameTaken(?string $name, ?ServiceItem $self): ?string
     {
-        return $this->nameTaken(ServiceItem::class, 's', $name, $self, 'service');
+        $taken = $this->nameTaken(ServiceItem::class, 's', $name, $self, 'service');
+        if ($taken === null) {
+            return null;
+        }
+        $query = $this->entityManager->getRepository(ServiceItem::class)->createQueryBuilder('s')
+            ->select('COUNT(s.id)')
+            ->andWhere('LOWER(TRIM(s.name)) = :name')->setParameter('name', mb_strtolower(trim((string) $name)))
+            ->andWhere('s.active = true');
+        if ($self !== null && $self->getId() !== null) {
+            $query->andWhere('s.id <> :self')->setParameter('self', $self->getId());
+        }
+
+        return (int) $query->getQuery()->getSingleScalarResult() > 0
+            ? $taken
+            : sprintf('There is already a service named "%s", but it is inactive: set the Services list filter to Inactive, find it and turn it on.', trim((string) $name));
     }
 
     /** Within the same parent category. */
