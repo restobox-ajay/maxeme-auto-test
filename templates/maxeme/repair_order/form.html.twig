@@ -35,7 +35,14 @@
     {% if locked %}
         {# Paid, so locked (mockup ee7a843): read-only except notes. #}
         <div class="mx-alert mx-alert-info" id="ro-locked" role="status"><div><strong>&#128274; Paid and locked.</strong>
-            <p class="muted-line">This repair order and its appointments are read-only (notes can still be added). To change them, mark the invoice unpaid or cancelled first, for example for a refund.</p></div></div>
+            <p class="muted-line">This repair order and its appointments are read-only (notes can still be added). To change them, mark the invoice unpaid or cancelled first, for example for a refund.</p>
+            {# QA #35: whether the car has left, recordable after payment. #}
+            <p id="ro-picked-up">{% if repairOrder.pickedUp %}<strong>Car picked up.</strong>{% else %}<strong>Car still here.</strong>{% endif %}</p></div>
+            {% if not repairOrder.pickedUp and is_granted('/work-order/edit') %}
+                <div class="mx-alert-actions"><button type="button" class="button mx-btn-sm primary js-post-action" data-reload
+                        data-url="{{ path('maxeme_repair_order_picked_up', { id: repairOrder.id }) }}" data-token="{{ csrf_token_value() }}">Mark Picked Up</button></div>
+            {% endif %}
+        </div>
     {% endif %}
     {% if offerInvoice|default(false) %}
         {# Just Completed with no invoice yet (mockup 88ddf43). #}

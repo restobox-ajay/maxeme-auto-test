@@ -194,6 +194,24 @@ final class RepairOrderController extends AbstractMaxemeController
         ));
     }
 
+    /** QA #35: a paid, locked repair order's car is picked up (it stays Invoiced). */
+    #[Route('/{id}/picked-up', name: 'picked_up', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[RequiresPermission(Permission::WORK_ORDER_EDIT)]
+    public function pickedUp(#[MapEntity] RepairOrder $repairOrder, EntityManagerInterface $entityManager, ActivityRecorder $activity, DocumentNumbers $numbers): JsonResponse
+    {
+        try {
+            $changed = $repairOrder->markPickedUp();
+        } catch (\DomainException $exception) {
+            return $this->json(['message' => $exception->getMessage()], Response::HTTP_CONFLICT);
+        }
+        if ($changed) {
+            $entityManager->flush();
+            $activity->pickedUp((int) $repairOrder->getId(), $numbers->repairOrderNumber($repairOrder));
+        }
+
+        return $this->json(['message' => 'Marked picked up.']);
+    }
+
     #[Route('/{id}/appointments/{appointmentId}/check-in', name: 'appointment_check_in', requirements: ['id' => '\d+', 'appointmentId' => '\d+'], methods: ['POST'])]
     #[RequiresPermission(Permission::WORK_ORDER_EDIT)]
     public function checkIn(#[MapEntity] RepairOrder $repairOrder, int $appointmentId): JsonResponse

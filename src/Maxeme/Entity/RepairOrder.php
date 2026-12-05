@@ -331,6 +331,35 @@ class RepairOrder implements HasNotes
     }
 
     /**
+     * QA #35: the car has left. Completed, Picked Up; or paid (Invoiced, locked) after being picked up,
+     * which is remembered as the status it goes back to on a refund.
+     */
+    public function isPickedUp(): bool
+    {
+        return $this->status === RepairOrderStatus::CompletedPickedUp
+            || ($this->status === RepairOrderStatus::Invoiced && $this->statusBeforeInvoiced === RepairOrderStatus::CompletedPickedUp);
+    }
+
+    /**
+     * QA #35: a paid (Invoiced, locked) repair order's car is picked up. It stays Invoiced and locked;
+     * Picked Up is what it shows and what it goes back to if the invoice is refunded. False when it
+     * was already picked up.
+     */
+    public function markPickedUp(): bool
+    {
+        if ($this->status !== RepairOrderStatus::Invoiced) {
+            throw new \DomainException('Only a paid (Invoiced) repair order is marked picked up here; otherwise set its status to Completed, Picked Up.');
+        }
+        if ($this->statusBeforeInvoiced === RepairOrderStatus::CompletedPickedUp) {
+            return false;
+        }
+        $this->statusBeforeInvoiced = RepairOrderStatus::CompletedPickedUp;
+        $this->touch();
+
+        return true;
+    }
+
+    /**
      * Follows its invoices (mockup 8b30420): with a paid invoice, a Completed / Completed, Picked Up
      * repair order becomes Invoiced (keeping which it was); with none left, an Invoiced one goes back
      * to that status (Completed when unknown). Returns true when the status changed.
