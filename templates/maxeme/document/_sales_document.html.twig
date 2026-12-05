@@ -21,7 +21,7 @@
                 </p>
                 {% if answer.added|default(null) %}
                     {# QA #25: a change order: the first approval above stands; this is the work added since. #}
-                    <p class="quote-added"><strong>Added work:</strong> <span style="color:#b54708;font-weight:700">&#10010; {{ mx.money(answer.added) }} before tax, awaiting approval</span></p>
+                    <p class="quote-added"><strong>Added work:</strong> <span style="color:#b54708;font-weight:700">&#10010; ${{ answer.added|number_format(2) }} before tax, awaiting approval</span></p>
                 {% endif %}
             {% endif %}
             {% endblock %}
