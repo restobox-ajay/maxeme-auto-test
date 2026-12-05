@@ -55,7 +55,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for row in result.rows %}
+                    {% for row in pager.rows %}
                         {% set invoice = row.invoice %}
                         <tr data-invoice-key="{{ invoice.invoiceKey }}">
                             <td><a href="{{ path('maxeme_invoice_show', { invoiceKey: invoice.invoiceKey }) }}" target="_blank" rel="noopener">{{ doc_number(invoice) }}</a></td>
@@ -83,8 +83,7 @@
             </table>
         </div>
         {# P13: the entries count under the table (mockup). #}
-        {% set paidCount = result.rows|length %}
-        <div class="table-footer"><span class="table-count">Showing {{ paidCount ? 1 : 0 }} to {{ paidCount }} of {{ paidCount }} entries</span></div>
+        {% include 'maxeme/report/_pager.html.twig' with { pager: pager } only %}
     </section>
 
     {% if result.partial.rows is not empty %}

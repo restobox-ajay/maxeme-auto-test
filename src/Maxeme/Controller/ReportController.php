@@ -40,14 +40,46 @@ final class ReportController extends AbstractMaxemeController
         $picked = self::pickedMethods($request, $all);
         $latest = $report->latestPayment()?->setTimezone($this->appSettings->timezone());
 
+        $result = $report->run($period, $picked, $all);
+
         return $this->render('maxeme/report/payment.html.twig', [
             'period' => $period,
             'picked' => $picked,
             'methods' => $all,
-            'result' => $report->run($period, $picked, $all),
+            'result' => $result,
+            'pager' => self::paged($result['rows'], $request),
             'amounts' => PaymentReport::AMOUNTS,
             'latestDay' => $latest?->format('Y-m-d'),
         ]);
+    }
+
+    /** Rows a report shows per page (QA #43: a year at real volume was a multi-megabyte page). */
+    private const PER_PAGE = 100;
+
+    /**
+     * One page of a report's rows (?page=); the totals and the CSV export keep using all of them.
+     *
+     * @template T
+     *
+     * @param list<T> $rows
+     *
+     * @return array{rows: list<T>, page: int, pages: int, total: int, from: int, to: int}
+     */
+    private static function paged(array $rows, Request $request): array
+    {
+        $total = count($rows);
+        $pages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = min($pages, max(1, $request->query->getInt('page', 1)));
+        $slice = array_slice($rows, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
+
+        return [
+            'rows' => $slice,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+            'from' => $total === 0 ? 0 : ($page - 1) * self::PER_PAGE + 1,
+            'to' => ($page - 1) * self::PER_PAGE + count($slice),
+        ];
     }
 
     /** Reports open on the last 30 days (or the newest record's month, ReportPeriod::withFallback). */
@@ -99,9 +131,12 @@ final class ReportController extends AbstractMaxemeController
     {
         $period = ReportPeriod::withFallback($request, $this->appSettings->timezone(), self::DEFAULT_FROM, $report->latestFinished());
 
+        $result = $report->run($period);
+
         return $this->render('maxeme/report/service.html.twig', [
             'period' => $period,
-            'result' => $report->run($period),
+            'result' => $result,
+            'pager' => self::paged($result['rows'], $request),
             'amounts' => ServiceReport::AMOUNTS,
         ]);
     }

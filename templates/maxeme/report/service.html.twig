@@ -24,7 +24,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {% for row in result.rows %}
+                    {% for row in pager.rows %}
                         {% set repairOrder = row.repairOrder %}
                         <tr>
                             <td>{{ repairOrder.createdOn|date('m/d/Y') }}</td>
@@ -45,5 +45,6 @@
                 </tfoot>
             </table>
         </div>
+        {% include 'maxeme/report/_pager.html.twig' with { pager: pager } only %}
     </section>
 {% endblock %}

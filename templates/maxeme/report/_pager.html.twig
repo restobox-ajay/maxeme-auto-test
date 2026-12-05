@@ -1,0 +1,13 @@
+{# The report's on-screen pages (QA #43): "Showing x to y of z entries" and Previous / Next. The totals
+   and the CSV export always cover the whole period. Vars: pager (ReportController::paged). #}
+<div class="table-footer mx-report-pager">
+    <span class="table-count">Showing {{ pager.from }} to {{ pager.to }} of {{ pager.total }} entries{% if pager.pages > 1 %} · page {{ pager.page }} of {{ pager.pages }} (Export CSV has them all){% endif %}</span>
+    {% if pager.pages > 1 %}
+        {% set route = app.request.attributes.get('_route') %}
+        {% set query = app.request.query.all %}
+        <div class="table-pagination">
+            {% if pager.page > 1 %}<a class="button outline mx-btn-sm" href="{{ path(route, query|merge({ page: 1 })) }}">First</a> <a class="button outline mx-btn-sm" href="{{ path(route, query|merge({ page: pager.page - 1 })) }}">Previous</a>{% endif %}
+            {% if pager.page < pager.pages %}<a class="button outline mx-btn-sm" href="{{ path(route, query|merge({ page: pager.page + 1 })) }}">Next</a> <a class="button outline mx-btn-sm" href="{{ path(route, query|merge({ page: pager.pages })) }}">Last</a>{% endif %}
+        </div>
+    {% endif %}
+</div>
