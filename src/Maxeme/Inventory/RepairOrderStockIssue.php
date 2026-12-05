@@ -142,43 +142,26 @@ final class RepairOrderStockIssue
 
         foreach ([$back, $out] as $request) {
             if (!$request->isEmpty()) {
+                // A plain withdrawal / return, booked against Received by core, so On hand, the stock
+                // value and the Reconciliation follow it (QA #24).
                 $this->movements->apply($request);
-                $this->countAsShipped($request, $warehouse);
             }
         }
     }
 
     /**
-     * Core books a plain withdrawal against Received (stock that left with no destination), so the
-     * stock grid read "Received -3, Shipped 0" for parts used on an invoiced repair order. They were
-     * shipped (Movement History says so), so what the movement took off Received goes to Shipped
-     * instead, and back again when the parts return. Available does not change.
+     * QA #24: stock rows an earlier version moved from Received to Shipped are put back.
+     *
+     * That version booked a used part as Shipped and gave Received its unit back, so the grid read
+     * "Shipped 1" rather than "Received −1". But On hand, the stock value and the Reconciliation
+     * ("Held") are all quantity + received: the part was counted as still on the shelf
+     * (On hand 2, Held 2 against 1 available, "Agrees: NO"). A part used on a repair order is a
+     * plain withdrawal, which core books against Received; the Movement History says where it went.
+     *
+     * Whatever Shipped holds beyond the shipped holds (at most what repair orders took out) came
+     * from that version, and goes back. Safe to run again. Returns how many stock rows changed.
      */
-    private function countAsShipped(MovementRequest $request, Warehouse $warehouse): void
-    {
-        $products = [];
-        foreach ($request->lines() as $line) {
-            $products[(int) $line['product']->getId()] = $line['product'];
-        }
-        foreach ($products as $product) {
-            $delta = $request->receivedDelta($product, $warehouse);
-            $row = $this->entityManager->getRepository(ProductInventory::class)->findOneBy(['product' => $product, 'warehouse' => $warehouse]);
-            if ($row === null || QuantityScale::compare($delta, 0) === 0) {
-                continue;
-            }
-            $row->setReceivedQuantity(QuantityScale::sub($row->getReceivedQuantity(), $delta))
-                ->adjustShipped(QuantityScale::sub('0', $delta))
-                ->touch();
-        }
-        $this->entityManager->flush();
-    }
-
-    /**
-     * For parts issued before countAsShipped() existed: Shipped should be the shipped holds plus what
-     * every repair order's movements took out; whatever is missing is moved from Received. Safe to
-     * run again (nothing moves once they agree). Returns how many stock rows changed.
-     */
-    public function rebucketIssued(): int
+    public function undoShippedRebucket(): int
     {
         $warehouse = $this->warehouses->warehouseForRegionName($this->warehouse['region']);
         if (!$warehouse instanceof Warehouse) {
@@ -208,9 +191,14 @@ final class RepairOrderStockIssue
                     ->getQuery()->getSingleScalarResult();
                 $held = QuantityScale::add($held, QuantityScale::canonical((string) $sum));
             }
-            $missing = QuantityScale::sub(QuantityScale::add($held, $quantity), $row->getShippedQuantity());
-            if (QuantityScale::compare($missing, 0) > 0) {
-                $row->setReceivedQuantity(QuantityScale::add($row->getReceivedQuantity(), $missing))->adjustShipped($missing)->touch();
+            $extra = QuantityScale::sub($row->getShippedQuantity(), $held);
+            if (QuantityScale::compare($extra, $quantity) > 0) {
+                $extra = $quantity;
+            }
+            if (QuantityScale::compare($extra, 0) > 0) {
+                $row->setReceivedQuantity(QuantityScale::sub($row->getReceivedQuantity(), $extra))
+                    ->adjustShipped(QuantityScale::sub('0', $extra))
+                    ->touch();
                 ++$changed;
             }
         }

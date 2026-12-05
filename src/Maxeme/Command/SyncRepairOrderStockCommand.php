@@ -34,8 +34,8 @@ final class SyncRepairOrderStockCommand
         foreach ($repairOrders as $repairOrder) {
             $this->stock->reconcile($repairOrder);
         }
-        $rebucketed = $this->issue->rebucketIssued();
-        $io->success(sprintf('%d repair order(s) checked; %d stock row(s) moved from Received to Shipped.', \count($repairOrders), $rebucketed));
+        $restored = $this->issue->undoShippedRebucket();
+        $io->success(sprintf('%d repair order(s) checked; %d stock row(s) moved back from Shipped to Received (QA #24).', \count($repairOrders), $restored));
 
         return Command::SUCCESS;
     }
