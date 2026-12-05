@@ -125,7 +125,7 @@
                     {% if repairOrder.id %}
                         {# Spec item 19 (Asana 1221190185019821): the work order number can be changed. #}
                         {% set automaticWo = ro_number(repairOrder, constant('App\\Maxeme\\Document\\DocumentKind::WorkOrder')) %}
-                        <label class="mx-ro-field"><span>Work Order #</span><input type="text" name="work_order_number" value="{{ workOrderNumber|default('') }}" maxlength="{{ constant('App\\Maxeme\\Document\\DocumentNumberEditor::MAX_LENGTH') }}" placeholder="{{ repairOrder.workOrderNumber ? 'Blank for the automatic number' : automaticWo }}" title="Blank for the automatic number. A number already used by another work order is refused." class="{{ errors.work_order_number is defined ? 'is-invalid' }}"></label>
+                        <label class="mx-ro-field"><span>Work Order #</span><input type="text" name="work_order_number" value="{{ workOrderNumber|default('') }}" maxlength="{{ constant('App\\Maxeme\\Document\\DocumentNumberEditor::MAX_LENGTH') }}" placeholder="{{ repairOrder.workOrderNumber ? 'Blank for the automatic number' : automaticWo }}" title="Blank for the automatic number. A number already used by another work order is refused." class="{{ errors.work_order_number is defined ? 'is-invalid' }}" {{ locked ? 'disabled' }}></label>
                     {% endif %}
                 </div>
 

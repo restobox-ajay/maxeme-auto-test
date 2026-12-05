@@ -274,7 +274,9 @@ final class RepairOrderController extends AbstractMaxemeController
             $wasDone = $repairOrder->getId() !== null && $repairOrder->getStatus() === RepairOrderStatus::Completed;
             // Work Order # (spec item 19, Asana 1221190185019821): a number typed in replaces the
             // automatic one; one already used by another work order is refused, and nothing is saved.
-            if ($repairOrder->getId() !== null && $request->request->has('work_order_number')) {
+            // A paid (locked) RO saves nothing from this form, its number included: the work order page's
+            // Change Work Order # still can.
+            if ($repairOrder->getId() !== null && !$repairOrder->isLocked() && $request->request->has('work_order_number')) {
                 $workOrderNumber = trim((string) $request->request->get('work_order_number'));
                 if ($workOrderNumber !== ($repairOrder->getWorkOrderNumber() ?? '') && ($error = $this->numberEditor->changeWorkOrderNumber($repairOrder, $workOrderNumber)) !== null) {
                     $errors['work_order_number'] = $error;
