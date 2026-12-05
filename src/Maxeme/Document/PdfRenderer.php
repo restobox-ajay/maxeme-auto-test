@@ -50,11 +50,16 @@ final class PdfRenderer
     /** An invoice, quote or work order (maxeme/document/ templates). */
     public function renderDocument(PrintedDocument $document): string
     {
-        return $this->pdf('maxeme/document/pdf.html.twig', ['document' => $document]);
+        return $this->pdf('maxeme/document/pdf.html.twig', ['document' => $document], sprintf('%s · %s', $document->number, $document->clientName));
     }
 
-    /** @param array<string, mixed> $context */
-    private function pdf(string $template, array $context): string
+    /**
+     * @param array<string, mixed> $context
+     * @param ?string $footer who the document is for ("INV-015963 · client"), printed with "Page n of m"
+     *                        at the foot of every page when it runs to more than one (QA #34: page 2 of a
+     *                        long invoice had only the totals, so a loose page could not be identified)
+     */
+    private function pdf(string $template, array $context, ?string $footer = null): string
     {
         $fontPath = $this->font();
         $hasFont = $fontPath !== null;
@@ -78,6 +83,12 @@ final class PdfRenderer
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'portrait');
         $dompdf->render();
+
+        $canvas = $dompdf->getCanvas();
+        if ($footer !== null && $canvas->get_page_count() > 1) {
+            $font = $dompdf->getFontMetrics()->getFont($hasFont ? self::FONT_FAMILY : 'helvetica');
+            $canvas->page_text(36, $canvas->get_height() - 24, $footer . ' · Page {PAGE_NUM} of {PAGE_COUNT}', $font, 8, [0.42, 0.46, 0.53]);
+        }
 
         return (string) $dompdf->output();
     }
