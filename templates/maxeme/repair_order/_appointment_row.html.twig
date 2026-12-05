@@ -38,6 +38,7 @@
                 <div class="mx-actions">
                     {% if appointment.status.value == 'new' %}
                         <button type="button" class="button mx-btn-sm primary js-post-action" data-reload
+                                data-day="{{ data ? data.start|slice(0, 10) }}"
                                 data-url="{{ path('maxeme_repair_order_appointment_check_in', { id: repairOrder.id, appointmentId: appointment.id }) }}"
                                 data-token="{{ csrf_token_value() }}">Check-in</button>
                     {% endif %}

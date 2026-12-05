@@ -303,6 +303,20 @@
     renumberJobs();
     calculate();
 
+    /* QA #27: checking in an appointment on an earlier day than it is booked for asks first. */
+    var now = new Date();
+    var today = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
+    $$('.js-post-action[data-day]').forEach(function (button) {
+        var day = button.getAttribute('data-day');
+        if (day && day > today) {
+            var part = day.split('-');
+            button.setAttribute('data-confirm-title', 'Check in early?');
+            button.setAttribute('data-confirm-before', 'This appointment is booked for ');
+            button.setAttribute('data-item', part[1] + '/' + part[2] + '/' + part[0]);
+            button.setAttribute('data-confirm-after', ', not today. Check the vehicle in now?');
+        }
+    });
+
     /* Paid, so locked (mockup ee7a843): every field read-only; notes are saved outside this form. */
     if (form.hasAttribute('data-locked')) {
         Array.prototype.forEach.call(form.elements, function (element) { element.disabled = true; });

@@ -255,6 +255,14 @@ final class RepairOrderWriter
         $appointment->checkIn();
         $repairOrder = $appointment->getRepairOrder();
         if ($repairOrder !== null) {
+            // QA #27: a job that carries over to another day. Checking in the later appointment ends
+            // the earlier ones still open (In Progress or Extended), so only one day shows the car.
+            foreach ($repairOrder->getAppointments() as $other) {
+                if ($other !== $appointment && $other->getStartTime() < $appointment->getStartTime()
+                    && in_array($other->getStatus(), [AppointmentStatus::InProgress, AppointmentStatus::Extended], true)) {
+                    $other->complete();
+                }
+            }
             // QA #22: the car arriving is not an approval. Only approved work (Authorized) moves to
             // In Progress; an estimate still being built or waiting on the customer stays where it is.
             if ($repairOrder->getStatus() === RepairOrderStatus::Authorized) {
