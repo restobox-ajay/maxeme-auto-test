@@ -7,8 +7,10 @@ namespace App\Maxeme\Service;
 use App\Maxeme\Document\DocumentNumbers;
 use App\Maxeme\Entity\Invoice;
 use App\Maxeme\Entity\RepairOrder;
+use App\Maxeme\Entity\RepairOrderJob;
 use App\Maxeme\Enum\InvoiceStatus;
 use App\Maxeme\Enum\RepairOrderStatus;
+use App\Maxeme\Enum\WorkStatus;
 use App\Maxeme\Repository\InvoiceRepository;
 use Doctrine\ORM\EntityManagerInterface;
 
@@ -47,6 +49,13 @@ final class RepairOrderStatusChange
         $number = $this->numbers->repairOrderNumber($repairOrder);
         if ($from === RepairOrderStatus::Invoiced) {
             throw new \DomainException(sprintf('%s is paid, so it is locked. Mark its invoice unpaid or cancelled first (a refund) and it unlocks.', $number));
+        }
+        // QA #45: Cancelled is for a repair order where no work was done (the page says so).
+        if ($to === RepairOrderStatus::Cancelled) {
+            $done = array_map(static fn (RepairOrderJob $job): string => $job->getName(), array_filter($repairOrder->getJobs(), static fn (RepairOrderJob $job): bool => $job->getWorkStatus() === WorkStatus::Done));
+            if ($done !== []) {
+                throw new \DomainException(sprintf('%s has work done (%s), so it cannot be Cancelled: Cancelled is for a repair order where no work was done. Remove the services that were not done, complete it and invoice the work done.', $number, implode(', ', $done)));
+            }
         }
         $live = array_values(array_filter($this->invoices->findForRepairOrder($repairOrder), static fn (Invoice $invoice): bool => $invoice->getStatus() !== InvoiceStatus::Cancelled));
         if ($to === RepairOrderStatus::Invoiced && array_filter($live, static fn (Invoice $invoice): bool => $invoice->isPaid()) === []) {

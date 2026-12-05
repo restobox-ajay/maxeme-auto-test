@@ -331,7 +331,8 @@ class RepairOrder implements HasNotes
      */
     public function followPaidInvoice(bool $hasPaidInvoice): bool
     {
-        if ($hasPaidInvoice && in_array($this->status, [RepairOrderStatus::Completed, RepairOrderStatus::CompletedPickedUp], true)) {
+        // QA #45: a Cancelled one with a paid invoice (a cancellation or diagnosis fee) locks too.
+        if ($hasPaidInvoice && in_array($this->status, [RepairOrderStatus::Completed, RepairOrderStatus::CompletedPickedUp, RepairOrderStatus::Cancelled], true)) {
             $this->statusBeforeInvoiced = $this->status;
             $this->setStatus(RepairOrderStatus::Invoiced);
             $this->touch();
@@ -339,7 +340,7 @@ class RepairOrder implements HasNotes
             return true;
         }
         if (!$hasPaidInvoice && $this->status === RepairOrderStatus::Invoiced) {
-            $this->setStatus($this->statusBeforeInvoiced === RepairOrderStatus::CompletedPickedUp ? RepairOrderStatus::CompletedPickedUp : RepairOrderStatus::Completed);
+            $this->setStatus(in_array($this->statusBeforeInvoiced, [RepairOrderStatus::CompletedPickedUp, RepairOrderStatus::Cancelled], true) ? $this->statusBeforeInvoiced : RepairOrderStatus::Completed);
             $this->statusBeforeInvoiced = null;
             $this->touch();
 
