@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Maxeme\Controller;
 
 use App\Maxeme\Document\DocPrefixSettings;
+use App\Maxeme\Document\NextNumbers;
 use App\Maxeme\Reminder\ReminderSettings;
 use App\Maxeme\Settings\AdminEmailSettings;
 use App\Maxeme\Dto\TaxRateData;
@@ -64,12 +65,24 @@ final class SettingsController extends AbstractMaxemeController
 
     #[Route('/doc-prefixes', name: '_prefixes', methods: ['GET'])]
     #[RequiresPermission(Permission::SETTINGS)]
-    public function docPrefixes(DocPrefixSettings $prefixes): Response
+    public function docPrefixes(DocPrefixSettings $prefixes, NextNumbers $nextNumbers): Response
     {
         return $this->render('maxeme/settings/doc_prefixes.html.twig', [
             'prefixes' => $prefixes->definitions(),
             'values' => $prefixes->values(),
+            'nextNumbers' => $nextNumbers->all(),
         ]);
+    }
+
+    /** QA #50: where invoice and repair order numbering continues (above the old system's numbers). */
+    #[Route('/doc-prefixes/next-numbers', name: '_next_numbers_save', methods: ['POST'])]
+    #[RequiresPermission(Permission::SETTINGS)]
+    public function saveNextNumbers(Request $request, NextNumbers $nextNumbers): RedirectResponse
+    {
+        $error = $nextNumbers->save(array_map('strval', $request->request->all('next')));
+        $this->addFlash($error === null ? 'success' : 'error', $error ?? 'Next numbers saved.');
+
+        return $this->redirectToRoute('maxeme_settings_prefixes');
     }
 
     #[Route('/doc-prefixes', name: '_prefixes_save', methods: ['POST'])]

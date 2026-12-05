@@ -1,4 +1,5 @@
-{# Config › Settings › Doc Prefixes. Vars: prefixes (list<DocumentPrefix>), values (key => prefix in force). #}
+{# Config › Settings › Doc Prefixes. Vars: prefixes (list<DocumentPrefix>), values (key => prefix in force),
+   nextNumbers (NextNumbers::all(): key => label, next, highest, example). #}
 {% extends 'maxeme/settings/_layout.html.twig' %}
 {% set tab = 'prefixes' %}
 {% block settings_body %}
@@ -14,6 +15,21 @@
             {% endfor %}
             <p class="muted-line span-2">Repair orders, quotes, work orders and invoices show their prefix before the 6-digit number (e.g. INV-015850), on screen, in PDFs and in emails. A change applies to every one, old and new.</p>
             <div class="form-actions span-2"><button class="button primary" type="submit">Save prefixes</button></div>
+        </form>
+    </section>
+
+    <section class="panel" id="next-numbers">
+        <h2>Next Numbers</h2>
+        <form class="form-grid" method="post" action="{{ path('maxeme_settings_next_numbers_save') }}">
+            {{ csrf_field() }}
+            {% for key, row in nextNumbers %}
+                <label>{{ row.label }}
+                    <input type="text" inputmode="numeric" name="next[{{ key }}]" value="{{ row.next }}" pattern="[0-9,]{1,10}" title="A whole number">
+                    <small class="muted-line">The next one gets {{ row.example }}. Highest used: {{ row.highest }}.</small>
+                </label>
+            {% endfor %}
+            <p class="muted-line span-2">Where numbering continues, e.g. above the old system's numbers. It must be higher than the highest number already used, so two documents never share a number. A repair order's quote and work order share its number.</p>
+            <div class="form-actions span-2"><button class="button primary" type="submit">Save next numbers</button></div>
         </form>
     </section>
 {% endblock %}
