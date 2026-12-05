@@ -200,6 +200,11 @@ final class ServiceItemController extends AbstractMaxemeController
     private function form(ServiceItem $service, Request $request, string $title, string $saved): Response
     {
         $data = ServiceItemData::fromEntity($service);
+        // QA #40: a new service starts on S (GST + PST), the shop's usual tax, instead of "(none)".
+        if ($service->getId() === null && $data->taxClassId === null) {
+            $standard = $this->taxClasses->findOneBy(['code' => 'S']);
+            $data->taxClassId = $standard !== null ? (string) $standard->getId() : null;
+        }
         $lines = array_map(ServiceLineData::fromEntity(...), $service->getLines());
         $errors = [];
 
