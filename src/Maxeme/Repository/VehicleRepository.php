@@ -62,11 +62,11 @@ final class VehicleRepository extends ServiceEntityRepository
     }
 
     /** @return ListPage<Vehicle> the client's vehicles that are not deleted */
-    public function findPageForClient(Client $client, ListQuery $list): ListPage
+    public function findPageForClient(Client $client, ListQuery $list, bool $inactive = false): ListPage
     {
         $query = $this->createQueryBuilder('v')
             ->andWhere('v.client = :client')->setParameter('client', $client)
-            ->andWhere('v.active = true');
+            ->andWhere($inactive ? 'v.active = false' : 'v.active = true');
 
         return ListPage::paginate($query, $list, self::SORTS, ['v.manufacturer', 'v.model', 'v.vin', 'v.color', 'v.note']);
     }
@@ -75,23 +75,27 @@ final class VehicleRepository extends ServiceEntityRepository
      * @return ListPage<Vehicle> active vehicles of active clients matching the sidebar Vehicle box
      *                           (VIN, licence plate, make, model, year, colour) and the grid's search box
      */
-    public function findPage(SearchTerm $find, ListQuery $list): ListPage
+    public function findPage(SearchTerm $find, ListQuery $list, bool $inactive = false): ListPage
     {
-        return ListPage::paginate($this->listQuery($find), $list, self::LIST_SORTS, self::LIST_SEARCH_COLUMNS, self::LIST_FILTERS);
+        return ListPage::paginate($this->listQuery($find, $inactive), $list, self::LIST_SORTS, self::LIST_SEARCH_COLUMNS, self::LIST_FILTERS);
     }
 
     /** @return list<Vehicle> every vehicle of the Vehicles list's current view (no page), for its CSV */
-    public function findAllInView(SearchTerm $find, ListQuery $list): array
+    public function findAllInView(SearchTerm $find, ListQuery $list, bool $inactive = false): array
     {
-        return ListPage::filter($this->listQuery($find), $list, self::LIST_SORTS, self::LIST_SEARCH_COLUMNS, self::LIST_FILTERS)->getQuery()->getResult();
+        return ListPage::filter($this->listQuery($find, $inactive), $list, self::LIST_SORTS, self::LIST_SEARCH_COLUMNS, self::LIST_FILTERS)->getQuery()->getResult();
     }
 
-    private function listQuery(SearchTerm $find): QueryBuilder
+    /** $inactive (QA #37): the list's Show inactive, sold or deleted vehicles of any client, instead. */
+    private function listQuery(SearchTerm $find, bool $inactive = false): QueryBuilder
     {
         $query = $this->createQueryBuilder('v')
-            ->join('v.client', 'c')->addSelect('c')
-            ->andWhere('v.active = true')
-            ->andWhere('c.active = true');
+            ->join('v.client', 'c')->addSelect('c');
+        if ($inactive) {
+            $query->andWhere('v.active = false');
+        } else {
+            $query->andWhere('v.active = true')->andWhere('c.active = true');
+        }
         $find->apply($query, ['v.vin', 'v.licensePlate', 'v.manufacturer', 'v.model', 'v.year', 'v.color']);
 
         return $query;

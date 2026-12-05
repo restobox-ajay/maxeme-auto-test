@@ -48,19 +48,19 @@ final class ClientRepository extends ServiceEntityRepository
      *                          name, phone, any address in the book or invoice number), the grid's
      *                          search box and its header filter row
      */
-    public function findPage(SearchTerm $find, ListQuery $list): ListPage
+    public function findPage(SearchTerm $find, ListQuery $list, bool $inactive = false): ListPage
     {
-        return ListPage::paginate($this->inView($find, $list), $list, self::SORTS, self::SEARCH_COLUMNS);
+        return ListPage::paginate($this->inView($find, $list, $inactive), $list, self::SORTS, self::SEARCH_COLUMNS);
     }
 
     /**
      * @return list<Client> every client of the Client List's current view (search, search box,
      *                      filter row and sort; no page), with address books and notes loaded
      */
-    public function findAllInView(SearchTerm $find, ListQuery $list): array
+    public function findAllInView(SearchTerm $find, ListQuery $list, bool $inactive = false): array
     {
         /** @var list<Client> $clients */
-        $clients = ListPage::filter($this->inView($find, $list), $list, self::SORTS, self::SEARCH_COLUMNS)->getQuery()->getResult();
+        $clients = ListPage::filter($this->inView($find, $list, $inactive), $list, self::SORTS, self::SEARCH_COLUMNS)->getQuery()->getResult();
         foreach (array_chunk($clients, 500) as $chunk) {
             $this->loadAddressesAndNotes($chunk);
         }
@@ -83,9 +83,10 @@ final class ClientRepository extends ServiceEntityRepository
     }
 
     /** Active clients matching $find and the list's filter row (none for a suggestion). */
-    private function inView(SearchTerm $find, ?ListQuery $list): QueryBuilder
+    /** $inactive (QA #37): the Client List's Show inactive, the deleted / archived ones instead. */
+    private function inView(SearchTerm $find, ?ListQuery $list, bool $inactive = false): QueryBuilder
     {
-        $query = $this->createQueryBuilder('c')->andWhere('c.active = true');
+        $query = $this->createQueryBuilder('c')->andWhere($inactive ? 'c.active = false' : 'c.active = true');
         $find->apply(
             $query,
             ['c.firstName', 'c.lastName', 'c.preferredName'],

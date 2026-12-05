@@ -70,14 +70,18 @@ final class RecordRules
         if ($vin === '' || ($self !== null && strtoupper(trim((string) $self->getVin())) === $vin)) {
             return null;
         }
+        // QA #30: an inactive vehicle (sold, or deleted) does not hold its VIN: the car sold and entered
+        // again for its new owner is allowed, and the old record keeps the past owner's history.
         $other = $this->entityManager->getRepository(Vehicle::class)->createQueryBuilder('v')
             ->andWhere('UPPER(TRIM(v.vin)) = :vin')->setParameter('vin', $vin)
+            ->andWhere('v.active = true')
+            ->andWhere('v.id <> :self')->setParameter('self', $self?->getId() ?? 0)
             ->setMaxResults(1)->getQuery()->getOneOrNullResult();
-        if ($other === null || $other === $self) {
+        if ($other === null) {
             return null;
         }
 
-        return sprintf('The VIN %s is already on %s (%s): open that vehicle instead of adding another.', $vin, $other->getFullName() ?: 'vehicle #' . $other->getId(), $other->getClient()->getFullName());
+        return sprintf('The VIN %s is already on %s (%s): open that vehicle instead of adding another. If the car was sold, open that vehicle and press Mark Sold first.', $vin, $other->getFullName() ?: 'vehicle #' . $other->getId(), $other->getClient()->getFullName());
     }
 
     /**

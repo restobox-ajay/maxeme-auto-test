@@ -56,9 +56,7 @@ final class VehicleController extends AbstractMaxemeController
     #[RequiresPermission(Permission::CAR_VIEW)]
     public function show(#[MapEntity] Vehicle $vehicle, Request $request, RepairOrderRepository $repairOrders, ServiceCategoryRepository $categories, AppointmentRepository $appointmentRepository): Response
     {
-        if (!$vehicle->isActive()) {
-            throw $this->createNotFoundException('This vehicle has been deleted.');
-        }
+        // QA #37: an inactive (sold or deleted) vehicle still opens, with its history and Reactivate.
         $serviceId = self::idParam($request->query, 'service');
         $categoryId = self::idParam($request->query, 'category');
         $category = $categoryId !== null ? $categories->find($categoryId) : null;
@@ -134,10 +132,12 @@ final class VehicleController extends AbstractMaxemeController
     public function index(Request $request): Response
     {
         $find = SearchTerm::fromRequest($request);
+        $inactive = $request->query->getBoolean('inactive');
 
         return $this->render('maxeme/vehicle/index.html.twig', [
-            'page' => $this->vehicles->findPage($find, ListQuery::fromRequest($request, array_keys(VehicleRepository::LIST_SORTS))),
+            'page' => $this->vehicles->findPage($find, ListQuery::fromRequest($request, array_keys(VehicleRepository::LIST_SORTS)), $inactive),
             'find' => $find,
+            'inactive' => $inactive,
         ]);
     }
 
@@ -149,7 +149,7 @@ final class VehicleController extends AbstractMaxemeController
         // The shop's timezone setting (Settings), the zone every screen shows; not the fixed maxeme.timezone parameter.
         $timezone = $appSettings->timezone()->getName();
         $list = ListQuery::fromRequest($request, array_keys(VehicleRepository::LIST_SORTS));
-        $vehicles = $this->vehicles->findAllInView(SearchTerm::fromRequest($request), $list);
+        $vehicles = $this->vehicles->findAllInView(SearchTerm::fromRequest($request), $list, $request->query->getBoolean('inactive'));
         $filename = CsvExport::datedFilename('vehicles', $timezone);
         $activity->exported('car', 'Vehicle', $filename, count($vehicles), $list->describe());
 
@@ -211,6 +211,34 @@ final class VehicleController extends AbstractMaxemeController
         }
 
         return $this->toVehiclesTab($vehicle->getClient());
+    }
+
+    /** QA #30: the car was sold (or is gone): inactive, out of the lists and searches, its VIN free for the new owner's record. */
+    #[Route('/admin/vehicles/{id}/sold', name: 'maxeme_vehicle_sold', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[RequiresPermission(Permission::CAR_EDIT)]
+    public function sold(#[MapEntity] Vehicle $vehicle): JsonResponse
+    {
+        $this->records->delete($vehicle);
+
+        return $this->json(['message' => sprintf('%s marked sold: it is inactive now.', $vehicle->getFullName())]);
+    }
+
+    /** QA #37: an inactive vehicle back in the lists, when its VIN is not on another active vehicle. */
+    #[Route('/admin/vehicles/{id}/reactivate', name: 'maxeme_vehicle_reactivate', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[RequiresPermission(Permission::CAR_EDIT)]
+    public function reactivate(#[MapEntity] Vehicle $vehicle): Response
+    {
+        if (!$vehicle->getClient()->isActive()) {
+            $this->addFlash('error', sprintf('%s is inactive: reactivate the client first.', $vehicle->getClient()->getFullName()));
+        } elseif (($taken = $this->rules->vinTaken($vehicle->getVin(), null)) !== null) {
+            $this->addFlash('error', $taken);
+        } else {
+            $vehicle->reactivate();
+            $this->entityManager->flush();
+            $this->addFlash('success', sprintf('%s is active again.', $vehicle->getFullName()));
+        }
+
+        return $this->redirectToRoute('maxeme_vehicle_show', ['id' => $vehicle->getId()]);
     }
 
     #[Route('/admin/vehicles/{id}/delete', name: 'maxeme_vehicle_delete', requirements: ['id' => '\d+'], methods: ['POST'])]

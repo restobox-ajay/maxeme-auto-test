@@ -11,13 +11,25 @@
         {% block actions %}
             {% import 'maxeme/_macros.html.twig' as mx %}
             <div class="mx-doc-actions">
-                {% if is_granted('/work-order/edit') %}<a class="button mx-btn-sm mx-success" href="{{ path('maxeme_repair_order_new', { id: vehicle.client.id }) }}">+ New repair order</a>{% endif %}
+                {% if vehicle.active and is_granted('/work-order/edit') %}<a class="button mx-btn-sm mx-success" href="{{ path('maxeme_repair_order_new', { id: vehicle.client.id }) }}">+ New repair order</a>{% endif %}
                 {% if is_granted('/car/edit') %}<a class="button mx-btn-sm primary" href="{{ path('maxeme_vehicle_edit', { id: vehicle.id }) }}">Edit</a>{% endif %}
+                {# QA #30: sold to someone else: inactive, its VIN free for the new owner's record, its history kept here. #}
+                {% if vehicle.active and is_granted('/car/edit') %}<button type="button" class="button mx-btn-sm outline js-post-action" id="vehicle-sold" data-reload
+                    data-url="{{ path('maxeme_vehicle_sold', { id: vehicle.id }) }}" data-token="{{ csrf_token_value() }}"
+                    data-confirm-title="Mark Sold" data-confirm-before="Mark " data-item="{{ vehicle.fullName }}" data-confirm-after=" as sold? It becomes inactive: out of the lists and searches, and its VIN can go on the new owner's vehicle. Its history stays here.">Mark Sold</button>{% endif %}
                 {{ mx.logs_link(vehicle) }}
             </div>
             <a class="button back-button" href="{{ path('maxeme_vehicle_index') }}">Back</a>
         {% endblock %}
     {% endembed %}
+
+    {% if not vehicle.active %}
+        {# QA #37: inactive (sold or deleted): out of the lists and searches; its history stays. #}
+        <div class="mx-alert mx-alert-warn" id="vehicle-inactive" role="status">
+            <div><span class="badge warn">Inactive</span> <strong>This vehicle is inactive (sold or deleted):</strong> it does not appear in the lists or searches, and its VIN can be on another vehicle. Its history is kept.</div>
+            {% if canEdit %}<form method="post" action="{{ path('maxeme_vehicle_reactivate', { id: vehicle.id }) }}">{{ csrf_field() }}<button class="button mx-success" type="submit">Reactivate</button></form>{% endif %}
+        </div>
+    {% endif %}
 
     <div class="mx-vehicle-top">
         <section class="form-card">

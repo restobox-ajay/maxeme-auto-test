@@ -131,6 +131,13 @@ class Vehicle implements SoftDeletable, HasNotes
         $this->touch();
     }
 
+    /** QA #37: an inactive (sold or deleted) vehicle back in the lists and searches. */
+    public function reactivate(): void
+    {
+        $this->active = true;
+        $this->touch();
+    }
+
     public function getLastUpdated(): \DateTimeImmutable { return $this->lastUpdated; }
 
     public function touch(?\DateTimeImmutable $at = null): void

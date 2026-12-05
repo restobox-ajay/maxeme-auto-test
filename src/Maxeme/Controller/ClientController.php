@@ -85,7 +85,7 @@ final class ClientController extends AbstractMaxemeController
         $timezone = $appSettings->timezone()->getName();
         $find = SearchTerm::fromRequest($request);
         $list = ListQuery::fromRequest($request, array_keys(ClientRepository::SORTS));
-        $clients = $this->clients->findAllInView($find, $list);
+        $clients = $this->clients->findAllInView($find, $list, $request->query->getBoolean('inactive'));
         $filename = CsvExport::datedFilename('clients', $timezone);
 
         $view = ($find->text !== '' ? sprintf('search "%s", ', $find->text) : '') . $list->describe();
@@ -227,7 +227,8 @@ final class ClientController extends AbstractMaxemeController
             'form' => ClientData::fromEntity($client),
             'tab' => $tab,
             'tabs' => ClientProfileTab::cases(),
-            'vehicles' => $tab === ClientProfileTab::Vehicles ? $vehicles->findPageForClient($client, ListQuery::fromRequest($request, array_keys(VehicleRepository::SORTS))) : null,
+            'vehicles' => $tab === ClientProfileTab::Vehicles ? $vehicles->findPageForClient($client, ListQuery::fromRequest($request, array_keys(VehicleRepository::SORTS)), $request->query->getBoolean('inactive')) : null,
+            'inactiveVehicles' => $request->query->getBoolean('inactive'),
             'pending' => $pending,
             'past' => $past,
             'invoiceKeys' => $invoices->keysByAppointment([...$pending, ...($past?->items ?? [])]),
@@ -268,12 +269,14 @@ final class ClientController extends AbstractMaxemeController
 
     private function renderList(Request $request, SearchTerm $find): Response
     {
-        $page = $this->clients->findPage($find, ListQuery::fromRequest($request, array_keys(ClientRepository::SORTS)));
+        $inactive = $request->query->getBoolean('inactive');
+        $page = $this->clients->findPage($find, ListQuery::fromRequest($request, array_keys(ClientRepository::SORTS)), $inactive);
         $this->clients->loadAddressesAndNotes($page->items);
 
         return $this->render('maxeme/client/index.html.twig', [
             'page' => $page,
             'find' => $find,
+            'inactive' => $inactive,
         ]);
     }
 

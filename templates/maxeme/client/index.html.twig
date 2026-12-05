@@ -15,13 +15,18 @@
         ['Last updated', 'lastUpdated', null],
     ] %}
 
-    {% embed 'maxeme/_page_header.html.twig' with { eyebrow: 'People', title: 'Client List' } %}
+    {% set inactive = inactive|default(false) %}
+    {% embed 'maxeme/_page_header.html.twig' with { eyebrow: 'People', title: inactive ? 'Client List · Inactive' : 'Client List', inactive: inactive } %}
         {% block title_actions %}
             {% if canManage %}
                 <button id="manageAddButton" class="button mx-btn-sm mx-success" type="button" data-modal-open="#manageAddModal">+ Add a new person</button>
             {% endif %}
             {# The current view (sidebar search, search box, column filters, sort), every page. #}
             <a id="clientExportButton" class="button mx-btn-sm outline" href="{{ path('maxeme_client_export', app.request.query.all) }}">Export CSV</a>
+            {% set toggleId = 'client-inactive-toggle' %}
+            {# QA #37: inactive (deleted / archived; for a vehicle also sold) ones are kept apart. #}
+            {% set listQuery = app.request.query.all|filter((v, k) => k != 'inactive' and k != 'page') %}
+            <a class="button mx-btn-sm outline" id="{{ toggleId }}" href="{{ path(app.request.attributes.get('_route'), inactive ? listQuery : listQuery|merge({ inactive: 1 })) }}">{{ inactive ? 'Show active' : 'Show inactive' }}</a>
         {% endblock %}
     {% endembed %}
 

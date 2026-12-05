@@ -5,10 +5,15 @@
 {% block admin_body %}
     {% set canOpenClient = is_granted('/people/view') %}
     {% set canEdit = is_granted('/car/edit') %}
-    {% embed 'maxeme/_page_header.html.twig' with { eyebrow: 'People', title: 'Vehicles' } %}
+    {% set inactive = inactive|default(false) %}
+    {% embed 'maxeme/_page_header.html.twig' with { eyebrow: 'People', title: inactive ? 'Vehicles · Inactive (sold or deleted)' : 'Vehicles', inactive: inactive } %}
         {% block title_actions %}
             {% if is_granted('/car/edit') %}<a class="button mx-btn-sm mx-success" href="{{ path('maxeme_vehicle_new') }}">+ Add a vehicle</a>{% endif %}
             <a class="button mx-btn-sm outline" href="{{ path('maxeme_vehicle_export', app.request.query.all) }}">Export CSV</a>
+            {% set toggleId = 'vehicle-inactive-toggle' %}
+            {# QA #37: inactive (deleted / archived; for a vehicle also sold) ones are kept apart. #}
+            {% set listQuery = app.request.query.all|filter((v, k) => k != 'inactive' and k != 'page') %}
+            <a class="button mx-btn-sm outline" id="{{ toggleId }}" href="{{ path(app.request.attributes.get('_route'), inactive ? listQuery : listQuery|merge({ inactive: 1 })) }}">{{ inactive ? 'Show active' : 'Show inactive' }}</a>
         {% endblock %}
     {% endembed %}
     {% if not find.empty %}

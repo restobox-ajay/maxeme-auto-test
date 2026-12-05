@@ -114,6 +114,8 @@
                 {% if canManageVehicles %}
                     <a class="button mx-btn-sm mx-success" href="{{ path('maxeme_vehicle_new', { client: client.id }) }}">+ Add new vehicle to {{ client.fullName }}</a>
                 {% endif %}
+                {# QA #37: their sold / deleted vehicles, with their history, apart. #}
+                <a class="button mx-btn-sm outline" id="client-vehicles-inactive-toggle" href="{{ path('maxeme_client_show', { id: client.id, tab: 'vehicles' }|merge(inactiveVehicles|default(false) ? {} : { inactive: 1 })) }}">{{ inactiveVehicles|default(false) ? 'Show active vehicles' : 'Show inactive (sold) vehicles' }}</a>
                 {{ mx.list_search(vehicles, 'vehicles') }}
             </div>
             <div class="wide-table-wrap">
@@ -138,7 +140,7 @@
                                         <div class="mx-actions">
                                                 <a class="button mx-btn-sm primary" href="{{ path('maxeme_vehicle_show', { id: vehicle.id }) }}">View</a>
                                                 <a class="button mx-btn-sm mx-success edit_client_vehicle" href="{{ path('maxeme_vehicle_edit', { id: vehicle.id }) }}">Edit</a>
-                                                {{ mx.delete_button(path('maxeme_vehicle_delete', { id: vehicle.id }), '#row_' ~ vehicle.id, vehicle.fullName, 'delete_client_vehicle') }}
+                                                {% if vehicle.active %}{{ mx.delete_button(path('maxeme_vehicle_delete', { id: vehicle.id }), '#row_' ~ vehicle.id, vehicle.fullName, 'delete_client_vehicle') }}{% else %}<span class="badge warn">Inactive</span>{% endif %}
                                             {{ mx.logs_link(vehicle) }}
                                         </div>
                                     </td>
