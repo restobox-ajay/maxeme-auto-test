@@ -570,7 +570,11 @@ final class StockController extends AbstractInventoryDepthController
             // invariant StockMovementService's own docblock states: SUM(available detail) ==
             // quantity + received. Never `getAvailableQuantity()` alone, which is that total minus
             // every sell-side hold — the number this panel's own "held/committed" line explains.
-            $onHand += $inventory->getQuantity() + $inventory->getReceivedQuantity();
+            // Less what is `sold` (shipped to a customer, out of the building): the same subtraction
+            // the Reconciliation's Held makes, so On hand and the value agree with it (maxeme QA #24).
+            $warehouse = $inventory->getWarehouse();
+            $sold = $warehouse instanceof Warehouse ? (float) $this->em->getRepository(InventoryDetail::class)->soldTotal($product, $warehouse) : 0.0;
+            $onHand += $inventory->getQuantity() + $inventory->getReceivedQuantity() - $sold;
             $available += $inventory->getAvailableQuantity();
             $held += $inventory->getCartHoldQuantity() + $inventory->getSalesHoldQuantity()
                 + $inventory->getPendingQuantity() + $inventory->getApprovedQuantity();
