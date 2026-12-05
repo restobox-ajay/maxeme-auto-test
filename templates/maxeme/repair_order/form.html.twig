@@ -192,6 +192,8 @@
             </div>
         </section>
 
+        {% include 'maxeme/repair_order/_declined_work.html.twig' with { repairOrder: repairOrder, declinedWork: declinedWork } only %}
+
         {# ── Work order notes (mockup): the customer-facing recommendations, after the services ── #}
         <section class="form-card">
             <h2>Work order notes</h2>
@@ -284,5 +286,5 @@
 {% block javascripts %}
     {{ parent() }}
     <script src="/assets/js/maxeme-service-lines.js?v=2"></script>
-    <script src="/assets/js/maxeme-repair-order.js?v=9"></script>
+    <script src="/assets/js/maxeme-repair-order.js?v=10"></script>
 {% endblock %}

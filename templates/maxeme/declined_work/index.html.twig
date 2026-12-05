@@ -1,0 +1,49 @@
+{# QA #46: Schedule › Declined Work, the follow-up list: services customers said no to, still open
+   (not added back to a repair order) unless "Show added back too" is on. Newest first.
+   Vars: pager (ReportController::paged rows of DeclinedWork), showAll, search. #}
+{% extends 'admin/_main/layout.html.twig' %}
+{% import 'maxeme/_macros.html.twig' as mx %}
+{% block title %}Declined Work | {{ site_name() }}{% endblock %}
+{% block admin_body %}
+    {% set query = { q: search }|merge(showAll ? { show: 'all' } : {}) %}
+    {% embed 'maxeme/_page_header.html.twig' with { eyebrow: 'Schedule', title: 'Declined Work' } %}
+        {% block title_actions %}<a class="button mx-btn-sm outline" id="declined-work-export" href="{{ path('maxeme_declined_work_export', query) }}">Export CSV</a>{% endblock %}
+    {% endembed %}
+
+    <section class="table-card no-search no-paginate">
+        <form class="mx-report-query" method="get" action="{{ path('maxeme_declined_work_index') }}">
+            <label><span>Search</span><input type="search" name="q" value="{{ search }}" placeholder="Service or customer name"></label>
+            <label class="check-row"><input type="checkbox" name="show" value="all" {{ showAll ? 'checked' }}> Show added back too</label>
+            <button class="button mx-btn-sm primary" type="submit">Show</button>
+        </form>
+        <p class="muted-line mx-board-note">Work the customer declined: not charged. Call them back, then open the vehicle's next repair order and use <strong>Add to this repair order</strong> under Declined work.</p>
+
+        <div class="wide-table-wrap">
+            <table class="list-report-table mx-declined-table" id="declined-work-list">
+                <thead>
+                    <tr><th>Declined</th><th>Repair Order #</th><th>Customer</th><th>Phone</th><th>Vehicle</th><th>Service</th><th class="num">Qty</th><th class="num">Amount</th><th>Status</th></tr>
+                </thead>
+                <tbody>
+                    {% for item in pager.rows %}
+                        {% set repairOrder = item.repairOrder %}
+                        {% set client = repairOrder.client %}
+                        <tr>
+                            <td>{{ item.declinedAt|date('m/d/Y') }}</td>
+                            <td><a href="{{ path('maxeme_repair_order_edit', { id: repairOrder.id }) }}">{{ ro_number(repairOrder) }}</a></td>
+                            <td>{% if client %}<a href="{{ path('maxeme_client_show', { id: client.id }) }}">{{ client.fullName }}</a>{% else %}—{% endif %}</td>
+                            <td>{{ client ? client.phone1 }}</td>
+                            <td>{{ repairOrder.vehicle ? repairOrder.vehicle.fullName : '—' }}</td>
+                            <td>{{ item.name }}{% if item.reason %}<br><small class="muted-line">{{ item.reason }}</small>{% endif %}</td>
+                            <td class="num">{{ item.quantity + 0 }}</td>
+                            <td class="num">{{ mx.money(item.amount) }}</td>
+                            <td>{% if item.carriedTo %}<span class="badge success">Added to <a href="{{ path('maxeme_repair_order_edit', { id: item.carriedTo.id }) }}">{{ ro_number(item.carriedTo) }}</a></span>{% else %}<span class="badge warn">Open</span>{% endif %}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="9" class="empty-table-cell">No declined work{{ showAll ? '' : ' still open' }}.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% include 'maxeme/report/_pager.html.twig' with { pager: pager } only %}
+    </section>
+{% endblock %}

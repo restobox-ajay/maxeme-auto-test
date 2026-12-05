@@ -54,6 +54,7 @@ final class RepairOrderWriter
         private readonly RepairOrderStatusChange $statusChange,
         private readonly DocumentNumbers $numbers,
         private readonly RecordRules $rules,
+        private readonly DeclinedWorkService $declinedWork,
     ) {
     }
 
@@ -122,7 +123,7 @@ final class RepairOrderWriter
             $fromAppointment = null;
         }
 
-        [$jobs, $jobErrors] = $this->jobs($repairOrder, $form->jobs);
+        [$jobs, $jobErrors, $declinedJobs] = $this->jobs($repairOrder, $form->jobs);
         [$charges, $chargeErrors] = $this->charges($repairOrder, $form->charges);
         $errors += $jobErrors + $chargeErrors;
 
@@ -149,6 +150,10 @@ final class RepairOrderWriter
             ->setCustomer($client, $vehicle)
             ->setPickupAddress($pickup)
             ->setMasterTechnician($technician);
+        // QA #46: a service marked Declined is taken off and kept as declined work (not charged).
+        foreach ($declinedJobs as $declinedJob) {
+            $this->declinedWork->keep($declinedJob, $repairOrder);
+        }
         $repairOrder->replaceJobs($jobs);
         $repairOrder->replaceCharges($charges);
         if (!$this->calculator->apply($repairOrder)) {
@@ -359,7 +364,7 @@ final class RepairOrderWriter
     /**
      * @param list<RepairOrderJobData> $rows
      *
-     * @return array{0: list<RepairOrderJob>, 1: array<string, string>}
+     * @return array{0: list<RepairOrderJob>, 1: array<string, string>, 2: list<RepairOrderJob>} the services kept, the errors, the ones declined (QA #46)
      */
     private function jobs(RepairOrder $repairOrder, array $rows): array
     {
@@ -369,6 +374,7 @@ final class RepairOrderWriter
         }
 
         $jobs = [];
+        $declined = [];
         $errors = [];
         foreach ($rows as $n => $row) {
             $rowErrors = FieldErrors::from($this->validator->validate($row));
@@ -410,10 +416,14 @@ final class RepairOrderWriter
                 ->setTechnician($jobTechnician)
                 ->setWorkStatus(WorkStatus::tryFrom((string) $row->workStatus) ?? WorkStatus::NotStarted);
             $job->replaceLines($built['lines']);
+            if ($row->declined) {
+                $declined[] = $job;
+                continue;
+            }
             $jobs[] = $job;
         }
 
-        return [$jobs, $errors];
+        return [$jobs, $errors, $declined];
     }
 
     /**

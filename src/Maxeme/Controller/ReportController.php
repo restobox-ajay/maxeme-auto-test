@@ -65,7 +65,7 @@ final class ReportController extends AbstractMaxemeController
      *
      * @return array{rows: list<T>, page: int, pages: int, total: int, from: int, to: int}
      */
-    private static function paged(array $rows, Request $request): array
+    public static function paged(array $rows, Request $request): array
     {
         $total = count($rows);
         $pages = max(1, (int) ceil($total / self::PER_PAGE));

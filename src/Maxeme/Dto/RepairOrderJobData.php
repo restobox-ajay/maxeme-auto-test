@@ -30,6 +30,9 @@ final class RepairOrderJobData
     #[Formatted(InputRule::SignedMoney)]
     public ?string $price = null;
 
+    /** QA #46: marked Declined on the page: on save it leaves the repair order for the declined-work list. */
+    public bool $declined = false;
+
     /** QA #16: how many; blank is 1. */
     #[Assert\NotBlank(message: 'Enter a quantity.')]
     #[Formatted(InputRule::Quantity)]
@@ -70,6 +73,7 @@ final class RepairOrderJobData
             $job->name = $value('name');
             $job->price = $value('price');
             $job->quantity = $value('quantity');
+            $job->declined = $value('declined') === '1';
             $job->category = $value('category');
             $job->technicianId = $value('technician_id');
             $job->workStatus = $value('work_status');

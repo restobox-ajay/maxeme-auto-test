@@ -1,0 +1,42 @@
+{# QA #46: the repair order's Declined work: what the customer declined on it, and what is still open for
+   its vehicle from earlier repair orders, with Add to this repair order. Not charged. Shown only when
+   there is any. Vars: repairOrder, declinedWork (list of DeclinedWork). #}
+{% import 'maxeme/_macros.html.twig' as mx %}
+{% if declinedWork is not empty %}
+    {% set canAdd = repairOrder.id and not repairOrder.locked and repairOrder.status.value != 'cancelled' and is_granted('/work-order/edit') %}
+    <section class="table-card no-paginate no-search" id="ro-declined-work">
+        <div class="table-header">
+            <div>
+                <h2>Declined work</h2>
+                <p class="muted-line">Services the customer said no to: not charged. Add one back when the customer agrees to it later. <a href="{{ path('maxeme_declined_work_index') }}">All declined work</a></p>
+            </div>
+        </div>
+        <table class="data-table mx-declined-table">
+            <thead><tr><th>Declined</th><th>Service</th><th class="num">Qty</th><th class="num">Price per unit</th><th class="num">Amount</th><th>Repair order</th><th></th></tr></thead>
+            <tbody>
+                {% for item in declinedWork %}
+                    {% set onThis = item.repairOrder.id == repairOrder.id %}
+                    <tr data-declined-id="{{ item.id }}">
+                        <td>{{ item.declinedAt|date('m/d/Y') }}</td>
+                        <td>{{ item.name }}{% if item.reason %}<br><small class="muted-line">{{ item.reason }}</small>{% endif %}</td>
+                        <td class="num">{{ item.quantity + 0 }}</td>
+                        <td class="num">{{ mx.money(item.price) }}</td>
+                        <td class="num">{{ mx.money(item.amount) }}</td>
+                        <td>{% if onThis %}This one{% else %}<a href="{{ path('maxeme_repair_order_edit', { id: item.repairOrder.id }) }}">{{ ro_number(item.repairOrder) }}</a>{% endif %}</td>
+                        <td>
+                            {% if item.carriedTo %}
+                                <span class="badge success">Added back{{ item.carriedTo.id != repairOrder.id ? ' to ' ~ ro_number(item.carriedTo) }} {{ item.carriedAt|date('m/d/Y') }}</span>
+                            {% elseif canAdd %}
+                                <button type="button" class="button mx-btn-sm mx-success js-post-action" data-reload
+                                        data-url="{{ path('maxeme_declined_work_add', { id: repairOrder.id, declinedId: item.id }) }}" data-token="{{ csrf_token_value() }}"
+                                        data-confirm-title="Add declined work" data-confirm-before="Add " data-item="{{ item.name }}" data-confirm-after=" to this repair order as a service? Unsaved changes on this page are lost, so save first.">Add to this repair order</button>
+                            {% else %}
+                                <span class="badge warn">Open</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+{% endif %}

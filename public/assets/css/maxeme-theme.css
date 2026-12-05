@@ -546,6 +546,11 @@ td.mx-inline input, td.mx-inline select { width: 100%; min-width: 80px; min-heig
 .mx-job-price { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .mx-job-price input { width: 110px; text-align: right; }
 .mx-job-qty input { width: 56px; }
+/* QA #46: a service marked Declined, until Save takes it off. */
+.mx-job.is-declined { border-style: dashed; }
+.mx-job.is-declined > :not(.mx-job-declined-note) { opacity: .5; }
+.mx-job.is-declined .job-decline { display: none; }
+.mx-job-declined-note { margin: 0; padding: 8px 14px; background: #fff7e6; color: #8a5a00; border-bottom: 1px solid var(--line); border-radius: 8px 8px 0 0; }
 .mx-job .mx-lines-table { font-size: 0.88rem; }
 /* Appointments: label and its date/time input together. */
 /* Client Profile form in four columns (mockup e0fde70); the Appointments card's group rows. */

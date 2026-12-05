@@ -171,7 +171,7 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
      */
     #[Route('/quote/decision', name: 'quote_decision', methods: ['POST'])]
     #[RequiresPermission(Permission::WORK_ORDER_EDIT)]
-    public function quoteDecision(int $id, Request $request, NoteBook $notes): RedirectResponse
+    public function quoteDecision(int $id, Request $request, NoteBook $notes, \App\Maxeme\Service\DeclinedWorkService $declinedWork): RedirectResponse
     {
         $repairOrder = $this->repairOrder($id);
         $note = trim((string) $request->request->get('note', ''));
@@ -189,6 +189,12 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
                 throw new \DomainException($problem);
             }
             $approve ? $repairOrder->approveQuote($via) : $repairOrder->declineQuote();
+            if (!$approve) {
+                // QA #46: a quote declined whole keeps its services in Declined work, for the follow-up list.
+                foreach ($repairOrder->getJobs() as $job) {
+                    $declinedWork->keep($job, $repairOrder, 'Whole quote declined: ' . $note);
+                }
+            }
         } catch (\DomainException $exception) {
             $this->addFlash('error', $exception->getMessage());
 

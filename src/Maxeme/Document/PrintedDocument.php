@@ -60,6 +60,8 @@ final class PrintedDocument
         public readonly ?array $jobDetails = null,
         /** Odometer out (QA #42), in the same unit as mileage. */
         public readonly ?string $mileageOut = null,
+        /** @var list<array{name: string, quantity: string, unitPrice: string, amount: string}> a quote's declined services (QA #46), shown apart and not totalled */
+        public readonly array $declined = [],
     ) {
     }
 

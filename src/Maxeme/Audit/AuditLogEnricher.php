@@ -56,6 +56,7 @@ final class AuditLogEnricher
         'RepairOrderJobLine' => 'work-order',
         'RepairOrderCharge' => 'work-order',
         'RepairOrderNote' => 'work-order',
+        'DeclinedWork' => 'work-order',
         'RepairOrderInventoryReservation' => 'parts',
         'Invoice' => 'accounting',
         'InvoicePartLine' => 'accounting',

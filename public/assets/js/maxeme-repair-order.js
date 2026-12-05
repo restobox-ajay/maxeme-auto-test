@@ -66,6 +66,8 @@
             if (tax.pst) { pstBase += amount; }
         }
         $$('#ro-jobs [data-job]').forEach(function (job) {
+            /* QA #46: a declined service is not charged. */
+            if (job.classList.contains('is-declined')) { return; }
             var serviceTax = taxOf('service', $('.job-service-id', job).value);
             /* QA #16: qty × price per unit; a blank qty is 1. */
             var qtyBox = $('.job-quantity', job);
@@ -254,6 +256,22 @@
         jobs.appendChild(job);
         renumberJobs();
         $('.job-name', job).focus();
+    });
+
+    /* QA #46: Declined / Undo. The service stays on the page, greyed and left out of the totals, until Save. */
+    function setDeclined(job, declined) {
+        job.classList.toggle('is-declined', declined);
+        $('.job-declined', job).value = declined ? '1' : '0';
+        $('.mx-job-declined-note', job).hidden = !declined;
+        calculate();
+    }
+    jobs.addEventListener('click', function (event) {
+        var job = event.target.closest('[data-job]');
+        if (event.target.closest('.job-decline')) {
+            window.WC.confirm('Declined work', 'Mark ', $('.job-name', job).value || 'this service', ' as declined by the customer? On Save it leaves this repair order (not charged) and is kept under Declined work, to add back to this or a later repair order.', function () { setDeclined(job, true); });
+        } else if (event.target.closest('.job-undecline')) {
+            setDeclined(job, false);
+        }
     });
 
     jobs.addEventListener('click', function (event) {

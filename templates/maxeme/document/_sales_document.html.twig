@@ -46,6 +46,19 @@
             </tbody>
         </table>
 
+        {% if document.declined|default([]) is not empty %}
+            {# QA #46: what the customer declined, kept apart: not in the totals below. #}
+            <div class="invoice-section-title">Declined by the customer (not included in the total)</div>
+            <table class="invoice-table item-table declined-table">
+                <thead><tr><th style="width:52%">Item</th><th class="r" style="width:12%">Qty</th><th class="r" style="width:16%">Price per unit</th><th class="r" style="width:20%">Amount</th></tr></thead>
+                <tbody>
+                    {% for row in document.declined %}
+                        <tr class="item-row declined-row" style="color:#6b7686"><td>&#10006; {{ row.name }}</td><td class="r">{{ row.quantity }}</td><td class="r">{{ mx.money(row.unitPrice) }}</td><td class="r">{{ mx.money(row.amount) }}</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+
         <table class="inv-footer-table">
             <tr>
                 <td class="footer-note">

@@ -32,6 +32,7 @@ final class PrintedDocuments
         private readonly DocumentNumbers $numbers,
         private readonly PartTaxes $partTaxes,
         private readonly InvoicePayments $payments,
+        private readonly \App\Maxeme\Repository\DeclinedWorkRepository $declinedWork,
     ) {
     }
 
@@ -161,6 +162,12 @@ final class PrintedDocuments
             firstPrinted: $kind === DocumentKind::WorkOrder ? $repairOrder->getWorkOrderFirstPrintedAt() : null,
             quoteStatus: $kind === DocumentKind::Quote ? self::quoteStatus($repairOrder) : null,
             mileageOut: $repairOrder->getMileageOut(),
+            declined: $kind === DocumentKind::Quote && $repairOrder->getId() !== null ? array_map(static fn (\App\Maxeme\Entity\DeclinedWork $item): array => [
+                'name' => $item->getName(),
+                'quantity' => (string) (float) $item->getQuantity(),
+                'unitPrice' => $item->getPrice(),
+                'amount' => $item->getAmount(),
+            ], $this->declinedWork->declinedOn($repairOrder)) : [],
             jobDetails: $kind === DocumentKind::WorkOrder ? [
                 'repairName' => $repairOrder->getName(),
                 'tagKey' => $repairOrder->getTagKey(),

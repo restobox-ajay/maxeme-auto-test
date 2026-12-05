@@ -75,6 +75,7 @@ final class HistorySentence
             'RepairOrderJobLine' => $this->line($log, $before, $after),
             'RepairOrderJob' => $this->named($action, 'service', $before['name'] ?? $after['name'] ?? $this->currentName($log), $before, $after, $after['price'] ?? null),
             'RepairOrderCharge' => $this->charge($log, $before, $after),
+            'DeclinedWork' => self::declinedWork($action, $before, $after, $this->current($log)),
             'RepairOrderNote' => $action === 'created' ? 'Added note: ' . trim((string) ($after['text'] ?? $after['note'] ?? '')) : null,
             'RepairOrder' => match ($action) { 'created' => 'Created the repair order', 'updated' => self::pickedUp($before, $after) ?? $this->changed('Changed repair order', $before, $after), default => null },
             'Invoice' => $this->invoice($log, $before, $after),
@@ -206,6 +207,26 @@ final class HistorySentence
         return ($after['statusBeforeInvoiced'] ?? null) === 'completed_picked_up' && ($before['statusBeforeInvoiced'] ?? null) !== 'completed_picked_up' && !isset($after['status'])
             ? 'Marked picked up: the car has left (paid and locked, so it stays Invoiced)'
             : null;
+    }
+
+    /**
+     * QA #46: "Declined: TIRE x4 (1,502.00), kept in Declined work" / "Added declined TIRE back to RO-015370".
+     *
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     */
+    private static function declinedWork(string $action, array $before, array $after, ?object $current): ?string
+    {
+        $name = (string) ($after['name'] ?? $before['name'] ?? ($current instanceof \App\Maxeme\Entity\DeclinedWork ? $current->getName() : 'a service'));
+
+        return match ($action) {
+            'created' => sprintf('Declined by the customer: %s%s (%s before tax), kept in Declined work%s', $name,
+                isset($after['quantity']) && (float) $after['quantity'] !== 1.0 ? ' x' . (float) $after['quantity'] : '',
+                number_format((float) ($after['amount'] ?? 0), 2), !empty($after['reason']) ? ': ' . $after['reason'] : ''),
+            'updated' => isset($after['carriedTo']) ? sprintf('Added declined work %s back to a repair order', $name) : null,
+            'deleted' => sprintf('Removed declined work %s', $name),
+            default => null,
+        };
     }
 
     /** "$lead: Field before → after; …", or null when only bookkeeping changed. */

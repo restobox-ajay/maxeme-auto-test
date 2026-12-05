@@ -5,7 +5,11 @@
    technicians (the active ones), workStatuses. #}
 {% set base = 'jobs[' ~ index ~ ']' %}
 {% set errorAt = 'jobs.' ~ index ~ '.' %}
-<div class="mx-job" data-job>
+{% set declined = job and job.declined %}
+<div class="mx-job{{ declined ? ' is-declined' }}" data-job>
+    {# QA #46: Declined takes it off on save and keeps it in Declined work (not charged). #}
+    <input class="job-declined" type="hidden" name="{{ base }}[declined]" value="{{ declined ? '1' : '0' }}">
+    <p class="mx-job-declined-note" {{ declined ? '' : 'hidden' }}><strong>Declined by the customer.</strong> On Save it leaves this repair order (not charged) and is kept under Declined work, to add back later. <button type="button" class="button mx-btn-sm outline job-undecline">Undo</button></p>
     <div class="mx-job-head">
         <span class="mx-job-number" aria-hidden="true"></span>
         <input type="hidden" name="{{ base }}[id]" value="{{ job ? job.id }}">
@@ -26,6 +30,7 @@
             <span>Price</span>
             <input class="job-price {{ errors[errorAt ~ 'price'] is defined ? 'is-invalid' }}" type="text" name="{{ base }}[price]" value="{{ job ? job.price }}" placeholder="0.00" {{ input_rule('signed_money') }} aria-label="Service price">
         </label>
+        <button type="button" class="button mx-btn-sm outline job-decline" title="The customer said no: keep it as declined work instead of deleting it">Declined</button>
         <button type="button" class="button mx-btn-sm danger job-remove">Delete</button>
     </div>
     <div class="mx-job-work">

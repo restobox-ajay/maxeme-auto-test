@@ -65,6 +65,7 @@ final class RepairOrderController extends AbstractMaxemeController
         private readonly RepairOrderInvoicing $invoicing,
         private readonly ActivityLog $activityLog,
         private readonly ScheduleSettings $schedule,
+        private readonly \App\Maxeme\Repository\DeclinedWorkRepository $declinedWork,
     ) {
     }
 
@@ -285,6 +286,8 @@ final class RepairOrderController extends AbstractMaxemeController
             'jobTechnicians' => $this->technicians->active(),
             'workStatuses' => WorkStatus::cases(),
             'history' => $repairOrder->getId() !== null ? $this->activityLog->latestFor($repairOrder, self::HISTORY_ROWS) : [],
+            // QA #46: declined on this one, added back to it, or still open for its vehicle.
+            'declinedWork' => $this->declinedWork->forRepairOrder($repairOrder),
             'timezone' => $this->schedule->timezone(),
         ], new Response('', $errors !== [] ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
