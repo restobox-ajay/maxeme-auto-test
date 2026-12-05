@@ -21,7 +21,7 @@
                 <label><span>Default Price</span><input type="text" name="price" value="{{ data.price }}" placeholder="0.00" {{ input_rule('money') }}></label>
                 <label><span>Tax Class</span>
                     <select name="tax_class_id">
-                        <option value="">(none)</option>
+                        <option value="">(none) — GST + PST</option>
                         {% for class in taxClasses %}<option value="{{ class.id }}" {{ data.taxClassId == class.id ~ '' ? 'selected' }}>{{ class.label }}</option>{% endfor %}
                     </select>
                 </label>
