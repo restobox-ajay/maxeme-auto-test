@@ -1,5 +1,5 @@
 {# Accounting › Payment Report (mockups c857353 … 28b649a, df38f34, d16ca79, 8b30420): the payments of a period
-   (paid invoices, by their invoice date), filtered by ticking payment methods (it applies by itself a moment
+   (each payment on the day it was taken, part payments included: Asana 1221190185019825), filtered by ticking payment methods (it applies by itself a moment
    after the last tick), with Subtotal, Taxes, Grand Total and the invoice's Remark (the pencil edits it here);
    what each method took with tax; and the invoices issued in the period that are not paid yet, apart.
    Vars: period (ReportPeriod), picked (ticked PaymentTypes), methods, result, amounts (key => heading), latestDay. #}
@@ -20,7 +20,7 @@
         </form>
         <p class="muted-line mx-board-note">
             {% if result.rows is empty and latestDay %}The latest payment is dated {{ latestDay|date('m/d/Y', false) }}. <a href="{{ path('maxeme_report_summary', { from: latestDay, to: latestDay }) }}">Show that day</a>.
-            {% else %}Paid invoices only. Subtotal is before tax and includes fees and discounts.{% endif %}
+            {% else %}Each payment on the day it was taken, deposits and part payments included. Subtotal is before tax and includes fees and discounts; a part payment's Subtotal and Taxes are its share of the invoice's.{% endif %}
         </p>
         <p class="muted-line mx-board-note" id="payment-by-method">With tax, by payment method:
             {% for item in result.byMethod %}<strong>{{ item.method.name }}</strong> {{ mx.money(item.total) }} ({{ item.count }}){{ not loop.last ? ' · ' }}{% else %}no payments in this period{% endfor %}
@@ -58,9 +58,9 @@
                     {% for row in pager.rows %}
                         {% set invoice = row.invoice %}
                         <tr data-invoice-key="{{ invoice.invoiceKey }}">
-                            <td><a href="{{ path('maxeme_invoice_show', { invoiceKey: invoice.invoiceKey }) }}" target="_blank" rel="noopener">{{ doc_number(invoice) }}</a></td>
-                            <td>{{ invoice.documentDate|date('m/d/Y') }}</td>
-                            <td>{{ invoice.documentDate|date('h:i:s A') }}</td>
+                            <td><a href="{{ path('maxeme_invoice_show', { invoiceKey: invoice.invoiceKey }) }}" target="_blank" rel="noopener">{{ doc_number(invoice) }}</a>{% if row.partial %} <span class="badge warn" title="The invoice is not fully paid yet">Part paid</span>{% endif %}</td>
+                            <td>{{ row.date|date('m/d/Y') }}</td>
+                            <td>{{ row.date|date('h:i:s A') }}</td>
                             <td>{{ row.method }}</td>
                             {% for key, heading in amounts %}<td class="num">{{ mx.money(row.amounts[key]) }}</td>{% endfor %}
                             <td class="mx-remark-cell">
@@ -86,38 +86,9 @@
         {% include 'maxeme/report/_pager.html.twig' with { pager: pager } only %}
     </section>
 
-    {% if result.partial.rows is not empty %}
-        {# QA #14: deposits and partial payments, by the day they were taken, so the cash-up matches the till. #}
-        <section class="table-card no-search no-paginate" id="payment-report-partial">
-            <div class="table-header"><h2>Deposits and partial payments <span class="muted-line">taken in this period on invoices not fully paid yet: not in the totals above</span></h2></div>
-            <p class="muted-line" style="padding: 0 16px;">
-                {% for item in result.partial.byMethod %}<strong>{{ item.method.name }}</strong> {{ mx.money(item.total) }} ({{ item.count }}){{ not loop.last ? ' · ' }}{% endfor %}
-                {% if result.partial.byMethod is not empty %} · {% endif %}<strong>Total received</strong> {{ mx.money(result.partial.total) }}
-            </p>
-            <div class="wide-table-wrap">
-                <table class="list-report-table">
-                    <thead><tr><th>Paid on</th><th>Invoice #</th><th>Customer</th><th>Payment method</th><th class="num">Invoice total</th><th class="num">Amount received</th></tr></thead>
-                    <tbody>
-                        {% for payment in result.partial.rows %}
-                            {% set invoice = payment.invoice %}
-                            <tr>
-                                <td>{{ payment.paidAt|date('m/d/Y h:i A') }}</td>
-                                <td><a href="{{ path('maxeme_invoice_show', { invoiceKey: invoice.invoiceKey }) }}" target="_blank" rel="noopener">{{ doc_number(invoice) }}</a></td>
-                                <td>{{ invoice.clientFullName ?: '—' }}</td>
-                                <td>{{ payment.paymentType ? payment.paymentType.name : '—' }}</td>
-                                <td class="num">{{ mx.money(invoice.totalPrice) }}</td>
-                                <td class="num">{{ mx.money(payment.amount) }}</td>
-                            </tr>
-                        {% endfor %}
-                    </tbody>
-                </table>
-            </div>
-        </section>
-    {% endif %}
-
     {% if result.unpaid is not empty %}
         <section class="table-card no-search no-paginate" id="payment-report-unpaid">
-            <div class="table-header"><h2>Issued, not paid yet <span class="muted-line">not payments: left out of the totals above</span></h2></div>
+            <div class="table-header"><h2>Issued, nothing paid yet <span class="muted-line">not payments: left out of the totals above</span></h2></div>
             <div class="wide-table-wrap">
                 <table class="list-report-table">
                     <thead><tr><th>Invoice #</th><th>Date</th><th>Customer</th><th>Status</th><th class="num">Amount due</th></tr></thead>

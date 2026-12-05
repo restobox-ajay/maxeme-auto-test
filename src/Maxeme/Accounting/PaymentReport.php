@@ -12,17 +12,17 @@ use App\Maxeme\Repository\InvoiceRepository;
 use App\Maxeme\Service\InvoicePayments;
 
 /**
- * Accounting › Payment Report (legacy Daily Summary; mockups c857353 … 28b649a, 8b30420): the payments
- * of a period, i.e. the PAID invoices by their invoice (payment) date, filtered by any of the ticked
- * payment methods, each with its Subtotal (before tax, after fees and discounts), Taxes and Grand
- * Total, and the period's totals. Beside it: what each payment method took in the period with tax,
- * and the invoices issued in the period that nobody has paid yet (not payments, out of the totals).
- * An invoice paid with more than one method shows them all, is found by any of them, and counts toward
- * each method's total only what was paid with it.
+ * Accounting › Payment Report (legacy Daily Summary; mockups c857353 … 28b649a, 8b30420): the money taken
+ * in a period, "based on date of PAYMENT": one row per payment, on the day it was taken, filtered by any
+ * of the ticked payment methods, each with its Subtotal (before tax, after fees and discounts), Taxes and
+ * Grand Total, and the period's totals. Beside it: what each payment method took in the period with tax,
+ * and the invoices issued in the period that nobody has paid anything on yet (out of the totals).
  *
- * QA #14: money taken on an invoice that is not fully paid yet (a deposit, a partial payment) is
- * listed on its own, by the day it was taken, so the day's cash-up matches the till. It is not in
- * the totals above: those count the invoice in full once it is paid.
+ * Asana 1221190185019825: an invoice paid on two days shows each payment on its own day (it showed the
+ * whole invoice on the day of its last payment), and a deposit or part payment is listed too (only fully
+ * paid invoices were). A payment's Subtotal and Taxes are its share of the invoice's; one payment that
+ * paid the whole invoice takes the invoice's amounts (cash rounded to the nickel does not move them).
+ * An invoice paid before payments were recorded (imported) has none: it is listed once, by its date.
  */
 final class PaymentReport
 {
@@ -44,7 +44,7 @@ final class PaymentReport
      * @param list<PaymentType> $methods the ticked ones; none = every method
      * @param list<PaymentType> $allMethods every method, for the per-method totals
      *
-     * @return array{rows: list<array{invoice: Invoice, amounts: array<string, string>, method: string}>, totals: array<string, string>, byMethod: list<array{method: PaymentType, count: int, total: string}>, unpaid: list<Invoice>}
+     * @return array{rows: list<array{invoice: Invoice, date: \DateTimeImmutable, amounts: array<string, string>, method: string, partial: bool}>, totals: array<string, string>, byMethod: list<array{method: PaymentType, count: int, total: string}>, unpaid: list<Invoice>}
      */
     public function run(ReportPeriod $period, array $methods, array $allMethods): array
     {
@@ -52,48 +52,62 @@ final class PaymentReport
         $rows = [];
         $totals = array_fill_keys(array_keys(self::AMOUNTS), 0);
         $byMethod = [];
+        $add = static function (Invoice $invoice, \DateTimeImmutable $date, array $split, ?PaymentType $type, string $method, bool $partial) use (&$rows, &$totals, &$byMethod, $picked): void {
+            $methodId = $type?->getId();
+            if ($methodId !== null) {
+                $byMethod[$methodId] ??= ['count' => 0, 'cents' => 0];
+                ++$byMethod[$methodId]['count'];
+                $byMethod[$methodId]['cents'] += $split['total'];
+            }
+            if ($picked !== [] && !\in_array($methodId, $picked, true)) {
+                return;
+            }
+            foreach ($totals as $key => $sum) {
+                $totals[$key] = $sum + $split[$key];
+            }
+            $rows[] = ['invoice' => $invoice, 'date' => $date, 'amounts' => array_map(Money::fromCents(...), array_intersect_key($split, self::AMOUNTS)), 'method' => $method, 'partial' => $partial];
+        };
+
+        // Every payment taken in the period, on the day it was taken.
+        /** @var list<InvoicePayment> $taken */
+        $taken = $this->entityManager->getRepository(InvoicePayment::class)->createQueryBuilder('p')
+            ->join('p.invoice', 'i')->addSelect('i')
+            ->leftJoin('p.paymentType', 't')->addSelect('t')
+            ->andWhere('p.paidAt >= :from')->setParameter('from', $period->startUtc())
+            ->andWhere('p.paidAt <= :to')->setParameter('to', $period->endUtc())
+            ->andWhere('i.status != :cancelled')->setParameter('cancelled', InvoiceStatus::Cancelled)
+            ->orderBy('p.paidAt', 'ASC')->addOrderBy('p.id', 'ASC')
+            ->getQuery()->getResult();
+        $paymentCount = $this->paymentCounts($taken);
+        foreach ($taken as $payment) {
+            $invoice = $payment->getInvoice();
+            $invoiceSplit = RevenueBreakdown::ofInvoice($invoice);
+            $cents = Money::toCents($payment->getAmount());
+            $whole = $invoice->isPaid() && ($paymentCount[$invoice->getId()] ?? 0) === 1;
+            $taxes = $whole ? $invoiceSplit['taxes'] : ($invoiceSplit['total'] !== 0 ? (int) round($invoiceSplit['taxes'] * $cents / $invoiceSplit['total']) : 0);
+            $total = $whole ? $invoiceSplit['total'] : $cents;
+            // An entry with no method is a written-off small balance (QA #2).
+            $add($invoice, $payment->getPaidAt(), ['subtotal' => $total - $taxes, 'taxes' => $taxes, 'total' => $total], $payment->getPaymentType(),
+                $payment->getPaymentType()?->getName() ?? 'Written off', !$invoice->isPaid());
+        }
+
+        // Invoices dated in the period: paid with no payment records (imported): listed once, by
+        // their date; with nothing paid at all: apart, as not paid yet.
         $unpaid = [];
-        $paid = [];
-        foreach ($this->invoices->datedBetween($period->startUtc(), $period->endUtc()) as $invoice) {
-            if ($invoice->getStatus() === InvoiceStatus::Cancelled) {
+        $dated = array_values(array_filter($this->invoices->datedBetween($period->startUtc(), $period->endUtc()), static fn (Invoice $invoice): bool => $invoice->getStatus() !== InvoiceStatus::Cancelled));
+        $recorded = $this->payments->methodsByInvoice($dated);
+        foreach ($dated as $invoice) {
+            if (isset($recorded[$invoice->getId()])) {
                 continue;
             }
             if (!$invoice->isPaid()) {
                 $unpaid[] = $invoice;
                 continue;
             }
-            $paid[] = $invoice;
+            $add($invoice, $invoice->getDocumentDate(), RevenueBreakdown::ofInvoice($invoice), $invoice->getPaymentType(), (string) $invoice->getPaymentType()?->getName(), false);
         }
-        $methodsOf = $this->payments->methodsByInvoice($paid);
-        foreach ($paid as $invoice) {
-            $split = RevenueBreakdown::ofInvoice($invoice);
-            // What it was paid with; one without payment records (imported): its own method. One method takes
-            // the invoice's total (as before: cash rounded to the nickel does not move the totals); with
-            // several, each takes what was paid with it.
-            $methods = $methodsOf[$invoice->getId()] ?? [['type' => $invoice->getPaymentType(), 'cents' => $split['total']]];
-            if (count($methods) === 1) {
-                $methods[0]['cents'] = $split['total'];
-            }
-            $methodIds = [];
-            foreach ($methods as $method) {
-                $methodId = $method['type']?->getId();
-                if ($methodId === null) {
-                    continue;
-                }
-                $byMethod[$methodId] ??= ['count' => 0, 'cents' => 0];
-                ++$byMethod[$methodId]['count'];
-                $byMethod[$methodId]['cents'] += $method['cents'];
-                $methodIds[] = $methodId;
-            }
-            if ($picked !== [] && array_intersect($methodIds, $picked) === []) {
-                continue;
-            }
-            foreach ($totals as $key => $sum) {
-                $totals[$key] = $sum + $split[$key];
-            }
-            $rows[] = ['invoice' => $invoice, 'amounts' => array_map(Money::fromCents(...), array_intersect_key($split, self::AMOUNTS)), 'method' => self::methodLabel($methods)];
-        }
-        usort($rows, static fn (array $a, array $b): int => $a['invoice']->getDocumentDate() <=> $b['invoice']->getDocumentDate() ?: $a['invoice']->getId() <=> $b['invoice']->getId());
+
+        usort($rows, static fn (array $a, array $b): int => $a['date'] <=> $b['date'] ?: $a['invoice']->getId() <=> $b['invoice']->getId());
         usort($unpaid, static fn (Invoice $a, Invoice $b): int => $a->getDocumentDate() <=> $b->getDocumentDate() ?: $a->getId() <=> $b->getId());
 
         $perMethod = [];
@@ -107,54 +121,34 @@ final class PaymentReport
             'rows' => $rows,
             'totals' => array_map(Money::fromCents(...), $totals),
             'byMethod' => $perMethod,
-            // Issued but not paid: only shown when no method is picked (they have none yet).
+            // Nothing paid yet: only shown when no method is picked (they have none yet).
             'unpaid' => $picked === [] ? $unpaid : [],
-            'partial' => $this->partialPayments($period, $picked, $allMethods),
         ];
     }
 
     /**
-     * Payments taken in the period (by payment date) on invoices that are not fully paid yet.
+     * How many payment records each of these payments' invoices has, all days counted.
      *
-     * @param list<?int> $picked
-     * @param list<PaymentType> $allMethods
+     * @param list<InvoicePayment> $payments
      *
-     * @return array{rows: list<InvoicePayment>, byMethod: list<array{method: PaymentType, count: int, total: string}>, total: string}
+     * @return array<int, int> invoice id => count
      */
-    private function partialPayments(ReportPeriod $period, array $picked, array $allMethods): array
+    private function paymentCounts(array $payments): array
     {
-        $qb = $this->entityManager->getRepository(InvoicePayment::class)->createQueryBuilder('p')
-            ->join('p.invoice', 'i')->addSelect('i')
-            ->andWhere('p.paidAt >= :from')->setParameter('from', $period->startUtc())
-            ->andWhere('p.paidAt <= :to')->setParameter('to', $period->endUtc())
-            ->andWhere('i.status NOT IN (:closed)')->setParameter('closed', [InvoiceStatus::Paid, InvoiceStatus::Cancelled])
-            ->orderBy('p.paidAt', 'ASC')->addOrderBy('p.id', 'ASC');
-        if ($picked !== []) {
-            $qb->andWhere('p.paymentType IN (:picked)')->setParameter('picked', $picked);
-        }
-        /** @var list<InvoicePayment> $rows */
-        $rows = $qb->getQuery()->getResult();
-
-        $byId = [];
-        $total = 0;
-        foreach ($rows as $payment) {
-            $cents = Money::toCents($payment->getAmount());
-            $total += $cents;
-            $id = $payment->getPaymentType()?->getId();
-            if ($id !== null) {
-                $byId[$id] ??= ['count' => 0, 'cents' => 0];
-                ++$byId[$id]['count'];
-                $byId[$id]['cents'] += $cents;
-            }
-        }
-        $byMethod = [];
-        foreach ($allMethods as $method) {
-            if (isset($byId[$method->getId()])) {
-                $byMethod[] = ['method' => $method, 'count' => $byId[$method->getId()]['count'], 'total' => Money::fromCents($byId[$method->getId()]['cents'])];
+        $ids = array_values(array_unique(array_map(static fn (InvoicePayment $payment): int => (int) $payment->getInvoice()->getId(), $payments)));
+        $counts = [];
+        foreach (array_chunk($ids, 500) as $chunk) {
+            $result = $this->entityManager->getRepository(InvoicePayment::class)->createQueryBuilder('p')
+                ->select('IDENTITY(p.invoice) AS invoice', 'COUNT(p.id) AS payments')
+                ->andWhere('IDENTITY(p.invoice) IN (:ids)')->setParameter('ids', $chunk)
+                ->groupBy('p.invoice')
+                ->getQuery()->getArrayResult();
+            foreach ($result as $row) {
+                $counts[(int) $row['invoice']] = (int) $row['payments'];
             }
         }
 
-        return ['rows' => $rows, 'byMethod' => $byMethod, 'total' => Money::fromCents($total)];
+        return $counts;
     }
 
     /**
@@ -173,14 +167,18 @@ final class PaymentReport
         return implode(' + ', array_map(static fn (array $method): string => trim(sprintf('%s %s', $method['type']?->getName() ?? 'Written off', Money::fromCents($method['cents']))), $methods));
     }
 
-    /** When the newest paid invoice is dated (for the default period: never an empty page). */
+    /** When the newest payment was taken, or a paid invoice is dated (for the default period: never an empty page). */
     public function latestPayment(): ?\DateTimeImmutable
     {
-        $latest = $this->invoices->createQueryBuilder('i')
+        $latestInvoice = $this->invoices->createQueryBuilder('i')
             ->select('MAX(i.lastModified)')
             ->andWhere('i.status = :paid')->setParameter('paid', InvoiceStatus::Paid)
             ->getQuery()->getSingleScalarResult();
+        $latestPayment = $this->entityManager->getRepository(InvoicePayment::class)->createQueryBuilder('p')
+            ->select('MAX(p.paidAt)')
+            ->getQuery()->getSingleScalarResult();
+        $latest = max((string) $latestInvoice, (string) $latestPayment);
 
-        return $latest !== null ? new \DateTimeImmutable((string) $latest, new \DateTimeZone('UTC')) : null;
+        return $latest !== '' ? new \DateTimeImmutable($latest, new \DateTimeZone('UTC')) : null;
     }
 }
