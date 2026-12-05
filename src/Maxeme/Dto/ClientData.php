@@ -58,6 +58,12 @@ final class ClientData extends FormData
     #[Assert\Length(max: 40)]
     public ?string $phone4 = null;
 
+    /**
+     * QA #32: "Shared phone number" ticked: a phone another client already has (spouse, parent and
+     * child, company and owner) is allowed. Not a client field.
+     */
+    public bool $sharedPhoneOk = false;
+
     #[Assert\Callback]
     public function validateName(ExecutionContextInterface $context): void
     {

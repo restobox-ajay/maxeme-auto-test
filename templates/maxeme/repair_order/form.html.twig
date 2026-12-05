@@ -90,6 +90,7 @@
                         <input type="text" name="new_client[first_name]" value="{{ form.newClient.firstName }}" placeholder="First name" maxlength="255" class="{{ errors['new_client.firstName'] is defined ? 'is-invalid' }}" aria-label="New customer first name">
                         <input type="text" name="new_client[last_name]" value="{{ form.newClient.lastName }}" placeholder="Last name" maxlength="255" aria-label="New customer last name">
                         <input type="text" name="new_client[phone_1]" value="{{ form.newClient.phone1 }}" placeholder="Phone" maxlength="40" aria-label="New customer phone">
+                        <label class="check-row mx-shared-phone"><input type="checkbox" name="new_client[shared_phone_ok]" value="1" {{ form.newClient.sharedPhoneOk ? 'checked' }}> Shared phone</label>
                         <input type="email" name="new_client[email]" value="{{ form.newClient.email }}" placeholder="Email" aria-label="New customer email">
                     </div>
                     <button id="ro-client-toggle" type="button" class="button mx-btn-sm outline" data-new-label="+ New customer" data-search-label="Search customers">{{ data.clientId == 'new' ? 'Search customers' : '+ New customer' }}</button>

@@ -114,6 +114,7 @@ final class ClientController extends AbstractMaxemeController
     public function create(Request $request, RecordRules $rules): Response
     {
         $data = ClientData::fromRequest($request);
+        $data->sharedPhoneOk = $request->request->getBoolean('shared_phone_ok');
         $errors = $this->records->validate($data);
         if ($errors === [] && ($duplicate = $rules->clientDuplicate($data)) !== null) {
             $errors['email'] = $duplicate;
@@ -244,7 +245,14 @@ final class ClientController extends AbstractMaxemeController
         $this->denyUnlessActive($client);
 
         $data = ClientData::fromRequest($request);
+        $data->sharedPhoneOk = $request->request->getBoolean('shared_phone_ok');
         $errors = $this->records->validate($data);
+        // QA #32: a client brought over from the old app with no name at all can still be saved
+        // (e.g. to add a phone) without making one up; a name is asked for once one is typed.
+        if (isset($errors['firstName']) && !self::hasName($client->getFirstName(), $client->getLastName(), $client->getPreferredName())
+            && !self::hasName($data->firstName, $data->lastName, $data->preferredName)) {
+            unset($errors['firstName']);
+        }
         if ($errors === [] && ($duplicate = $rules->clientDuplicate($data, $client)) !== null) {
             $errors['email'] = $duplicate;
         }
@@ -278,6 +286,17 @@ final class ClientController extends AbstractMaxemeController
             'find' => $find,
             'inactive' => $inactive,
         ]);
+    }
+
+    private static function hasName(?string ...$names): bool
+    {
+        foreach ($names as $name) {
+            if (trim((string) $name) !== '') {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** A deleted client is gone from the app, as in the legacy lists and searches. */

@@ -39,7 +39,7 @@ final class RepairOrderForm
 
         return new self(
             RepairOrderData::fromArray($posted),
-            ClientData::fromArray(is_array($posted['new_client'] ?? null) ? $posted['new_client'] : []),
+            self::newClient(is_array($posted['new_client'] ?? null) ? $posted['new_client'] : []),
             VehicleData::fromArray(is_array($posted['new_vehicle'] ?? null) ? $posted['new_vehicle'] : []),
             RepairOrderJobData::listFromRequest($posted['jobs'] ?? []),
             DocumentChargeData::listFromRequest($posted['charges'] ?? []),
@@ -47,6 +47,19 @@ final class RepairOrderForm
             ($posted['confirm_move'] ?? '') === '1',
             is_string($posted['from_appointment'] ?? null) && ctype_digit($posted['from_appointment']) ? $posted['from_appointment'] : null,
         );
+    }
+
+    /**
+     * The customer typed in on the page, with its "Shared phone" tick (QA #32).
+     *
+     * @param array<string, mixed> $posted
+     */
+    private static function newClient(array $posted): ClientData
+    {
+        $data = ClientData::fromArray($posted);
+        $data->sharedPhoneOk = ($posted['shared_phone_ok'] ?? '') === '1';
+
+        return $data;
     }
 
     /** The saved repair order, for the page (its appointments are shown from the entity). */
