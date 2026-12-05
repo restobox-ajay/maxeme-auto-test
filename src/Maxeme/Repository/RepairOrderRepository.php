@@ -107,14 +107,14 @@ final class RepairOrderRepository extends ServiceEntityRepository
     }
 
     /**
-     * A vehicle's repair orders, newest first, with their services; only those with a service of
-     * $serviceId, or of one of $categoryIds, when given (the vehicle page's history filters).
+     * A vehicle's repair orders, newest first, with their services; only those with
+     * a service named $serviceName (typed-in or from the catalog), or of one of $categoryIds, when given (the vehicle page's history filters).
      *
      * @param list<int> $categoryIds
      *
      * @return list<RepairOrder>
      */
-    public function findHistoryForVehicle(Vehicle $vehicle, ?int $serviceId = null, array $categoryIds = []): array
+    public function findHistoryForVehicle(Vehicle $vehicle, ?string $serviceName = null, array $categoryIds = []): array
     {
         $query = $this->createQueryBuilder('r')
             ->addSelect('j', 's')
@@ -123,8 +123,8 @@ final class RepairOrderRepository extends ServiceEntityRepository
             ->andWhere('r.vehicle = :vehicle')->setParameter('vehicle', $vehicle)
             ->orderBy('r.createdOn', 'DESC')
             ->addOrderBy('r.id', 'DESC');
-        if ($serviceId !== null) {
-            $query->andWhere(sprintf('EXISTS (SELECT 1 FROM %s fj WHERE fj.repairOrder = r AND IDENTITY(fj.service) = :service)', RepairOrderJob::class))->setParameter('service', $serviceId);
+        if ($serviceName !== null) {
+            $query->andWhere(sprintf('EXISTS (SELECT 1 FROM %s fj WHERE fj.repairOrder = r AND LOWER(TRIM(fj.name)) = :service)', RepairOrderJob::class))->setParameter('service', mb_strtolower(trim($serviceName)));
         }
         if ($categoryIds !== []) {
             $query->andWhere(sprintf('EXISTS (SELECT 1 FROM %s cj JOIN cj.service cs WHERE cj.repairOrder = r AND IDENTITY(cs.category) IN (:categories))', RepairOrderJob::class))->setParameter('categories', $categoryIds);

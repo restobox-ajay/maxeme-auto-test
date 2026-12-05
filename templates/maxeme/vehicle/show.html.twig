@@ -1,6 +1,6 @@
 {# A vehicle's own page: its details, stats, repair order history (filtered by service or service
    category) and notes. Vars: vehicle, history (list of RepairOrder), stats, services (used on it),
-   categories (tree), serviceId, category. #}
+   categories (tree), serviceName, category. #}
 {% extends 'admin/_main/layout.html.twig' %}
 {% import 'maxeme/_macros.html.twig' as mx %}
 {% block title %}{{ vehicle.fullName }} | {{ site_name() }}{% endblock %}
@@ -61,13 +61,13 @@
             <form method="get" class="mx-history-filter">
                 <select name="service" aria-label="Filter by service" onchange="this.form.submit()">
                     <option value="">All services</option>
-                    {% for service in services %}<option value="{{ service.id }}" {{ serviceId == service.id ? 'selected' }}>{{ service.name }}</option>{% endfor %}
+                    {% for service in services %}<option value="{{ service }}" {{ serviceName and serviceName|lower == service|lower ? 'selected' }}>{{ service }}</option>{% endfor %}
                 </select>
                 <select name="category" aria-label="Filter by service category" onchange="this.form.submit()">
                     <option value="">All categories</option>
                     {% for option in categories %}<option value="{{ option.id }}" {{ category and category.id == option.id ? 'selected' }}>{% if option.depth %}{% for i in 1..option.depth %}— {% endfor %}{% endif %}{{ option.name }}</option>{% endfor %}
                 </select>
-                {% if serviceId or category %}<a class="button mx-btn-sm outline" href="{{ path('maxeme_vehicle_show', { id: vehicle.id }) }}">Clear</a>{% endif %}
+                {% if serviceName or category %}<a class="button mx-btn-sm outline" href="{{ path('maxeme_vehicle_show', { id: vehicle.id }) }}">Clear</a>{% endif %}
             </form>
             {{ mx.csv_button('repair-history-' ~ vehicle.id ~ '.csv', '#vehicle-history-table', 'car', 'RepairOrder') }}
         </div>
@@ -92,7 +92,7 @@
                             </td>
                         </tr>
                     {% else %}
-                        <tr><td colspan="8" class="empty-table-cell">{{ serviceId or category ? 'No repair orders with that service.' : 'No repair orders yet.' }}</td></tr>
+                        <tr><td colspan="8" class="empty-table-cell">{{ serviceName or category ? 'No repair orders with that service.' : 'No repair orders yet.' }}</td></tr>
                     {% endfor %}
                 </tbody>
             </table>

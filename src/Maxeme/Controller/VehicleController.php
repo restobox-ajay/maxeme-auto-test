@@ -57,22 +57,27 @@ final class VehicleController extends AbstractMaxemeController
     public function show(#[MapEntity] Vehicle $vehicle, Request $request, RepairOrderRepository $repairOrders, ServiceCategoryRepository $categories, AppointmentRepository $appointmentRepository): Response
     {
         // QA #37: an inactive (sold or deleted) vehicle still opens, with its history and Reactivate.
-        $serviceId = self::idParam($request->query, 'service');
+        // The service filter goes by the service's name on the repair order, typed-in services
+        // included, not only catalog ones (Asana 1221190185019815).
+        $serviceName = trim((string) $request->query->get('service', ''));
+        $serviceName = $serviceName !== '' ? $serviceName : null;
         $categoryId = self::idParam($request->query, 'category');
         $category = $categoryId !== null ? $categories->find($categoryId) : null;
-        $history = $repairOrders->findHistoryForVehicle($vehicle, $serviceId, $category !== null ? $categories->idsWithin($category) : []);
-        $all = $serviceId === null && $category === null ? $history : $repairOrders->findHistoryForVehicle($vehicle);
+        $history = $repairOrders->findHistoryForVehicle($vehicle, $serviceName, $category !== null ? $categories->idsWithin($category) : []);
+        $all = $serviceName === null && $category === null ? $history : $repairOrders->findHistoryForVehicle($vehicle);
 
-        // The services this vehicle has had, for the Service filter.
+        // Every service this vehicle has had, by its name on the repair order (one entry per name,
+        // whatever its case or spacing), for the Service filter.
         $usedServices = [];
         foreach ($all as $repairOrder) {
             foreach ($repairOrder->getJobs() as $job) {
-                if ($job->getService() !== null) {
-                    $usedServices[$job->getService()->getId()] = $job->getService();
+                $name = trim((string) $job->getName());
+                if ($name !== '') {
+                    $usedServices[mb_strtolower($name)] ??= $name;
                 }
             }
         }
-        uasort($usedServices, static fn (ServiceItem $a, ServiceItem $b): int => strcasecmp($a->getName(), $b->getName()));
+        uasort($usedServices, static fn (string $a, string $b): int => strcasecmp($a, $b));
 
         // Its appointments (mockup): the pending ones first, then the rest, newest first; or by the
         // Date header (sort=start, the mockup's sortable Date).
@@ -93,7 +98,7 @@ final class VehicleController extends AbstractMaxemeController
             'stats' => self::stats($all),
             'services' => array_values($usedServices),
             'categories' => $categories->findTree(),
-            'serviceId' => $serviceId,
+            'serviceName' => $serviceName,
             'category' => $category,
         ]);
     }
