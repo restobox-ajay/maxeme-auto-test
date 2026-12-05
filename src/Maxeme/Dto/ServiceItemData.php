@@ -46,6 +46,11 @@ final class ServiceItemData extends FormData
 
     protected function toEntityValue(string $property, ?string $value): mixed
     {
-        return $property === 'name' ? (string) $value : $value;
+        return match ($property) {
+            'name' => (string) $value,
+            // Stored as dollars and cents (QA #33: typed "1,250.00" arrives as 1250.00).
+            'price' => \App\Maxeme\Accounting\Money::rounded($value),
+            default => $value,
+        };
     }
 }

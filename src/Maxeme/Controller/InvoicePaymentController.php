@@ -141,7 +141,7 @@ final class InvoicePaymentController extends AbstractMaxemeController
         $error = null;
         if ($request->isMethod('POST')) {
             $values = [
-                'amount' => str_replace(',', '', trim((string) $request->request->get('amount', ''))),
+                'amount' => (string) \App\Maxeme\Validation\FormattedInput::money(str_replace(',', '', trim((string) $request->request->get('amount', '')))),
                 'payment_type_id' => (string) $request->request->get('payment_type_id', ''),
                 'paid_at' => trim((string) $request->request->get('paid_at', '')),
                 'note' => trim((string) $request->request->get('note', '')),

@@ -61,6 +61,7 @@ final class ServiceLineData
             if ($line->type === null && $line->itemId === null && $line->unitPrice === null) {
                 continue;
             }
+            \App\Maxeme\Validation\FormattedInput::normalize($line);
             // A discount is one negative amount, however it was typed.
             if ($line->getType() === ServiceLineType::Discount) {
                 $line->quantity = '1';

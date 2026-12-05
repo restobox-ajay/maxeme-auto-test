@@ -58,9 +58,10 @@ final class IssuedInvoiceForm
                 continue;
             }
             $value = PostedRows::reader($row);
-            $form->lines[] = ['id' => (string) $row['id'], 'name' => $value('name'), 'quantity' => $value('quantity'), 'price' => $value('price')];
+            $form->lines[] = ['id' => (string) $row['id'], 'name' => $value('name'), 'quantity' => $value('quantity'), 'price' => \App\Maxeme\Validation\FormattedInput::money($value('price'))];
         }
         $form->charges = DocumentChargeData::listFromRequest($posted['charges'] ?? []);
+        \App\Maxeme\Validation\FormattedInput::normalize($form);
 
         return $form;
     }

@@ -32,6 +32,8 @@ abstract class FormData
         foreach (static::FIELDS as $field => $property) {
             $data->{$property} = \App\Service\TextInput::nullableString($values[$field] ?? null);
         }
+        // QA #33: "1,250.00" / "$80" in a money field read as 1250.00 / 80.
+        \App\Maxeme\Validation\FormattedInput::normalize($data);
 
         return $data;
     }

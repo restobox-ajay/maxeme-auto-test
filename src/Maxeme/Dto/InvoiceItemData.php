@@ -47,7 +47,7 @@ final class InvoiceItemData
         $item->id = self::id($row['id'] ?? null);
         $item->name = self::text($row['name'] ?? null);
         $item->quantity = (int) ($row['quantity'] ?? 1);
-        $item->price = self::text($row['price'] ?? null);
+        $item->price = \App\Maxeme\Validation\FormattedInput::money(self::text($row['price'] ?? null));
 
         foreach (is_array($row['parts'] ?? null) ? $row['parts'] : [] as $part) {
             $id = self::id($part['id'] ?? null);

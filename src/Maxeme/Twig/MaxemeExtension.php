@@ -167,7 +167,8 @@ final class MaxemeExtension
     {
         $rule = InputRule::from($name);
         $escape = static fn (string $value): string => htmlspecialchars($value, \ENT_QUOTES | \ENT_HTML5, 'UTF-8');
-        $attributes = sprintf('pattern="%s" title="%s"', $escape($rule->pattern()), $escape($rule->message()));
+        // data-input-rule: maxeme.js tidies a typed amount ("1,250.00", "$80") before the pattern checks it (QA #33).
+        $attributes = sprintf('pattern="%s" title="%s" data-input-rule="%s"', $escape($rule->pattern()), $escape($rule->message()), $rule->value);
 
         return $rule->inputMode() !== null ? $attributes . sprintf(' inputmode="%s"', $rule->inputMode()) : $attributes;
     }

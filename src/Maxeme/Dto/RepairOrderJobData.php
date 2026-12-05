@@ -85,6 +85,7 @@ final class RepairOrderJobData
             // the service price". Staff read it as 0, so a blank price is the 0.00 it shows.
             $job->price ??= '0.00';
             $job->quantity ??= '1';
+            \App\Maxeme\Validation\FormattedInput::normalize($job);
             $jobs[] = $job;
         }
 

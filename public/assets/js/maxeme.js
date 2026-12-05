@@ -704,3 +704,28 @@
         window.MxConfirm(form.getAttribute('data-mx-confirm'), form.getAttribute('data-mx-confirm-text') || '', '', '', function () { form.submit(); });
     });
 }());
+
+/*
+ * QA #33: an amount typed the way people write it, "1,250.00", "$80", "$ 1,250", becomes the plain
+ * number the money fields expect (1250.00, 80) when the field is left, before its pattern checks it.
+ * App\Maxeme\Validation\FormattedInput does the same on the server.
+ */
+(function () {
+    'use strict';
+
+    var MONEY = /^\s*(-?)\s*\$?\s*(-?)\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*$/;
+    function tidy(input) {
+        var match = MONEY.exec(input.value);
+        if (!match || (match[1] && match[2])) { return; }
+        var clean = match[1] + match[2] + match[3].replace(/,/g, '') + (match[4] || '');
+        if (clean !== input.value) { input.value = clean; }
+    }
+    document.addEventListener('focusout', function (event) {
+        var input = event.target;
+        if (input.matches && input.matches('input[data-input-rule="money"], input[data-input-rule="signed_money"]')) { tidy(input); }
+    });
+    document.addEventListener('keydown', function (event) {
+        var input = event.target;
+        if (event.key === 'Enter' && input.matches && input.matches('input[data-input-rule="money"], input[data-input-rule="signed_money"]')) { tidy(input); }
+    }, true);
+}());
