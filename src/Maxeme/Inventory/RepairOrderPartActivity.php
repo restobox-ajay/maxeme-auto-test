@@ -51,10 +51,12 @@ final class RepairOrderPartActivity implements ProductActivityProviderInterface,
         $rows = [];
         foreach ($this->movements($product, null, $limit) as $movement) {
             $direction = self::direction($movement);
+            $group = $movement->getGroup();
             if ($direction === 0) {
+                // Neither out nor back: kept off the page, its plain Movement row with it.
+                $rows[] = ['date' => '', 'type' => 'invoice', 'label' => '', 'quantity' => '0', 'url' => null, 'movementGroupId' => $group->getId(), 'hidden' => true];
                 continue;
             }
-            $group = $movement->getGroup();
             $repairOrder = $this->repairOrderOf($group->getClientOperationId());
             $out = $direction > 0;
             $label = 'Invoice ' . ($group->getReference() ?? '');

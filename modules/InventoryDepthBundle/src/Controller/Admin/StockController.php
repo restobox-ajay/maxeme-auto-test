@@ -769,6 +769,9 @@ final class StockController extends AbstractInventoryDepthController
                 $covered[(int) $row['movementGroupId']] = true;
             }
         }
+        // A provider row marked `hidden` only covers its group: a bookkeeping movement that changed
+        // nothing a person would count (maxeme: a past withdrawal re-booked as shipped).
+        $provided = array_values(array_filter($provided, static fn (array $row): bool => empty($row['hidden'])));
 
         $rows = [
             ...$this->orderActivity($product),
