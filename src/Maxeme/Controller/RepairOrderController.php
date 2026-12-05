@@ -54,7 +54,10 @@ use Symfony\Component\Routing\Attribute\Route;
 final class RepairOrderController extends AbstractMaxemeController
 {
     /** How many of its latest Activity Log rows the page shows; the Logs button has them all. */
+    /** The History box shows this many at first; Show all opens the rest (Asana 1221190185019823). */
     private const HISTORY_ROWS = 15;
+    /** The most the box loads; an RO with more sends the reader to its Logs. */
+    private const HISTORY_MAX = 500;
 
     public function __construct(
         private readonly RepairOrderRepository $repairOrders,
@@ -67,6 +70,7 @@ final class RepairOrderController extends AbstractMaxemeController
         private readonly ScheduleSettings $schedule,
         private readonly \App\Maxeme\Repository\DeclinedWorkRepository $declinedWork,
         private readonly \App\Maxeme\Document\DocumentNumberEditor $numberEditor,
+        private readonly \App\Maxeme\Audit\HistorySentence $historySentence,
     ) {
     }
 
@@ -244,6 +248,20 @@ final class RepairOrderController extends AbstractMaxemeController
         return $this->json(['message' => 'Appointment deleted.']);
     }
 
+    /**
+     * The History box's rows, newest first: every change but the saves that changed nothing a reader
+     * sees ("Saved service … (no change)"), which stay in the full Logs (Asana 1221190185019823).
+     *
+     * @return list<\App\Entity\AuditLog>
+     */
+    private function history(RepairOrder $repairOrder): array
+    {
+        return array_values(array_filter(
+            $this->activityLog->latestFor($repairOrder, self::HISTORY_MAX),
+            fn (\App\Entity\AuditLog $entry): bool => !str_ends_with($this->historySentence->describe($entry), '(no change)'),
+        ));
+    }
+
     private function form(RepairOrder $repairOrder, Request $request, string $title, ?Appointment $fromAppointment = null): Response
     {
         $form = RepairOrderForm::fromEntity($repairOrder);
@@ -297,7 +315,9 @@ final class RepairOrderController extends AbstractMaxemeController
                 && !$this->invoicing->hasLiveInvoice($repairOrder) && $this->isGranted(Permission::ACCOUNTING_EDIT),
             'jobTechnicians' => $this->technicians->active(),
             'workStatuses' => WorkStatus::cases(),
-            'history' => $repairOrder->getId() !== null ? $this->activityLog->latestFor($repairOrder, self::HISTORY_ROWS) : [],
+            'history' => $repairOrder->getId() !== null ? $this->history($repairOrder) : [],
+            'historyRows' => self::HISTORY_ROWS,
+            'historyMax' => self::HISTORY_MAX,
             // QA #46: declined on this one, added back to it, or still open for its vehicle.
             'declinedWork' => $this->declinedWork->forRepairOrder($repairOrder),
             'timezone' => $this->schedule->timezone(),

@@ -263,7 +263,7 @@
                         <thead><tr><th>When</th><th>User</th><th>Action</th><th>What</th></tr></thead>
                         <tbody>
                             {% for entry in history %}
-                                <tr>
+                                <tr {{ loop.index > historyRows ? 'class="ro-history-more" hidden' }}>
                                     <td data-label="When" class="mx-nowrap">{{ entry.occurredAt|date('m/d/Y h:i A') }}</td>
                                     <td data-label="User">{{ entry.actorName ?: '—' }}</td>
                                     <td data-label="Action"><span class="badge {{ { created: 'success', updated: 'info', deleted: 'danger' }[entry.action]|default('') }}">{{ entry.action|replace({ '_': ' ' }) }}</span></td>
@@ -275,9 +275,17 @@
                         </tbody>
                     </table>
                 </div>
-                {# Mockup theme T10: the entries count under the table. #}
+                {# Mockup theme T10: the entries count under the table; the newest few first, Show all for the rest (Asana 1221190185019823). #}
                 {% set historyCount = history|length %}
-                <div class="table-footer"><span class="table-count">Showing {{ historyCount ? 1 : 0 }} to {{ historyCount }} of {{ historyCount }} entries</span></div>
+                {% set historyShown = min(historyCount, historyRows) %}
+                <div class="table-footer">
+                    <span class="table-count" id="ro-history-count">Showing {{ historyShown ? 1 : 0 }} to {{ historyShown }} of {{ historyCount }}{{ historyCount >= historyMax ? '+' }} entries</span>
+                    {% if historyCount > historyRows %}
+                        <button type="button" class="button outline mx-btn-sm" id="ro-history-all"
+                                onclick="document.querySelectorAll('#ro-history .ro-history-more').forEach(function (row) { row.hidden = false; }); document.getElementById('ro-history-count').textContent = 'Showing 1 to {{ historyCount }} of {{ historyCount }}{{ historyCount >= historyMax ? '+' }} entries'; this.remove();">Show all {{ historyCount }}</button>
+                    {% endif %}
+                    <span class="muted-line">Saves that changed nothing are left out here; they stay in the Logs.</span>
+                </div>
             </section>
         </div>
     {% else %}
