@@ -6,6 +6,8 @@ namespace App\Maxeme\Listing;
 
 use App\Entity\ProductCore;
 use App\Entity\ProductInventory;
+use App\Entity\Warehouse;
+use InventoryDepthBundle\Entity\InventoryDetail;
 use App\Maxeme\Accounting\Money;
 use App\Service\Product\ProductPicker;
 use Doctrine\ORM\EntityManagerInterface;
@@ -45,7 +47,8 @@ final class PartSearch
     }
 
     /**
-     * On hand (quantity + received) and available, per product id, over all warehouses.
+     * On hand (quantity + received − sold, as the stock page counts it: QA #24) and available, per
+     * product id, over all warehouses.
      *
      * @param list<ProductCore> $products
      *
@@ -60,7 +63,9 @@ final class PartSearch
         foreach ($this->entityManager->getRepository(ProductInventory::class)->findBy(['product' => $products]) as $inventory) {
             $id = (int) $inventory->getProduct()->getId();
             $stock[$id] ??= [0.0, 0.0];
-            $stock[$id][0] += (float) $inventory->getQuantity() + (float) $inventory->getReceivedQuantity();
+            $warehouse = $inventory->getWarehouse();
+            $sold = $warehouse instanceof Warehouse ? (float) $this->entityManager->getRepository(InventoryDetail::class)->soldTotal($inventory->getProduct(), $warehouse) : 0.0;
+            $stock[$id][0] += (float) $inventory->getQuantity() + (float) $inventory->getReceivedQuantity() - $sold;
             $stock[$id][1] += (float) $inventory->getAvailableQuantity();
         }
 
