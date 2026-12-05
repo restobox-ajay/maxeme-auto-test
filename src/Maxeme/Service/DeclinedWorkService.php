@@ -37,6 +37,32 @@ final class DeclinedWorkService
         return $declined;
     }
 
+    /**
+     * QA #25: the customer said no to the work added after approving the quote. The added services
+     * move to declined work; what was approved stands (an RO set back to Pending on Estimate for the
+     * change returns to Authorized). Not flushed. Returns the names declined.
+     *
+     * @return list<string>
+     */
+    public function declineAdded(RepairOrder $repairOrder, string $reason): array
+    {
+        $added = $repairOrder->getAddedJobs();
+        if ($added === [] || $repairOrder->isLocked() || $repairOrder->getStatus() === RepairOrderStatus::Cancelled) {
+            throw new \DomainException('There is no added work waiting on the customer.');
+        }
+        foreach ($added as $job) {
+            $this->keep($job, $repairOrder, 'Added work declined: ' . $reason);
+        }
+        $repairOrder->replaceJobs(array_values(array_filter($repairOrder->getJobs(), static fn (RepairOrderJob $job): bool => $job->isApproved())));
+        $this->calculator->apply($repairOrder);
+        if ($repairOrder->isQuoteOpen()) {
+            $repairOrder->setStatus(RepairOrderStatus::Authorized);
+        }
+        $repairOrder->touch();
+
+        return array_map(static fn (RepairOrderJob $job): string => $job->getName(), $added);
+    }
+
     /** Puts $declined back on $repairOrder as a service; flushed. */
     public function addBack(DeclinedWork $declined, RepairOrder $repairOrder): RepairOrderJob
     {

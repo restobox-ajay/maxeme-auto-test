@@ -393,16 +393,49 @@ class RepairOrder implements HasNotes
         return in_array($this->status, [RepairOrderStatus::EstimateBeingBuilt, RepairOrderStatus::EstimateApproval], true);
     }
 
-    /** The customer approved the quote: the repair order is Authorized. */
+    /**
+     * QA #25: services added after the quote was approved (a change order), still to be approved.
+     * None until the quote has been approved once.
+     *
+     * @return list<RepairOrderJob>
+     */
+    public function getAddedJobs(): array
+    {
+        if ($this->quoteApprovedAt === null) {
+            return [];
+        }
+
+        return array_values(array_filter($this->getJobs(), static fn (RepairOrderJob $job): bool => !$job->isApproved()));
+    }
+
+    /** QA #25: added work waits on the customer, on a repair order still open for changes. */
+    public function hasAddedWorkPending(): bool
+    {
+        return !$this->isLocked() && $this->status !== RepairOrderStatus::Cancelled && $this->getAddedJobs() !== [];
+    }
+
+    /**
+     * The customer approved the quote: the repair order is Authorized. QA #25: the first approval is
+     * kept (when and how); each service carries its own, so approving added work later marks just
+     * those and leaves the first one, and a repair order already at work keeps its status.
+     */
     public function approveQuote(QuoteApproval $via, \DateTimeImmutable $at = new \DateTimeImmutable()): void
     {
-        if (!$this->isQuoteOpen()) {
+        $open = $this->isQuoteOpen();
+        if (!$open && !$this->hasAddedWorkPending()) {
             throw new \DomainException(sprintf('The quote is no longer waiting on the customer: the repair order is %s.', $this->status->label()));
         }
-        $this->quoteApprovedAt = $at;
-        $this->quoteApprovedVia = $via;
+        foreach ($this->getJobs() as $job) {
+            $job->approve($via, $at);
+        }
+        if ($this->quoteApprovedAt === null) {
+            $this->quoteApprovedAt = $at;
+            $this->quoteApprovedVia = $via;
+        }
         $this->quoteDeclinedAt = null;
-        $this->setStatus(RepairOrderStatus::Authorized);
+        if ($open) {
+            $this->setStatus(RepairOrderStatus::Authorized);
+        }
         $this->touch();
     }
 

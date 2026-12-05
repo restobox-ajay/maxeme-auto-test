@@ -176,6 +176,8 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
         $repairOrder = $this->repairOrder($id);
         $note = trim((string) $request->request->get('note', ''));
         $approve = $request->request->get('decision') === 'approve';
+        // QA #25: after a first approval, the answer is about the work added since.
+        $addedOnly = $repairOrder->hasAddedWorkPending();
         $via = QuoteApproval::tryFrom((string) $request->request->get('via', ''));
         try {
             if ($approve && $via === null) {
@@ -184,12 +186,22 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             if (!$approve && $note === '') {
                 throw new \DomainException('Enter the reason for declining.');
             }
-            $text = $approve ? sprintf('Quote approved %s.%s', $via->phrase(), $note !== '' ? ' ' . $note : '') : 'Quote declined: ' . $note;
+            $addedNames = implode(', ', array_map(static fn ($job): string => $job->getName(), $repairOrder->getAddedJobs()));
+            $text = match (true) {
+                $approve && $addedOnly => sprintf('Added work approved %s: %s.%s', $via->phrase(), $addedNames, $note !== '' ? ' ' . $note : ''),
+                $approve => sprintf('Quote approved %s.%s', $via->phrase(), $note !== '' ? ' ' . $note : ''),
+                $addedOnly => sprintf('Added work declined: %s. %s', $addedNames, $note),
+                default => 'Quote declined: ' . $note,
+            };
             if (($problem = NoteBook::problemWith($text)) !== null) {
                 throw new \DomainException($problem);
             }
-            $approve ? $repairOrder->approveQuote($via) : $repairOrder->declineQuote();
-            if (!$approve) {
+            if ($approve) {
+                $repairOrder->approveQuote($via);
+            } elseif ($addedOnly) {
+                $declinedWork->declineAdded($repairOrder, $note);
+            } else {
+                $repairOrder->declineQuote();
                 // QA #46: a quote declined whole keeps its services in Declined work, for the follow-up list.
                 foreach ($repairOrder->getJobs() as $job) {
                     $declinedWork->keep($job, $repairOrder, 'Whole quote declined: ' . $note);
@@ -201,7 +213,12 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             return $this->redirectToRoute('maxeme_repair_order_quote', ['id' => $id]);
         }
         $notes->add($repairOrder, $text);
-        $this->addFlash('success', $approve ? 'Quote approved. The repair order is Authorized.' : 'Quote declined. The repair order is Cancelled.');
+        $this->addFlash('success', match (true) {
+            $approve && $addedOnly => 'Added work approved. The first approval is kept.',
+            $approve => 'Quote approved. The repair order is Authorized.',
+            $addedOnly => 'Added work declined: it is kept under Declined work, not charged. What was approved before stands.',
+            default => 'Quote declined. The repair order is Cancelled.',
+        });
 
         return $this->redirectToRoute('maxeme_repair_order_quote', ['id' => $id]);
     }
@@ -257,7 +274,8 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             'actions' => $this->actions->for($kind, $repairOrder),
             'backUrl' => $this->generateUrl('maxeme_repair_order_edit', ['id' => $repairOrder->getId()]),
             'quoteDecision' => $kind === DocumentKind::Quote ? [
-                'open' => $repairOrder->isQuoteOpen(),
+                'open' => $repairOrder->isQuoteOpen() || $repairOrder->hasAddedWorkPending(),
+                'added' => $repairOrder->hasAddedWorkPending(),
                 'canDecide' => $this->isGranted(Permission::WORK_ORDER_EDIT),
                 'url' => $this->generateUrl('maxeme_repair_order_quote_decision', ['id' => $repairOrder->getId()]),
                 'ways' => QuoteApproval::cases(),

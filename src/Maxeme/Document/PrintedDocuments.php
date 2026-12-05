@@ -112,11 +112,19 @@ final class PrintedDocuments
     private function fromRepairOrder(RepairOrder $repairOrder, DocumentKind $kind): PrintedDocument
     {
         $rows = [];
+        // QA #25: on a quote approved once, each service says whether it was approved or added since.
+        $marked = $kind === DocumentKind::Quote && $repairOrder->getQuoteApprovedAt() !== null;
         foreach ($repairOrder->getJobs() as $job) {
             $serviceTax = RepairOrderCalculator::serviceTax($job);
             // One of the service at its price (QA #7: the Qty and Price per unit columns were blank).
             // QA #16: and its quantity, priced per unit.
-            $rows[] = self::row(self::billedName($job), \App\Maxeme\Accounting\Quantity::normalize($job->getQuantity()), $job->getPrice(), $job->getAmountCents(), false, $serviceTax);
+            $row = self::row(self::billedName($job), \App\Maxeme\Accounting\Quantity::normalize($job->getQuantity()), $job->getPrice(), $job->getAmountCents(), false, $serviceTax);
+            if ($marked) {
+                $row['approval'] = $job->isApproved()
+                    ? ['state' => 'approved', 'at' => $job->getApprovedAt(), 'via' => $job->getApprovedVia()?->phrase()]
+                    : ['state' => 'added', 'at' => null, 'via' => null];
+            }
+            $rows[] = $row;
             foreach ($job->getChargeThroughLines() as $line) {
                 $rows[] = self::row($line->getItemLabel(), $line->getQuantity(), $line->getUnitPrice(), $line->getExtendedCents(), true, LineTax::ofLine($line, $serviceTax, $this->partTaxes));
             }
@@ -151,7 +159,8 @@ final class PrintedDocuments
             total: $repairOrder->getTotal(),
             payment: null,
             note: $repairOrder->getConcern(),
-            recommendations: $kind === DocumentKind::WorkOrder ? $repairOrder->getRecommendations() : null,
+            // QA #25: the quote shows them too (the customer decides on them there).
+            recommendations: in_array($kind, [DocumentKind::WorkOrder, DocumentKind::Quote], true) ? $repairOrder->getRecommendations() : null,
             masterTechnician: $repairOrder->getMasterTechnician()?->getName(),
             repairItems: array_map(static fn (RepairOrderJob $job): array => [
                 'name' => self::billedName($job),
@@ -211,7 +220,16 @@ final class PrintedDocuments
             return ['state' => 'awaiting', 'via' => null, 'at' => null];
         }
 
-        return ['state' => 'accepted', 'via' => $repairOrder->getQuoteApprovedVia()?->phrase(), 'at' => $repairOrder->getQuoteApprovedAt()];
+        // QA #25: the first approval stays; work added since is counted apart.
+        $added = 0;
+        foreach ($repairOrder->getAddedJobs() as $job) {
+            $added += $job->getAmountCents();
+            foreach ($job->getChargeThroughLines() as $line) {
+                $added += $line->getExtendedCents();
+            }
+        }
+
+        return ['state' => 'accepted', 'via' => $repairOrder->getQuoteApprovedVia()?->phrase(), 'at' => $repairOrder->getQuoteApprovedAt(), 'added' => $repairOrder->getAddedJobs() !== [] ? Money::fromCents($added) : null];
     }
 
     /** @return array{name: string, quantity: ?string, unitPrice: ?string, amount: string, chargeThrough: bool, taxNote: ?string} */

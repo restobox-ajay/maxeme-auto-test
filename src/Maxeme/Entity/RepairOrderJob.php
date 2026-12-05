@@ -56,6 +56,16 @@ class RepairOrderJob
     #[ORM\Column(length: 20, enumType: WorkStatus::class, options: ['default' => 'not_started'])]
     private WorkStatus $workStatus = WorkStatus::NotStarted;
 
+    /**
+     * QA #25: when and how the customer approved this service. A service added after the quote was
+     * approved has none until the added work is approved, so the quote tells approved from added.
+     */
+    #[ORM\Column(name: 'approved_at', nullable: true)]
+    private ?\DateTimeImmutable $approvedAt = null;
+
+    #[ORM\Column(name: 'approved_via', length: 20, nullable: true, enumType: \App\Maxeme\Enum\QuoteApproval::class)]
+    private ?\App\Maxeme\Enum\QuoteApproval $approvedVia = null;
+
     /** @var Collection<int, RepairOrderJobLine> */
     #[ORM\OneToMany(targetEntity: RepairOrderJobLine::class, mappedBy: 'job', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
@@ -97,6 +107,19 @@ class RepairOrderJob
 
     public function getTechnician(): ?AdminUser { return $this->technician; }
     public function setTechnician(?AdminUser $technician): self { $this->technician = $technician; return $this; }
+    public function getApprovedAt(): ?\DateTimeImmutable { return $this->approvedAt; }
+    public function getApprovedVia(): ?\App\Maxeme\Enum\QuoteApproval { return $this->approvedVia; }
+    public function isApproved(): bool { return $this->approvedAt !== null; }
+
+    /** QA #25: the customer approved it (once: a later approval of added work leaves it as it was). */
+    public function approve(\App\Maxeme\Enum\QuoteApproval $via, \DateTimeImmutable $at): void
+    {
+        if ($this->approvedAt === null) {
+            $this->approvedAt = $at;
+            $this->approvedVia = $via;
+        }
+    }
+
     public function getWorkStatus(): WorkStatus { return $this->workStatus; }
     public function setWorkStatus(WorkStatus $workStatus): self { $this->workStatus = $workStatus; return $this; }
 
