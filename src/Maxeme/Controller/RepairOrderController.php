@@ -66,6 +66,7 @@ final class RepairOrderController extends AbstractMaxemeController
         private readonly ActivityLog $activityLog,
         private readonly ScheduleSettings $schedule,
         private readonly \App\Maxeme\Repository\DeclinedWorkRepository $declinedWork,
+        private readonly \App\Maxeme\Document\DocumentNumberEditor $numberEditor,
     ) {
     }
 
@@ -249,10 +250,19 @@ final class RepairOrderController extends AbstractMaxemeController
         $errors = [];
 
         $confirmMove = false;
+        $workOrderNumber = $repairOrder->getWorkOrderNumber() ?? '';
         if ($request->isMethod('POST')) {
             $form = RepairOrderForm::fromRequest($request);
             $wasDone = $repairOrder->getId() !== null && $repairOrder->getStatus() === RepairOrderStatus::Completed;
-            $errors = $this->writer->save($repairOrder, $form);
+            // Work Order # (spec item 19, Asana 1221190185019821): a number typed in replaces the
+            // automatic one; one already used by another work order is refused, and nothing is saved.
+            if ($repairOrder->getId() !== null && $request->request->has('work_order_number')) {
+                $workOrderNumber = trim((string) $request->request->get('work_order_number'));
+                if ($workOrderNumber !== ($repairOrder->getWorkOrderNumber() ?? '') && ($error = $this->numberEditor->changeWorkOrderNumber($repairOrder, $workOrderNumber)) !== null) {
+                    $errors['work_order_number'] = $error;
+                }
+            }
+            $errors = $errors !== [] ? $errors : $this->writer->save($repairOrder, $form);
             $confirmMove = isset($errors[RepairOrderWriter::CONFIRM_MOVE]);
             unset($errors[RepairOrderWriter::CONFIRM_MOVE]);
             if ($errors === []) {
@@ -272,6 +282,7 @@ final class RepairOrderController extends AbstractMaxemeController
             'repairOrder' => $repairOrder,
             'form' => $form,
             'errors' => $errors,
+            'workOrderNumber' => $workOrderNumber,
             'client' => $client,
             'clientVehicles' => array_map(self::vehicleOption(...), array_values($client?->getVehicles()->toArray() ?? [])),
             'appointmentRows' => $this->appointmentRows($repairOrder, $form, $request->isMethod('POST')),

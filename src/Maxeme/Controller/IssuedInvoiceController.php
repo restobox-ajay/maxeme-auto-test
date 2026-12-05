@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Controller;
 
+use App\Maxeme\Document\DocumentNumberEditor;
 use App\Maxeme\Document\DocumentNumbers;
 use App\Maxeme\Dto\IssuedInvoiceForm;
 use App\Maxeme\Entity\Invoice;
@@ -32,6 +33,7 @@ final class IssuedInvoiceController extends AbstractMaxemeController
     public function __construct(
         private readonly RepairOrderInvoicing $invoicing,
         private readonly DocumentNumbers $numbers,
+        private readonly DocumentNumberEditor $numberEditor,
     ) {
     }
 
@@ -47,9 +49,18 @@ final class IssuedInvoiceController extends AbstractMaxemeController
 
         $form = IssuedInvoiceForm::fromEntity($invoice, $schedule->timezone());
         $errors = [];
+        $number = $invoice->getCustomNumber() ?? '';
         if ($request->isMethod('POST')) {
             $form = IssuedInvoiceForm::fromRequest($request);
-            $errors = $this->invoicing->update($invoice, $form);
+            // Invoice # (spec item 19, Asana 1221190185019821): a number typed in replaces the
+            // automatic one; one already used by another invoice is refused, and nothing is saved.
+            if ($request->request->has('number') && !$invoice->isPaid()) {
+                $number = trim((string) $request->request->get('number'));
+                if ($number !== ($invoice->getCustomNumber() ?? '') && ($error = $this->numberEditor->changeInvoiceNumber($invoice, $number)) !== null) {
+                    $errors['number'] = $error;
+                }
+            }
+            $errors = $errors !== [] ? $errors : $this->invoicing->update($invoice, $form);
             if ($errors === []) {
                 $payments->sync($invoice, true);
                 $this->addFlash('success', sprintf('Invoice %s saved.', $this->numbers->number($invoice)));
@@ -73,6 +84,8 @@ final class IssuedInvoiceController extends AbstractMaxemeController
             'statuses' => InvoiceStatus::cases(),
             'chargeKinds' => DocumentChargeKind::cases(),
             'paymentTypes' => $paymentTypes->findActiveOrOwn($invoice->getPaymentType()),
+            'number' => $number,
+            'automaticNumber' => $this->numbers->automaticNumber($invoice),
         ], new Response('', $errors !== [] ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
     }
 

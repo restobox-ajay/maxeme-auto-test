@@ -46,6 +46,10 @@
                     <section class="form-card">
                         <div class="form-grid">
                             <label>Invoice created on:<input type="text" name="invoice_date" value="{{ invoice.lastModified|date('m/d/Y h:i a') }}" placeholder="Date this invoice was created"></label>
+                            {% if invoice.saved and not invoice.paid %}
+                                {# Spec item 19 (Asana 1221190185019821): the number can be changed until it is paid. #}
+                                <label>Invoice #:<input type="text" name="number" value="{{ invoice.customNumber }}" maxlength="{{ constant('App\\Maxeme\\Document\\DocumentNumberEditor::MAX_LENGTH') }}" placeholder="{{ doc_number(invoice) }}" title="Blank for the automatic number. A number already used by another invoice is refused." class="{{ errors.number is defined ? 'is-invalid' }}"></label>
+                            {% endif %}
                         </div>
                     </section>
                 </div>

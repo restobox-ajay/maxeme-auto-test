@@ -71,6 +71,7 @@ final class InvoiceController extends AbstractMaxemeController
         private readonly DocumentActions $actions,
         private readonly RepairOrderInvoicing $repairOrderInvoicing,
         private readonly InvoicePayments $invoicePayments,
+        private readonly \App\Maxeme\Document\DocumentNumberEditor $numberEditor,
         #[Autowire(param: 'maxeme.company')]
         private readonly array $company,
     ) {
@@ -377,6 +378,13 @@ final class InvoiceController extends AbstractMaxemeController
         $data = InvoiceData::fromRequest($request);
         if (($errors = $this->records->validate($data)) !== []) {
             return $this->renderForm($invoice, $errors, new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+        }
+        // Invoice # (spec item 19, Asana 1221190185019821): one already used by another invoice is refused.
+        if ($invoice->isSaved() && !$invoice->isPaid() && $request->request->has('number')) {
+            $number = trim((string) $request->request->get('number'));
+            if ($number !== ($invoice->getCustomNumber() ?? '') && ($error = $this->numberEditor->changeInvoiceNumber($invoice, $number)) !== null) {
+                return $this->renderForm($invoice, ['number' => $error], new Response(status: Response::HTTP_UNPROCESSABLE_ENTITY));
+            }
         }
 
         $intent = InvoiceSaveIntent::tryFrom((string) $request->request->get('intent')) ?? InvoiceSaveIntent::Save;

@@ -1,6 +1,6 @@
 {# Edit an invoice issued from a repair order: status, date, payment, recommendations, its lines and
    its custom fees and discounts. Vars: invoice, form (IssuedInvoiceForm), lineEntities (id => InvoiceServiceLine),
-   errors, statuses, chargeKinds, paymentTypes. #}
+   errors, statuses, chargeKinds, paymentTypes, number (the Invoice # typed in, or ''), automaticNumber. #}
 {% extends 'admin/_main/layout.html.twig' %}
 {% import 'maxeme/_macros.html.twig' as mx %}
 {% block title %}Edit Invoice {{ doc_number(invoice) }} | {{ site_name() }}{% endblock %}
@@ -30,6 +30,9 @@
                     </select>
                 </label>
                 <label><span>Invoice date</span><input type="datetime-local" name="date" value="{{ form.date|replace({ ' ': 'T' }) }}"></label>
+                {# Spec item 19 (Asana 1221190185019821): the number can be changed; locked once paid (QA #10). #}
+                <label><span>Invoice #</span><input type="text" name="number" value="{{ number }}" maxlength="{{ constant('App\\Maxeme\\Document\\DocumentNumberEditor::MAX_LENGTH') }}" placeholder="{{ automaticNumber }}" class="{{ errors.number is defined ? 'is-invalid' }}" {{ invoice.paid ? 'disabled title="A paid invoice keeps its number"' }}>
+                    <small class="muted-line">Blank for the automatic number, {{ automaticNumber }}. A number already used by another invoice is refused.</small></label>
                 <p class="muted-line span-2">Payments are recorded under Payment ▾ on the invoice (<a href="{{ path('maxeme_invoice_payments', { invoiceKey: invoice.invoiceKey }) }}">view payments</a>).</p>
                 <label class="span-2"><span>Recommendations</span><textarea name="recommendations" rows="3">{{ form.recommendations }}</textarea></label>
                 <label class="span-2"><span>Remark <small class="muted-line">(internal: never printed, shown in the Payment report)</small></span><textarea name="admin_note" rows="2" maxlength="1000">{{ form.adminNote }}</textarea></label>
