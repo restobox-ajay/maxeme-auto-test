@@ -54,7 +54,7 @@
                                     <a class="button mx-btn-sm primary" href="{{ open }}">View</a>
                                     {% if canEdit %}
                                         <a class="button mx-btn-sm mx-success" href="{{ path('maxeme_vehicle_edit', { id: vehicle.id }) }}">Edit</a>
-                                        {{ mx.delete_button(path('maxeme_vehicle_delete', { id: vehicle.id }), '#row_' ~ vehicle.id, vehicle.fullName) }}
+                                        {% if vehicle.active %}{{ mx.delete_button(path('maxeme_vehicle_delete', { id: vehicle.id }), '#row_' ~ vehicle.id, vehicle.fullName) }}{% else %}<span class="badge warn">Inactive</span>{% endif %}
                                     {% endif %}
                                     {{ mx.logs_link(vehicle) }}
                                 </div>
