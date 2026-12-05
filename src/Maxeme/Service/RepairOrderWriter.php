@@ -185,7 +185,11 @@ final class RepairOrderWriter
      */
     private static function updateVehicleMileage(RepairOrder $repairOrder, ?Vehicle $vehicle): void
     {
-        $reading = self::mileageNumber($repairOrder->getMileage());
+        // Odometer out (QA #42), when it is there and not below the reading in, is the later one.
+        $in = self::mileageNumber($repairOrder->getMileage());
+        $out = self::mileageNumber($repairOrder->getMileageOut());
+        $text = $out !== null && ($in === null || $out >= $in) ? $repairOrder->getMileageOut() : $repairOrder->getMileage();
+        $reading = $out !== null && ($in === null || $out >= $in) ? $out : $in;
         if ($vehicle === null || $reading === null) {
             return;
         }
@@ -198,7 +202,7 @@ final class RepairOrderWriter
             return;
         }
         $vehicle
-            ->setMileage($repairOrder->getMileage())
+            ->setMileage($text)
             ->setMileageUnit($repairOrder->getMileageUnit());
     }
 

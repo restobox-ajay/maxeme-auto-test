@@ -51,6 +51,10 @@ class RepairOrder implements HasNotes
     #[ORM\Column(length: 20, nullable: true)]
     private ?string $mileage = null;
 
+    /** The odometer when the car left, as typed (QA #42); same unit as Odometer in. */
+    #[ORM\Column(name: 'mileage_out', length: 20, nullable: true)]
+    private ?string $mileageOut = null;
+
     /** KM or miles: what the odometer reading is in. */
     #[ORM\Column(length: 10, enumType: MileageUnit::class, options: ['default' => 'km'])]
     private MileageUnit $mileageUnit = MileageUnit::Km;
@@ -231,6 +235,8 @@ class RepairOrder implements HasNotes
 
     public function getMileage(): ?string { return $this->mileage; }
     public function setMileage(?string $mileage): self { $this->mileage = $mileage; return $this; }
+    public function getMileageOut(): ?string { return $this->mileageOut; }
+    public function setMileageOut(?string $mileageOut): self { $this->mileageOut = $mileageOut; return $this; }
     public function getMileageUnit(): MileageUnit { return $this->mileageUnit; }
     public function setMileageUnit(MileageUnit $mileageUnit): self { $this->mileageUnit = $mileageUnit; return $this; }
 

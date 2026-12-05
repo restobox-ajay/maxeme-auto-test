@@ -8,7 +8,7 @@
    pickup-address pick, the client's addresses in the client's order). #}
 {% if vehicles|default([])|length > 1 or addresses|default([])|length > 1 %}<form id="wo-switch" method="get" hidden></form>{% endif %}
 <div class="invoice-document">
-    {% include 'maxeme/invoice/_band.html.twig' with { label: 'REPAIR ORDER', detail: maxeme_company.name ~ ' · ' ~ maxeme_company.address ~ ' · Company Phone: ' ~ maxeme_company.phone } only %}
+    {% include 'maxeme/invoice/_band.html.twig' with { label: 'REPAIR ORDER / 維修單', detail: maxeme_company.name ~ ' · ' ~ maxeme_company.address ~ ' · Company Phone: ' ~ maxeme_company.phone } only %}
     <div class="invoice-body">
         <table class="wo-table">
             <tr>

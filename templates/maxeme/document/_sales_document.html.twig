@@ -4,9 +4,9 @@
 {% import 'maxeme/_macros.html.twig' as mx %}
 {% set isInvoice = document.kind.value == 'invoice' %}
 <div class="invoice-document">
-    {% include 'maxeme/invoice/_band.html.twig' with { label: isInvoice ? document.kind.title|upper : 'QUOTE / 報價單' } only %}
+    {% include 'maxeme/invoice/_band.html.twig' with { label: isInvoice ? 'INVOICE / 發票' : 'QUOTE / 報價單' } only %}
     <div class="invoice-body">
-        {% embed 'maxeme/document/_header.html.twig' with { vehicle: { name: document.vehicleName, mileage: document.mileage, mileageUnit: document.mileageUnit, license: document.vehicleLicense, vin: document.vehicleVin } } %}
+        {% embed 'maxeme/document/_header.html.twig' with { vehicle: { name: document.vehicleName, mileage: document.mileage, mileageOut: document.mileageOut, mileageUnit: document.mileageUnit, license: document.vehicleLicense, vin: document.vehicleVin } } %}
             {% block meta %}
             <p><strong>{{ document.kind.title }} Number:</strong> {{ document.number }}</p>
             <p><strong>PST Number:</strong> {{ maxeme_company.pst_number }}</p>

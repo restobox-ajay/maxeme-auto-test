@@ -67,6 +67,7 @@ final class PrintedDocuments
             vehicleVin: $invoice->getVehicleVin(),
             vehicleLicense: $invoice->getVehicleLicense(),
             mileage: $invoice->getVehicleMileage(),
+            mileageOut: $invoice->getRepairOrder()?->getMileageOut(),
             mileageUnit: $invoice->getVehicleMileageUnit()->label(),
             rows: $rows,
             charges: array_map(static fn (InvoiceCharge $charge): array => ['label' => $charge->getLabel(), 'amount' => Money::fromCents($charge->getSignedCents())], $invoice->getCharges()),
@@ -158,6 +159,7 @@ final class PrintedDocuments
             ], $repairOrder->getJobs()),
             firstPrinted: $kind === DocumentKind::WorkOrder ? $repairOrder->getWorkOrderFirstPrintedAt() : null,
             quoteStatus: $kind === DocumentKind::Quote ? self::quoteStatus($repairOrder) : null,
+            mileageOut: $repairOrder->getMileageOut(),
             jobDetails: $kind === DocumentKind::WorkOrder ? [
                 'repairName' => $repairOrder->getName(),
                 'tagKey' => $repairOrder->getTagKey(),

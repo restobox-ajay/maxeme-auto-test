@@ -112,6 +112,7 @@
                     <label class="mx-ro-field"><span>Odometer in</span>
                         <span class="mx-mileage"><input type="text" name="mileage" value="{{ data.mileage }}" maxlength="20" placeholder="Mileage"><select name="mileage_unit" class="mx-unit-select" aria-label="KM or miles"><option value="km">KM</option><option value="miles" {{ data.mileageUnit == 'miles' ? 'selected' }}>MILES</option></select></span>
                     </label>
+                    <label class="mx-ro-field"><span>Odometer out</span><input type="text" name="mileage_out" value="{{ data.mileageOut }}" maxlength="20" placeholder="When the car leaves"></label>
                     <label class="mx-ro-field"><span>Tag / Key</span><input type="text" name="tag_key" value="{{ data.tagKey }}" maxlength="60"></label>
                 </div>
 

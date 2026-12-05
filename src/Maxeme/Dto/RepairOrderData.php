@@ -21,6 +21,7 @@ final class RepairOrderData extends FormData
         'client_id' => 'clientId',
         'vehicle_id' => 'vehicleId',
         'mileage' => 'mileage',
+        'mileage_out' => 'mileageOut',
         'mileage_unit' => 'mileageUnit',
         'advisor_id' => 'advisorId',
         'tag_key' => 'tagKey',
@@ -47,6 +48,10 @@ final class RepairOrderData extends FormData
 
     #[Assert\Length(max: 20)]
     public ?string $mileage = null;
+
+    /** Odometer out (QA #42). */
+    #[Assert\Length(max: 20)]
+    public ?string $mileageOut = null;
 
     #[Assert\Choice(choices: ['km', 'miles'], message: 'Choose KM or miles.')]
     public ?string $mileageUnit = null;
@@ -95,7 +100,7 @@ final class RepairOrderData extends FormData
     {
         return match ($property) {
             'mileageUnit' => MileageUnit::fromValue($value),
-            'mileage' => ContactFormat::normalizeMileage($value),
+            'mileage', 'mileageOut' => ContactFormat::normalizeMileage($value),
             'gstRate', 'pstRate' => (int) $value,
             default => $value,
         };
