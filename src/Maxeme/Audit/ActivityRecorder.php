@@ -153,12 +153,6 @@ final class ActivityRecorder
         $this->auditLogger->log(Permission::AREAS[$area], $entityType, null, self::CONVERTED, $summary);
     }
 
-    /** QA #35: a paid, locked repair order's car picked up (kept outside the entity diff's status). */
-    public function pickedUp(int $repairOrderId, string $number): void
-    {
-        $this->auditLogger->log(Permission::AREAS['work-order'], 'RepairOrder', $repairOrderId, 'updated', sprintf('Marked %s picked up: the car has left (paid and locked, so it stays Invoiced).', $number));
-    }
-
     private static function area(DocumentKind $kind): string
     {
         return Permission::AREAS[$kind === DocumentKind::Invoice ? 'accounting' : 'work-order'];

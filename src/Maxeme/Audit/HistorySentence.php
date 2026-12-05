@@ -76,7 +76,7 @@ final class HistorySentence
             'RepairOrderJob' => $this->named($action, 'service', $before['name'] ?? $after['name'] ?? $this->currentName($log), $before, $after, $after['price'] ?? null),
             'RepairOrderCharge' => $this->charge($log, $before, $after),
             'RepairOrderNote' => $action === 'created' ? 'Added note: ' . trim((string) ($after['text'] ?? $after['note'] ?? '')) : null,
-            'RepairOrder' => match ($action) { 'created' => 'Created the repair order', 'updated' => $this->changed('Changed repair order', $before, $after), default => null },
+            'RepairOrder' => match ($action) { 'created' => 'Created the repair order', 'updated' => self::pickedUp($before, $after) ?? $this->changed('Changed repair order', $before, $after), default => null },
             'Invoice' => $this->invoice($log, $before, $after),
             'RepairOrderInventoryReservation' => $this->hold($action, $after + $before),
             'ServiceReminderQueueEntry' => $this->reminder($log, $before, $after),
@@ -192,6 +192,20 @@ final class HistorySentence
             'deleted' => sprintf('Removed %s%s', $noun, $name ? ': ' . $name : ''),
             default => $this->changed(sprintf('Changed %s%s', $noun, $name ? ' ' . $name : ''), $before, $after),
         };
+    }
+
+    /**
+     * QA #35: Mark Picked Up on a paid (Invoiced) repair order only changes the status it returns to
+     * on a refund, a field the history otherwise keeps quiet.
+     *
+     * @param array<string, mixed> $before
+     * @param array<string, mixed> $after
+     */
+    private static function pickedUp(array $before, array $after): ?string
+    {
+        return ($after['statusBeforeInvoiced'] ?? null) === 'completed_picked_up' && ($before['statusBeforeInvoiced'] ?? null) !== 'completed_picked_up' && !isset($after['status'])
+            ? 'Marked picked up: the car has left (paid and locked, so it stays Invoiced)'
+            : null;
     }
 
     /** "$lead: Field before → after; …", or null when only bookkeeping changed. */
