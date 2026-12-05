@@ -14,7 +14,7 @@
             {% endblock %}
             {% block bill_to %}
             <p><strong>{{ invoice.clientFullName }}</strong></p>
-            <p>Phone: {{ invoice.clientHomeNumber|phone }}</p>
+            {% for n, phone in invoice.shownPhones %}<p>Phone {{ n }}: {{ phone|phone }}</p>{% endfor %}
             <p>{{ invoice.clientAddress }}</p>
             {% endblock %}
         {% endembed %}

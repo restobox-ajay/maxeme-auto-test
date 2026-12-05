@@ -167,7 +167,7 @@
 
     function showInfo(item) {
         clientInfo.innerHTML = '';
-        [item.label].concat((item.phones || []).map(function (phone, i) { return 'Phone ' + (i + 1) + ': ' + phone; }), item.email ? [item.email] : [])
+        [item.label].concat((item.phones || []).map(function (phone) { return phone; }), item.email ? [item.email] : [])
             .forEach(function (text) { var line = document.createElement('div'); line.textContent = text; clientInfo.appendChild(line); });
         clientInfo.hidden = false;
     }

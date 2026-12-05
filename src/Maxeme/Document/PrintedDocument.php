@@ -16,7 +16,7 @@ namespace App\Maxeme\Document;
 final class PrintedDocument
 {
     /**
-     * @param list<string>                                                                                         $phones   Phone 1, 2, …
+     * @param array<int, string>                                                                                   $phones   phone slot => number: the first two filled in (Phone 1, Phone 3)
      * @param list<array{name: string, quantity: ?string, unitPrice: ?string, amount: string, chargeThrough: bool}> $rows
      * @param list<array{label: string, amount: string}>                                                           $charges  custom fees (positive) and discounts (negative)
      * @param list<array{name: string, lines: list<string>, technician?: ?string, workStatus?: ?string}>             $repairItems the work order's items: each service, what to use, its technician and work status

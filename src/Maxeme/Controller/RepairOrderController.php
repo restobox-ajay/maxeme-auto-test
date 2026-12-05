@@ -161,8 +161,9 @@ final class RepairOrderController extends AbstractMaxemeController
                 'label' => $client->getFullName(),
                 'category' => null,
                 'price' => null,
-                // A list, not the phone1..phone4 keys: keyed, it reaches the page as a JSON object and the picker failed.
-                'phones' => array_values(array_map(ContactFormat::phone(...), $client->getPhones())),
+                // A list, not the phone1..phone4 keys: keyed, it reaches the page as a JSON object and the
+                // picker failed. Each already labelled "Phone 3: …", the first two filled in (Asana 1221190185019819).
+                'phones' => array_map(static fn (int $n, string $phone): string => sprintf('Phone %d: %s', $n, ContactFormat::phone($phone)), array_keys($client->getShownPhones()), array_values($client->getShownPhones())),
                 'email' => $client->getEmail(),
                 'vehicles' => array_map(self::vehicleOption(...), array_values($client->getVehicles()->toArray())),
                 'addresses' => array_map(self::addressOption(...), array_values($client->getAddresses()->toArray())),

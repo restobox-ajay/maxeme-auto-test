@@ -10,6 +10,7 @@ use App\Maxeme\Enum\MileageUnit;
 use App\Maxeme\Enum\InvoiceStatus;
 use App\Maxeme\Enum\PaymentMethod;
 use App\Maxeme\Repository\InvoiceRepository;
+use App\Maxeme\Validation\ContactFormat;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use Doctrine\ORM\Mapping as ORM;
@@ -220,8 +221,10 @@ class Invoice
         $invoice->clientLastName = $client->getLastName();
         $invoice->clientPreferredName = $client->getPreferredName();
         $invoice->useAddress($address ?? $client->getPrimaryAddress());
-        $invoice->clientHomeNumber = $client->getPhone1();
-        $invoice->clientCellNumber = $client->getPhone2();
+        // The first two numbers filled in (Phone 1 and Phone 3 when Phone 2 is empty), as the RO shows them.
+        $phones = array_values($client->getShownPhones());
+        $invoice->clientHomeNumber = $phones[0] ?? null;
+        $invoice->clientCellNumber = $phones[1] ?? null;
         $note = $client->getLatestNote()?->getText();
         $invoice->clientNote = $note !== null ? mb_substr($note, 0, 255) : null;
         if ($vehicle !== null) {
@@ -282,6 +285,41 @@ class Invoice
     public function getClientHomeNumber(): ?string { return $this->clientHomeNumber; }
     public function setClientHomeNumber(?string $value): void { $this->clientHomeNumber = $value; }
     public function getClientCellNumber(): ?string { return $this->clientCellNumber; }
+
+    /**
+     * The invoice's two numbers, each under the number it has on the customer (Phone 1, Phone 3):
+     * one rule with the repair order, quote and work order (Asana 1221190185019819). An invoice made
+     * before that rule kept Phone 1 and an empty Phone 2: it is topped up from the customer's numbers.
+     *
+     * @return array<int, string> phone slot => number
+     */
+    public function getShownPhones(): array
+    {
+        $numbers = array_values(array_filter([$this->clientHomeNumber, $this->clientCellNumber], static fn (?string $phone): bool => $phone !== null && trim($phone) !== ''));
+        $slots = $this->client?->getPhones() ?? [];
+        $keys = array_map(ContactFormat::phoneKey(...), $slots);
+        foreach ($slots as $phone) {
+            if (\count($numbers) >= 2) {
+                break;
+            }
+            if (!\in_array(ContactFormat::phoneKey($phone), array_map(ContactFormat::phoneKey(...), $numbers), true)) {
+                $numbers[] = $phone;
+            }
+        }
+
+        $shown = [];
+        foreach ($numbers as $i => $number) {
+            $slot = ContactFormat::phoneKey($number) !== '' ? array_search(ContactFormat::phoneKey($number), $keys, true) : false;
+            $slot = $slot !== false ? (int) $slot : $i + 1;
+            while (isset($shown[$slot])) {
+                ++$slot;
+            }
+            $shown[$slot] = $number;
+        }
+        ksort($shown);
+
+        return $shown;
+    }
     public function getClientNote(): ?string { return $this->clientNote; }
     public function setClientNote(?string $value): void { $this->clientNote = $value; }
 

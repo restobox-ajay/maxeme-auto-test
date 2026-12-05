@@ -28,7 +28,7 @@
                 <td>
                     <p><strong>Bill to</strong></p>
                     <p>{{ document.clientName }}</p>
-                    {% for phone in document.phones|slice(0, 2) %}<p>Phone {{ loop.index }}: {{ phone }}</p>{% else %}<p>Phone: <span class="wo-blank"></span></p>{% endfor %}
+                    {% for n, phone in document.phones %}<p>Phone {{ n }}: {{ phone }}</p>{% else %}<p>Phone: <span class="wo-blank"></span></p>{% endfor %}
                     <p>Address: {{ document.address }}</p>
                 </td>
                 <td>

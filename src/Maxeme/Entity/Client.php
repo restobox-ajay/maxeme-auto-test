@@ -117,6 +117,17 @@ class Client implements SoftDeletable, HasNotes
         return array_filter([1 => $this->phone1, 2 => $this->phone2, 3 => $this->phone3, 4 => $this->phone4], static fn (?string $phone): bool => $phone !== null && $phone !== '');
     }
 
+    /**
+     * The numbers a repair order, quote, work order and invoice show: the first two filled in, each
+     * under its own number (Phone 1 and Phone 3 when Phone 2 is empty: Asana 1221190185019819).
+     *
+     * @return array<int, string> phone slot (1-4) => number
+     */
+    public function getShownPhones(): array
+    {
+        return array_slice($this->getPhones(), 0, 2, true);
+    }
+
     /** @return Collection<int, ClientAddress> the address book, in the client's order */
     public function getAddresses(): Collection { return $this->addresses; }
 

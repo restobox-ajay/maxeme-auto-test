@@ -27,8 +27,8 @@
             {% endblock %}
             {% block bill_to %}
             <p><strong>{{ document.clientName }}</strong></p>
-            {# One rule on every printed document: Phone 1 and Phone 2 at most (thread 13345; Asana 1221044157583927). #}
-            {% for phone in document.phones|slice(0, 2) %}<p>Phone {{ loop.index }}: {{ phone }}</p>{% endfor %}
+            {# One rule on every printed document: the first two numbers, each with its own label (thread 13345; Asana 1221044157583927, 1221190185019819). #}
+            {% for n, phone in document.phones %}<p>Phone {{ n }}: {{ phone }}</p>{% endfor %}
             {% if document.address %}<p>Address: {{ document.address }}</p>{% endif %}
             {% endblock %}
         {% endembed %}
