@@ -56,9 +56,17 @@
                 </td>
                 <td class="footer-totals">
                     <table class="totals-inner">
-                        <tr><td>Subtotal:</td><td class="r"><strong>{{ mx.money(document.subtotal) }}</strong></td></tr>
-                        {% if document.discount != 0 %}<tr><td>Discount:</td><td class="r"><strong>{{ mx.money(document.discount) }}</strong></td></tr>{% endif %}
-                        {% for charge in document.charges %}<tr><td>{{ charge.label }}:</td><td class="r"><strong>{{ mx.money(charge.amount) }}</strong></td></tr>{% endfor %}
+                        {# QA #15: as in the old app, Subtotal is after the discounts and fees; with
+                           any, the items' own sum comes first as "Items". #}
+                        {% set adjusted = document.discount != 0 or document.charges is not empty %}
+                        {% if adjusted %}
+                            <tr><td>Items:</td><td class="r">{{ mx.money(document.subtotal) }}</td></tr>
+                            {% if document.discount != 0 %}<tr><td>Discount:</td><td class="r">{{ mx.money(document.discount) }}</td></tr>{% endif %}
+                            {% for charge in document.charges %}<tr><td>{{ charge.label }}:</td><td class="r">{{ mx.money(charge.amount) }}</td></tr>{% endfor %}
+                            <tr><td>Subtotal:</td><td class="r"><strong>{{ mx.money((document.total - document.gst - document.pst)|number_format(2, '.', '')) }}</strong></td></tr>
+                        {% else %}
+                            <tr><td>Subtotal:</td><td class="r"><strong>{{ mx.money(document.subtotal) }}</strong></td></tr>
+                        {% endif %}
                         <tr><td>GST: <strong>{{ document.gstRate }}%</strong></td><td class="r"><strong>{{ mx.money(document.gst) }}</strong></td></tr>
                         <tr><td>PST: <strong>{{ document.pstRate }}%</strong></td><td class="r"><strong>{{ mx.money(document.pst) }}</strong></td></tr>
                         <tr class="grand-total-row"><td>Grand Total:</td><td class="r">{{ mx.money(document.total) }}</td></tr>
