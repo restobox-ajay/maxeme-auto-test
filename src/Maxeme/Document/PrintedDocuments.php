@@ -9,6 +9,7 @@ use App\Maxeme\Accounting\RepairOrderCalculator;
 use App\Maxeme\Accounting\LineTax;
 use App\Maxeme\Accounting\PartTaxes;
 use App\Maxeme\Entity\Invoice;
+use App\Maxeme\Enum\AppointmentStatus;
 use App\Maxeme\Enum\MileageUnit;
 use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Enum\WorkStatus;
@@ -157,7 +158,30 @@ final class PrintedDocuments
             ], $repairOrder->getJobs()),
             firstPrinted: $kind === DocumentKind::WorkOrder ? $repairOrder->getWorkOrderFirstPrintedAt() : null,
             quoteStatus: $kind === DocumentKind::Quote ? self::quoteStatus($repairOrder) : null,
+            jobDetails: $kind === DocumentKind::WorkOrder ? [
+                'repairName' => $repairOrder->getName(),
+                'tagKey' => $repairOrder->getTagKey(),
+                'promised' => self::promised($repairOrder),
+            ] : null,
         );
+    }
+
+    /** When the car was promised ready: the latest appointment (not cancelled) that has a promised time. */
+    private static function promised(RepairOrder $repairOrder): ?\DateTimeImmutable
+    {
+        $promised = null;
+        $latestStart = null;
+        foreach ($repairOrder->getAppointments() as $appointment) {
+            if ($appointment->getStatus() === AppointmentStatus::Cancelled || $appointment->getPromisedAt() === null) {
+                continue;
+            }
+            if ($latestStart === null || $appointment->getStartTime() > $latestStart) {
+                $latestStart = $appointment->getStartTime();
+                $promised = $appointment->getPromisedAt();
+            }
+        }
+
+        return $promised;
     }
 
     /**

@@ -16,6 +16,14 @@
             {% if document.masterTechnician %}
                 <tr><td colspan="2" class="wo-master"><strong>Assigned Technician:</strong> {{ document.masterTechnician }}</td></tr>
             {% endif %}
+            {# QA #26: why the car is in, which key is its, and when it was promised. #}
+            {% set job = document.jobDetails %}
+            {% if job and (job.repairName or job.tagKey or job.promised) %}
+                <tr class="wo-job">
+                    <td><strong>Repair:</strong> {{ job.repairName }}</td>
+                    <td><strong>Tag / Key:</strong> {{ job.tagKey }}{% if job.promised %} &nbsp;·&nbsp; <strong>Promised:</strong> {{ job.promised|date('m/d/Y h:i a') }}{% endif %}</td>
+                </tr>
+            {% endif %}
             <tr>
                 <td>
                     <p><strong>Bill to</strong></p>

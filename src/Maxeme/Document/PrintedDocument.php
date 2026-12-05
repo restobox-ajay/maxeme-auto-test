@@ -56,6 +56,8 @@ final class PrintedDocument
         public readonly array $repairItems,
         public readonly ?\DateTimeImmutable $firstPrinted = null,
         public readonly ?array $quoteStatus = null,
+        /** @var array{repairName: ?string, tagKey: ?string, promised: ?\DateTimeImmutable}|null the work order's job details (QA #26) */
+        public readonly ?array $jobDetails = null,
     ) {
     }
 

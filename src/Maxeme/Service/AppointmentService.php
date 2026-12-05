@@ -61,6 +61,11 @@ final class AppointmentService
                 }
                 $repairOrder = $this->repairOrders->start($user, $client, $appointment->getVehicle());
                 $repairOrder->setConcern($data->note);
+                // QA #26: the booking note is also the repair name, which the work order prints (the
+                // internal comment is staff-only and never printed).
+                if (trim((string) $data->note) !== '') {
+                    $repairOrder->setName(mb_substr(trim((string) $data->note), 0, 255));
+                }
                 $this->entityManager->persist($repairOrder);
                 $appointment->attachTo($repairOrder);
             } else {
