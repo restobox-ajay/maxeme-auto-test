@@ -67,7 +67,10 @@
         }
         $$('#ro-jobs [data-job]').forEach(function (job) {
             var serviceTax = taxOf('service', $('.job-service-id', job).value);
-            add(cents($('.job-price', job).value), serviceTax);
+            /* QA #16: qty × price per unit; a blank qty is 1. */
+            var qtyBox = $('.job-quantity', job);
+            var qty = qtyBox && qtyBox.value.trim() !== '' ? (parseFloat(qtyBox.value) || 0) : 1;
+            add(Math.round(qty * cents($('.job-price', job).value)), serviceTax);
             $$('.mx-lines-body tr', job).forEach(function (row) {
                 if ($('.line-charge-through', row).value === '1') {
                     var type = $('.line-type', row).value;

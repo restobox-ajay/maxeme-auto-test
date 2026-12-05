@@ -545,6 +545,7 @@ td.mx-inline input, td.mx-inline select { width: 100%; min-width: 80px; min-heig
 .mx-job-category { white-space: nowrap; }
 .mx-job-price { display: flex; align-items: center; gap: 6px; font-weight: 600; }
 .mx-job-price input { width: 110px; text-align: right; }
+.mx-job-qty input { width: 56px; }
 .mx-job .mx-lines-table { font-size: 0.88rem; }
 /* Appointments: label and its date/time input together. */
 /* Client Profile form in four columns (mockup e0fde70); the Appointments card's group rows. */

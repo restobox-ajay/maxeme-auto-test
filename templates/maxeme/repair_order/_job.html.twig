@@ -1,5 +1,5 @@
 {# One service on the repair order page: the service (search the catalogue, or type a name), its
-   category, its price (loaded from the service's default price, editable; no quantity) and its lines.
+   category, its quantity and price per unit (loaded from the service's default price, editable; QA #16) and its lines.
    Under the head, who works on it and how far the work is (mockup 169b599).
    Vars: index (number, or "__JOB__" in the JS template), job (RepairOrderJobData or null), lineTypes, errors,
    technicians (the active ones), workStatuses. #}
@@ -18,6 +18,10 @@
             </span>
         </label>
         <span class="mx-job-category muted-line">{% if job and job.category %}Cat: {{ job.category }}{% endif %}</span>
+        <label class="mx-job-price mx-job-qty">
+            <span>Qty</span>
+            <input class="job-quantity {{ errors[errorAt ~ 'quantity'] is defined ? 'is-invalid' }}" type="text" name="{{ base }}[quantity]" value="{{ job ? job.quantity : '1' }}" placeholder="1" {{ input_rule('quantity') }} aria-label="Service quantity">
+        </label>
         <label class="mx-job-price">
             <span>Price</span>
             <input class="job-price {{ errors[errorAt ~ 'price'] is defined ? 'is-invalid' }}" type="text" name="{{ base }}[price]" value="{{ job ? job.price }}" placeholder="0.00" {{ input_rule('signed_money') }} aria-label="Service price">

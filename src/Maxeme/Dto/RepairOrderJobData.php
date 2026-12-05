@@ -30,6 +30,12 @@ final class RepairOrderJobData
     #[Formatted(InputRule::SignedMoney)]
     public ?string $price = null;
 
+    /** QA #16: how many; blank is 1. */
+    #[Assert\NotBlank(message: 'Enter a quantity.')]
+    #[Formatted(InputRule::Quantity)]
+    #[Assert\Positive(message: 'The quantity must be more than 0.')]
+    public ?string $quantity = null;
+
     /** Who works on it: an active technician's user id, or the one already stored; blank for none (mockup 169b599). */
     #[Assert\Regex('/^\d+$/', message: 'Choose a technician from the list.')]
     public ?string $technicianId = null;
@@ -63,6 +69,7 @@ final class RepairOrderJobData
             $job->serviceId = $value('service_id');
             $job->name = $value('name');
             $job->price = $value('price');
+            $job->quantity = $value('quantity');
             $job->category = $value('category');
             $job->technicianId = $value('technician_id');
             $job->workStatus = $value('work_status');
@@ -73,6 +80,7 @@ final class RepairOrderJobData
             // QA #23: a service with no default price showed a grey "0.00" and then Save said "Enter
             // the service price". Staff read it as 0, so a blank price is the 0.00 it shows.
             $job->price ??= '0.00';
+            $job->quantity ??= '1';
             $jobs[] = $job;
         }
 
@@ -86,6 +94,7 @@ final class RepairOrderJobData
         $data->serviceId = $job->getService()?->getId() !== null ? (string) $job->getService()->getId() : null;
         $data->name = $job->getName();
         $data->price = Money::rounded($job->getPrice());
+        $data->quantity = \App\Maxeme\Accounting\Quantity::normalize($job->getQuantity());
         $data->category = $job->getService()?->getCategory()?->getPath();
         $data->technicianId = $job->getTechnician()?->getId() !== null ? (string) $job->getTechnician()->getId() : null;
         $data->technicianName = $job->getTechnician()?->getName();

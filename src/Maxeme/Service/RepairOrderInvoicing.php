@@ -112,7 +112,7 @@ final class RepairOrderInvoicing
         };
         foreach ($repairOrder->getJobs() as $job) {
             $name = PrintedDocuments::billedName($job);
-            $push(self::serviceKey($name), ['kind' => 'service', 'label' => $name, 'parent' => null, 'ordered' => 1.0, 'unit' => $job->getPrice()]);
+            $push(self::serviceKey($name), ['kind' => 'service', 'label' => $name, 'parent' => null, 'ordered' => 1.0, 'unit' => Money::fromCents($job->getAmountCents())]);
             foreach ($job->getChargeThroughLines() as $line) {
                 $label = mb_substr($line->getItemLabel(), 0, 255);
                 $push(self::lineKey($name, $label), ['kind' => 'line', 'label' => $label, 'parent' => $name, 'ordered' => (float) $line->getQuantity(), 'unit' => $line->getUnitPrice()]);
@@ -145,7 +145,7 @@ final class RepairOrderInvoicing
             return false;
         }
         $shape = static fn (Invoice $source): string => (string) json_encode([
-            array_map(static fn (InvoiceServiceLine $service): array => [$service->getName(), Money::toCents((string) $service->getSalePrice()), array_map(static fn (InvoiceServiceLine $line): array => [$line->getName(), (float) $line->getQuantity(), Money::toCents((string) $line->getSalePrice())], $source->getChargeThroughLines($service))], $source->getTopServiceLines()),
+            array_map(static fn (InvoiceServiceLine $service): array => [$service->getName(), (float) $service->getQuantity(), Money::toCents((string) $service->getSalePrice()), array_map(static fn (InvoiceServiceLine $line): array => [$line->getName(), (float) $line->getQuantity(), Money::toCents((string) $line->getSalePrice())], $source->getChargeThroughLines($service))], $source->getTopServiceLines()),
             array_map(static fn (InvoiceCharge $charge): array => [$charge->getKind()->value, $charge->getLabel(), Money::toCents($charge->getAmount())], $source->getCharges()),
         ]);
         $fresh = Invoice::forRepairOrder($repairOrder);
@@ -218,7 +218,8 @@ final class RepairOrderInvoicing
             if (!$takeService && $children === []) {
                 continue;
             }
-            $service = (new InvoiceServiceLine($invoice, $name, '1', $takeService ? $job->getPrice() : '0.00', $job->getService()))->setTax($serviceTax);
+            // QA #16: the service's quantity and price per unit, as on the repair order.
+            $service = (new InvoiceServiceLine($invoice, $name, $takeService ? Quantity::normalize($job->getQuantity()) : '1', $takeService ? $job->getPrice() : '0.00', $job->getService()))->setTax($serviceTax);
             if (!$takeService) {
                 $service->markContinued();
             }

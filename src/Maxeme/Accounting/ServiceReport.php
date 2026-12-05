@@ -95,8 +95,8 @@ final class ServiceReport
         foreach ($repairOrder->getJobs() as $job) {
             $split = RevenueBreakdown::ofJob($job);
             $serviceTax = RepairOrderCalculator::serviceTax($job);
-            $gst = $serviceTax->gst ? Money::toCents($job->getPrice()) : 0;
-            $pst = $serviceTax->pst ? Money::toCents($job->getPrice()) : 0;
+            $gst = $serviceTax->gst ? $job->getAmountCents() : 0;
+            $pst = $serviceTax->pst ? $job->getAmountCents() : 0;
             foreach ($job->getChargeThroughLines() as $line) {
                 $tax = LineTax::ofLine($line, $serviceTax, $this->partTaxes);
                 $gst += $tax->gst ? $line->getExtendedCents() : 0;

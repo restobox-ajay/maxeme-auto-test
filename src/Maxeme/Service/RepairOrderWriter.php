@@ -244,7 +244,7 @@ final class RepairOrderWriter
     {
         $number = static fn (?string $value): string => sprintf('%.4f', (float) $value);
         $jobs = array_map(static fn (RepairOrderJob $job): array => [
-            $job->getService()?->getId(), $job->getName(), $number($job->getPrice()),
+            $job->getService()?->getId(), $job->getName(), $number($job->getPrice()), $number($job->getQuantity()),
             array_map(static fn (RepairOrderJobLine $line): array => [$line->getType()->value, $line->getItemId(), $number($line->getQuantity()), $number($line->getUnitPrice()), $line->isChargeThrough()], $job->getLines()),
         ], $repairOrder->getJobs());
         $charges = array_map(static fn (RepairOrderCharge $charge): array => [$charge->getKind()->value, $number($charge->getAmount())], $repairOrder->getCharges());
@@ -406,6 +406,7 @@ final class RepairOrderWriter
             }
 
             $job->setService($service)->setName((string) $row->name)->setPrice((string) Money::rounded($row->price))
+                ->setQuantity(\App\Maxeme\Accounting\Quantity::normalize($row->quantity))
                 ->setTechnician($jobTechnician)
                 ->setWorkStatus(WorkStatus::tryFrom((string) $row->workStatus) ?? WorkStatus::NotStarted);
             $job->replaceLines($built['lines']);

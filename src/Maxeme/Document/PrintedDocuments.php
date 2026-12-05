@@ -114,7 +114,8 @@ final class PrintedDocuments
         foreach ($repairOrder->getJobs() as $job) {
             $serviceTax = RepairOrderCalculator::serviceTax($job);
             // One of the service at its price (QA #7: the Qty and Price per unit columns were blank).
-            $rows[] = self::row(self::billedName($job), '1', $job->getPrice(), Money::toCents($job->getPrice()), false, $serviceTax);
+            // QA #16: and its quantity, priced per unit.
+            $rows[] = self::row(self::billedName($job), \App\Maxeme\Accounting\Quantity::normalize($job->getQuantity()), $job->getPrice(), $job->getAmountCents(), false, $serviceTax);
             foreach ($job->getChargeThroughLines() as $line) {
                 $rows[] = self::row($line->getItemLabel(), $line->getQuantity(), $line->getUnitPrice(), $line->getExtendedCents(), true, LineTax::ofLine($line, $serviceTax, $this->partTaxes));
             }

@@ -24,7 +24,7 @@ final class RevenueBreakdown
     /** @return array{parts: int, labour: int, discounts: int, govtFees: int, subtotal: int} */
     public static function ofJob(RepairOrderJob $job): array
     {
-        $billed = Money::toCents($job->getPrice());
+        $billed = $job->getAmountCents();
         $parts = $fees = $discounts = 0;
         foreach ($job->getLines() as $line) {
             $amount = $line->getExtendedCents();

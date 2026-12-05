@@ -11,7 +11,7 @@ use App\Maxeme\Entity\RepairOrderJob;
 /**
  * A repair order's arithmetic, in whole cents:
  *
- *   subtotal     = Σ service prices + Σ their charge-through lines (qty × price per unit)
+ *   subtotal     = Σ service qty × price + Σ their charge-through lines (qty × price per unit)
  *   charge total = Σ custom fees − Σ custom discounts (under the subtotal, above tax); the discounts
  *                  never more than subtotal + fees (mockup 8b30420: the total is never below zero)
  *   GST, PST     = their rate (the repair order's own, editable in its Totals box) of what carries
@@ -42,7 +42,7 @@ final class RepairOrderCalculator
         };
         foreach ($repairOrder->getJobs() as $job) {
             $serviceTax = self::serviceTax($job);
-            $add(Money::toCents($job->getPrice()), $serviceTax);
+            $add($job->getAmountCents(), $serviceTax);
             foreach ($job->getChargeThroughLines() as $line) {
                 $add($line->getExtendedCents(), LineTax::ofLine($line, $serviceTax, $this->partTaxes));
             }

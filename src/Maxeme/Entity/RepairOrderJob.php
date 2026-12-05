@@ -41,6 +41,10 @@ class RepairOrderJob
     #[ORM\Column(type: 'decimal', precision: 10, scale: 2)]
     private string $price = '0.00';
 
+    /** QA #16: how many of the service (tires x4, coils x6); the price above is per unit. */
+    #[ORM\Column(type: 'decimal', precision: 10, scale: 2, options: ['default' => '1.00'])]
+    private string $quantity = '1.00';
+
     #[ORM\Column(options: ['default' => 0])]
     private int $position = 0;
 
@@ -84,6 +88,12 @@ class RepairOrderJob
 
     public function getPrice(): string { return $this->price; }
     public function setPrice(string $price): self { $this->price = $price; return $this; }
+
+    public function getQuantity(): string { return $this->quantity; }
+    public function setQuantity(string $quantity): self { $this->quantity = $quantity; return $this; }
+
+    /** QA #16: what the service itself costs, quantity × price per unit, in cents. */
+    public function getAmountCents(): int { return \App\Maxeme\Accounting\Money::times($this->quantity, $this->price); }
 
     public function getTechnician(): ?AdminUser { return $this->technician; }
     public function setTechnician(?AdminUser $technician): self { $this->technician = $technician; return $this; }
