@@ -13,6 +13,7 @@ use App\Maxeme\Schedule\ScheduleSettings;
 use App\Repository\BundleStatusRepository;
 use App\Service\QuantityScale;
 use Doctrine\ORM\EntityManagerInterface;
+use InventoryDepthBundle\Entity\InventoryDetail;
 use InventoryDepthBundle\Entity\InventoryMovement;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -49,9 +50,13 @@ final class RepairOrderPartActivity implements ProductActivityProviderInterface,
     {
         $rows = [];
         foreach ($this->movements($product, null, $limit) as $movement) {
+            $direction = self::direction($movement);
+            if ($direction === 0) {
+                continue;
+            }
             $group = $movement->getGroup();
             $repairOrder = $this->repairOrderOf($group->getClientOperationId());
-            $out = $movement->getToDetail() === null;
+            $out = $direction > 0;
             $label = 'Invoice ' . ($group->getReference() ?? '');
             if ($repairOrder !== null) {
                 $label .= ' · ' . $this->numbers->repairOrderNumber($repairOrder);
@@ -80,10 +85,27 @@ final class RepairOrderPartActivity implements ProductActivityProviderInterface,
     {
         $units = 0.0;
         foreach ($this->movements($product, $since, null) as $movement) {
-            $units += ($movement->getToDetail() === null ? 1 : -1) * (float) $movement->getQuantity();
+            $units += self::direction($movement) * (float) $movement->getQuantity();
         }
 
         return $units;
+    }
+
+    /**
+     * 1 when the movement took the part out (into `sold`, or a plain withdrawal by older versions),
+     * -1 when it put it back (out of `sold`, or received back), 0 for neither (a withdrawal turned
+     * into `sold` by app:maxeme:sync-repair-order-stock: the part was already counted as out).
+     */
+    private static function direction(InventoryMovement $movement): int
+    {
+        $from = $movement->getFromDetail()?->getStatus();
+        $to = $movement->getToDetail()?->getStatus();
+
+        return match (true) {
+            $from === null && $to === InventoryDetail::STATUS_SOLD => 0,
+            $to === null, $to === InventoryDetail::STATUS_SOLD => 1,
+            default => -1,
+        };
     }
 
     /** @return list<InventoryMovement> newest first */
