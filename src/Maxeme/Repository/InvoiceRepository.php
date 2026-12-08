@@ -134,7 +134,7 @@ final class InvoiceRepository extends ServiceEntityRepository
      */
     private static function searchByNumber(QueryBuilder $query, string $text): string
     {
-        $or = ['LOWER(i.customNumber) LIKE :list_search'];
+        $or = ['LOWER(i.customNumber) LIKE :list_search ESCAPE \'!\''];
         $number = SearchTerm::of($text)->invoiceNumber();
         if ($number !== null) {
             $query->setParameter('list_search_number', $number);

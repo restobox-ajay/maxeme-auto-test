@@ -59,7 +59,7 @@ abstract class AbstractChargeRepository extends ServiceEntityRepository
     {
         $qb = $this->createQueryBuilder('x')
             ->andWhere('x.active = true')
-            ->andWhere('LOWER(x.code) LIKE :term OR LOWER(x.name) LIKE :term')->setParameter('term', '%' . mb_strtolower(trim($term)) . '%')
+            ->andWhere('LOWER(x.code) LIKE :term ESCAPE \'!\' OR LOWER(x.name) LIKE :term ESCAPE \'!\'')->setParameter('term', \App\Maxeme\Listing\Like::contains(mb_strtolower(trim($term))))
             ->orderBy('x.name', 'ASC')
             ->setMaxResults($limit);
         foreach ($criteria as $field => $value) {

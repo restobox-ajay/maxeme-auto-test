@@ -72,8 +72,8 @@ final class SearchTerm
     {
         foreach ($this->words as $i => $word) {
             $param = 'find_' . $i;
-            $or = array_map(static fn (string $column): string => sprintf('LOWER(%s) LIKE :%s', $column, $param), $columns);
-            $query->setParameter($param, '%' . $word . '%');
+            $or = array_map(static fn (string $column): string => sprintf('LOWER(%s) LIKE :%s ESCAPE \'!\'', $column, $param), $columns);
+            $query->setParameter($param, Like::contains($word));
             if ($text !== null) {
                 $or[] = $text($query, $param);
             }
@@ -82,7 +82,7 @@ final class SearchTerm
             if (strlen($digits) >= 3 && $phoneColumns !== []) {
                 $query->setParameter($param . '_digits', '%' . $digits . '%');
                 foreach ($phoneColumns as $column) {
-                    $or[] = sprintf('%s LIKE :%s_digits', self::stripped($column), $param);
+                    $or[] = sprintf('%s LIKE :%s_digits ESCAPE \'!\'', self::stripped($column), $param);
                 }
             }
 

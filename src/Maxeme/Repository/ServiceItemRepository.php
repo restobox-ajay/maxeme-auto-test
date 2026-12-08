@@ -112,8 +112,8 @@ final class ServiceItemRepository extends ServiceEntityRepository
             ->setMaxResults($limit);
         $words = preg_split('~[\s/,&+]+~u', mb_strtolower(trim($term)), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         foreach (array_values(array_unique($words)) as $i => $word) {
-            $query->andWhere(sprintf('LOWER(s.name) LIKE :w%1$d OR LOWER(s.preferredName) LIKE :w%1$d', $i))
-                ->setParameter('w' . $i, '%' . $word . '%');
+            $query->andWhere(sprintf('LOWER(s.name) LIKE :w%1$d ESCAPE \'!\' OR LOWER(s.preferredName) LIKE :w%1$d ESCAPE \'!\'', $i))
+                ->setParameter('w' . $i, \App\Maxeme\Listing\Like::contains($word));
         }
 
         return $query->getQuery()->getResult();

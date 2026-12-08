@@ -139,7 +139,7 @@ final class AppointmentRepository extends ServiceEntityRepository
         $repairOrder = $list->filters['repairOrder'] ?? '';
         if ($repairOrder !== '') {
             if (preg_match('~^(?:[a-z]{1,5}[-#/ ]*)?0*(\d+)$~i', $repairOrder, $match) === 1) {
-                $query->andWhere("CONCAT(ro.id, '') LIKE :filter_ro")->setParameter('filter_ro', '%' . $match[1] . '%');
+                $query->andWhere("CONCAT(ro.id, '') LIKE :filter_ro ESCAPE '!'")->setParameter('filter_ro', '%' . $match[1] . '%');
             } elseif (str_starts_with('ro-', strtolower($repairOrder))) {
                 $query->andWhere('ro.id IS NOT NULL');
             } else {
@@ -197,7 +197,7 @@ final class AppointmentRepository extends ServiceEntityRepository
     /** The client's first or second phone, punctuation removed, LIKE $param. */
     private static function phoneDigitsLike(string $param): string
     {
-        return sprintf('(%s LIKE %2$s OR %3$s LIKE %2$s)', SearchTerm::stripped('c.phone1'), $param, SearchTerm::stripped('c.phone2'));
+        return sprintf('(%s LIKE %2$s ESCAPE \'!\' OR %3$s LIKE %2$s ESCAPE \'!\')', SearchTerm::stripped('c.phone1'), $param, SearchTerm::stripped('c.phone2'));
     }
 
     /** Whether the vehicle has an appointment starting at $since (UTC) or later. */

@@ -78,19 +78,19 @@ final class ListPage
     {
         foreach (array_intersect_key($query->filters, $filterColumns) as $field => $text) {
             $queryBuilder
-                ->andWhere(sprintf('LOWER(%s) LIKE :list_filter_%s', $filterColumns[$field], $field))
-                ->setParameter('list_filter_' . $field, '%' . mb_strtolower($text) . '%');
+                ->andWhere(sprintf('LOWER(%s) LIKE :list_filter_%s ESCAPE \'!\'', $filterColumns[$field], $field))
+                ->setParameter('list_filter_' . $field, Like::contains(mb_strtolower($text)));
         }
 
         if ($query->search !== '' && $searchColumns !== []) {
-            $or = array_map(static fn (string $column): string => sprintf('LOWER(%s) LIKE :list_search', $column), $searchColumns);
+            $or = array_map(static fn (string $column): string => sprintf('LOWER(%s) LIKE :list_search ESCAPE \'!\'', $column), $searchColumns);
             $extra = $searchAlso !== null ? $searchAlso($queryBuilder, $query->search) : null;
             if ($extra !== null) {
                 $or[] = $extra;
             }
             $queryBuilder
                 ->andWhere($queryBuilder->expr()->orX(...$or))
-                ->setParameter('list_search', '%' . mb_strtolower($query->search) . '%');
+                ->setParameter('list_search', Like::contains(mb_strtolower($query->search)));
         }
 
         $alias = $queryBuilder->getRootAliases()[0];

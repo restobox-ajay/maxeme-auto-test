@@ -99,13 +99,13 @@ final class ClientRepository extends ServiceEntityRepository
         foreach (array_intersect_key($list?->filters ?? [], array_flip(self::FILTERS)) as $field => $text) {
             $param = 'filter_' . $field;
             if ($field !== 'phone') {
-                $query->setParameter($param, '%' . mb_strtolower($text) . '%');
+                $query->setParameter($param, \App\Maxeme\Listing\Like::contains(mb_strtolower($text)));
             }
             $condition = match ($field) {
                 'address' => self::anyAddressLike($query, $param),
-                'note' => sprintf('EXISTS (SELECT 1 FROM %1$s note_f WHERE note_f.client = c AND LOWER(note_f.text) LIKE :%2$s)', ClientNote::class, $param),
+                'note' => sprintf('EXISTS (SELECT 1 FROM %1$s note_f WHERE note_f.client = c AND LOWER(note_f.text) LIKE :%2$s ESCAPE \'!\')', ClientNote::class, $param),
                 'phone' => self::anyPhoneLike($query, $param, $text),
-                default => sprintf('LOWER(%s) LIKE :%s', self::SORTS[$field], $param),
+                default => sprintf('LOWER(%s) LIKE :%s ESCAPE \'!\'', self::SORTS[$field], $param),
             };
             $query->andWhere($condition);
         }
@@ -118,20 +118,20 @@ final class ClientRepository extends ServiceEntityRepository
     {
         $digits = preg_replace('/\D+/', '', $text) ?? '';
         if ($digits === '') {
-            $query->setParameter($param, '%' . mb_strtolower($text) . '%');
+            $query->setParameter($param, \App\Maxeme\Listing\Like::contains(mb_strtolower($text)));
 
-            return implode(' OR ', array_map(static fn (string $column): string => sprintf('LOWER(%s) LIKE :%s', $column, $param), self::PHONES));
+            return implode(' OR ', array_map(static fn (string $column): string => sprintf('LOWER(%s) LIKE :%s ESCAPE \'!\'', $column, $param), self::PHONES));
         }
         $query->setParameter($param . '_digits', '%' . $digits . '%');
 
-        return implode(' OR ', array_map(static fn (string $column): string => sprintf('%s LIKE :%s_digits', SearchTerm::stripped($column), $param), self::PHONES));
+        return implode(' OR ', array_map(static fn (string $column): string => sprintf('%s LIKE :%s_digits ESCAPE \'!\'', SearchTerm::stripped($column), $param), self::PHONES));
     }
 
     /** Any address in the client's book contains the text in :$param. */
     private static function anyAddressLike(QueryBuilder $query, string $param): string
     {
         return sprintf(
-            'EXISTS (SELECT 1 FROM %1$s adr_%2$s WHERE adr_%2$s.client = c AND (LOWER(adr_%2$s.addressLine1) LIKE :%2$s OR LOWER(adr_%2$s.addressLine2) LIKE :%2$s OR LOWER(adr_%2$s.city) LIKE :%2$s OR LOWER(adr_%2$s.province) LIKE :%2$s OR LOWER(adr_%2$s.postalCode) LIKE :%2$s OR LOWER(adr_%2$s.label) LIKE :%2$s))',
+            'EXISTS (SELECT 1 FROM %1$s adr_%2$s WHERE adr_%2$s.client = c AND (LOWER(adr_%2$s.addressLine1) LIKE :%2$s ESCAPE \'!\' OR LOWER(adr_%2$s.addressLine2) LIKE :%2$s ESCAPE \'!\' OR LOWER(adr_%2$s.city) LIKE :%2$s ESCAPE \'!\' OR LOWER(adr_%2$s.province) LIKE :%2$s ESCAPE \'!\' OR LOWER(adr_%2$s.postalCode) LIKE :%2$s ESCAPE \'!\' OR LOWER(adr_%2$s.label) LIKE :%2$s ESCAPE \'!\'))',
             ClientAddress::class,
             $param,
         );

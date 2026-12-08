@@ -65,8 +65,8 @@ final class DeclinedWorkRepository extends ServiceEntityRepository
             $qb->andWhere('d.carriedTo IS NULL');
         }
         if ($search !== null && trim($search) !== '') {
-            $qb->andWhere('LOWER(d.name) LIKE :q OR LOWER(c.firstName) LIKE :q OR LOWER(c.lastName) LIKE :q')
-                ->setParameter('q', '%' . mb_strtolower(trim($search)) . '%');
+            $qb->andWhere('LOWER(d.name) LIKE :q ESCAPE \'!\' OR LOWER(c.firstName) LIKE :q ESCAPE \'!\' OR LOWER(c.lastName) LIKE :q ESCAPE \'!\'')
+                ->setParameter('q', \App\Maxeme\Listing\Like::contains(mb_strtolower(trim($search))));
         }
 
         return $qb->orderBy('d.declinedAt', 'DESC')->addOrderBy('d.id', 'DESC')->getQuery()->getResult();
