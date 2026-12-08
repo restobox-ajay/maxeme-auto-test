@@ -2008,6 +2008,14 @@ final class ProductController extends AbstractAdminController
 
         $errors = array_map(static fn ($violation): string => (string) $violation->getMessage(), iterator_to_array($violations));
 
+        // QA 682: a stock box takes a whole number up to 999,999 (99,999,999,999 was saved).
+        foreach ($request->request->all('inventory') as $location => $quantity) {
+            $quantity = trim((string) (is_scalar($quantity) ? $quantity : ''));
+            if ($quantity !== '' && (!ctype_digit($quantity) || (int) $quantity > 999999)) {
+                $errors[] = sprintf('Stock for "%s" must be a whole number from 0 to 999,999.', $location);
+            }
+        }
+
         // Status is checked here rather than inside the constraint because the answer depends on
         // the product's CURRENT value, which the constraint is not given: a post that repeats a
         // status ProductStatus does not know is "leave this legacy row alone" and is allowed,

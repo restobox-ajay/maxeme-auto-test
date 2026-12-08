@@ -16,6 +16,9 @@ final class ValidProductRequestValidator extends ConstraintValidator
 {
     private const ALLOWED_IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
     private const MAX_IMAGE_SIZE_BYTES = 5 * 1024 * 1024;
+    private const MAX_NAME = 255;
+    private const MAX_SKU = 80;
+    private const MAX_AMOUNT = 999999.99;
 
     public function validate(mixed $value, Constraint $constraint): void
     {
@@ -50,10 +53,23 @@ final class ValidProductRequestValidator extends ConstraintValidator
             $this->context->buildViolation('SKU is required.')->atPath('sku')->addViolation();
         }
 
+        // QA 682: the columns' own limits (SQLite stored a 1000-character name and a 300-character SKU).
+        if (mb_strlen($value) > self::MAX_NAME) {
+            $this->context->buildViolation(sprintf('Product name is at most %d characters.', self::MAX_NAME))->atPath('name')->addViolation();
+        }
+        if (mb_strlen($constraint->sku) > self::MAX_SKU) {
+            $this->context->buildViolation(sprintf('SKU is at most %d characters.', self::MAX_SKU))->atPath('sku')->addViolation();
+        }
+
         if ($constraint->sku !== '') {
-            $match = $constraint->entityManager->getRepository(ProductCore::class)->findOneBy(['sku' => $constraint->sku]);
+            // QA 681: "QACH-1001" and "qach-1001" are the same SKU (the SKU arrives trimmed).
+            $match = $constraint->entityManager->getRepository(ProductCore::class)->createQueryBuilder('p')
+                ->andWhere('LOWER(p.sku) = :sku')->setParameter('sku', mb_strtolower($constraint->sku))
+                ->setMaxResults(1)->getQuery()->getOneOrNullResult();
             if ($match instanceof ProductCore && ($constraint->existingProductId === null || $match->getId() !== $constraint->existingProductId)) {
-                $this->context->buildViolation(sprintf('SKU "%s" is already in use.', $constraint->sku))->atPath('sku')->addViolation();
+                $this->context->buildViolation($match->getSku() === $constraint->sku
+                    ? sprintf('SKU "%s" is already in use.', $constraint->sku)
+                    : sprintf('SKU "%s" is already in use as "%s" (SKUs ignore capitals).', $constraint->sku, $match->getSku()))->atPath('sku')->addViolation();
             }
         }
 
@@ -71,6 +87,9 @@ final class ValidProductRequestValidator extends ConstraintValidator
         ] as $field => [$label, $raw]) {
             if ($raw !== '' && !self::isNonNegativeNumeric($raw)) {
                 $this->context->buildViolation(sprintf('%s must be a valid non-negative number.', $label))->atPath($field)->addViolation();
+            } elseif ($raw !== '' && (float) str_replace(',', '', $raw) > self::MAX_AMOUNT) {
+                // QA 682: 99,999,999.99 was taken as a price.
+                $this->context->buildViolation(sprintf('%s is at most %s.', $label, number_format(self::MAX_AMOUNT, 2)))->atPath($field)->addViolation();
             }
         }
     }
