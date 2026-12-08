@@ -127,6 +127,15 @@
                 }
                 var row = $btn.attr('data-remove-row');
                 if (row) {
+                    // QA 685: the footer's "Showing 1 to 2 of 2" counts the removed row out.
+                    var $count = $(row).closest('section, .table-card, .form-card, body').find('.table-count').first();
+                    var counted = /Showing\s+(\d+)\s+to\s+(\d+)\s+of\s+(\d+)(.*)$/.exec($.trim($count.text()));
+                    if (counted) {
+                        var end = Math.max(0, parseInt(counted[2], 10) - 1);
+                        var total = Math.max(0, parseInt(counted[3], 10) - 1);
+                        var start = total === 0 || end < parseInt(counted[1], 10) ? (total === 0 ? 0 : end) : parseInt(counted[1], 10);
+                        $count.text('Showing ' + start + ' to ' + end + ' of ' + total + counted[4]);
+                    }
                     $(row).fadeOut(180, function () { $(this).remove(); });
                 }
                 window.WC.showToast(message, 'success');

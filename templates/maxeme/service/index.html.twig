@@ -63,7 +63,7 @@
                             <td data-label="Actions" style="text-align:center;">
                                 <div class="mx-actions">
                                         <a class="button mx-btn-sm mx-success" href="{{ path('maxeme_service_edit', { id: service.id, _return: app.request.requestUri }) }}">Edit</a>
-                                        {{ mx.delete_button(path('maxeme_service_delete', { id: service.id }), '#row_' ~ service.id, service.name) }}
+                                        {{ mx.delete_button(path('maxeme_service_delete', { id: service.id }), '#row_' ~ service.id, service.name, '', 'Repair orders and invoices that already use it keep their line; it can no longer be picked. Delete ') }}
                                     {{ mx.logs_link(service) }}
                                 </div>
                             </td>
