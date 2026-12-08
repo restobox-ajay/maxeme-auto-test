@@ -272,7 +272,10 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             'repairOrder' => $repairOrder,
             'invoice' => null,
             'actions' => $this->actions->for($kind, $repairOrder),
-            'backUrl' => $this->generateUrl('maxeme_repair_order_edit', ['id' => $repairOrder->getId()]),
+            // Back to the editor for a role that may edit it; the list for a view-only role (Receptionist).
+            'backUrl' => $this->isGranted(Permission::WORK_ORDER_EDIT)
+                ? $this->generateUrl('maxeme_repair_order_edit', ['id' => $repairOrder->getId()])
+                : $this->generateUrl('maxeme_repair_order_index'),
             'quoteDecision' => $kind === DocumentKind::Quote ? [
                 'open' => $repairOrder->isQuoteOpen() || $repairOrder->hasAddedWorkPending(),
                 'added' => $repairOrder->hasAddedWorkPending(),

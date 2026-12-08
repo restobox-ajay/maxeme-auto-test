@@ -4,7 +4,7 @@
    current ('repair_order' | 'quote' | 'invoice' | 'work_order'), invoice (the invoice shown, or null). #}
 {% import 'maxeme/_macros.html.twig' as mx %}
 <span class="mx-docnav no-print" aria-label="Repair order documents">
-    <a class="{{ current == 'repair_order' ? 'is-current' }}" href="{{ path('maxeme_repair_order_edit', { id: repairOrder.id }) }}">Repair Order</a>
+    {% if can_open('maxeme_repair_order_edit') %}<a class="{{ current == 'repair_order' ? 'is-current' }}" href="{{ path('maxeme_repair_order_edit', { id: repairOrder.id }) }}">Repair Order</a>{% endif %}
     {% if is_granted('/work-order/view') %}<a class="{{ current == 'quote' ? 'is-current' }}" href="{{ path('maxeme_repair_order_quote', { id: repairOrder.id }) }}">Quote</a>{% endif %}
     {% if is_granted('/accounting/view') %}
         {% set invoices = repair_order_invoices(repairOrder) %}

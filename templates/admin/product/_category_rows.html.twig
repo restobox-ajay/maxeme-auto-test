@@ -15,15 +15,16 @@
         </td>
         <td data-label="Parent category">{{ category.parent }}</td>
         <td data-label="Status">
-            <button class="status-switch js-category-status {{ category.status == 'Visible' ? 'is-on' : '' }}" type="button" data-url="{{ path('admin_category_toggle', {id: category.id}) }}" data-token="{{ csrf_token_value() }}" aria-pressed="{{ category.status == 'Visible' ? 'true' : 'false' }}" aria-label="Toggle {{ category.name }} catalog visibility"></button>
+            {# The switch and Edit / Delete only for a role that may edit parts (RBAC). #}
+            {% if can_open('admin_category_toggle') %}<button class="status-switch js-category-status {{ category.status == 'Visible' ? 'is-on' : '' }}" type="button" data-url="{{ path('admin_category_toggle', {id: category.id}) }}" data-token="{{ csrf_token_value() }}" aria-pressed="{{ category.status == 'Visible' ? 'true' : 'false' }}" aria-label="Toggle {{ category.name }} catalog visibility"></button>{% endif %}
             <span class="badge {{ category.status == 'Hidden' ? 'danger-soft' : '' }}">{{ category.status }}</span>
         </td>
         <td data-label="Client catalog">{{ category.status == 'Visible' ? 'Shown to customers' : 'Hidden from customers' }}</td>
         <td data-label="Products">{{ category.products }}</td>
         <td data-label="Actions">
             <span class="action-group">
-                <a class="table-action" href="{{ path('admin_category_update', {id: category.id}) }}">Edit</a>
-                <button class="table-action danger js-delete" type="button" data-url="{{ path('admin_category_delete', {id: category.id}) }}" data-token="{{ csrf_token_value() }}" data-item="{{ category.name }}">Delete</button>
+                {% if can_open('admin_category_update') %}<a class="table-action" href="{{ path('admin_category_update', {id: category.id}) }}">Edit</a>{% endif %}
+                {% if can_open('admin_category_delete') %}<button class="table-action danger js-delete" type="button" data-url="{{ path('admin_category_delete', {id: category.id}) }}" data-token="{{ csrf_token_value() }}" data-item="{{ category.name }}">Delete</button>{% endif %}
                 {# Logs beside Edit / Delete (Maxeme mockup). #}
                 {% if is_granted('/log/view') %}<a class="button outline mx-btn-sm" href="{{ path('maxeme_activity_log_index', {record: 'ProductCategory', id: category.id}) }}">Logs</a>{% endif %}
             </span>

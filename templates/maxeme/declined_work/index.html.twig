@@ -29,14 +29,14 @@
                         {% set client = repairOrder.client %}
                         <tr>
                             <td>{{ item.declinedAt|date('m/d/Y') }}</td>
-                            <td><a href="{{ path('maxeme_repair_order_edit', { id: repairOrder.id }) }}">{{ ro_number(repairOrder) }}</a></td>
-                            <td>{% if client %}<a href="{{ path('maxeme_client_show', { id: client.id }) }}">{{ client.fullName }}</a>{% else %}—{% endif %}</td>
+                            <td><a href="{{ ro_url(repairOrder) }}">{{ ro_number(repairOrder) }}</a></td>
+                            <td>{% if client and is_granted('/people/view') %}<a href="{{ path('maxeme_client_show', { id: client.id }) }}">{{ client.fullName }}</a>{% elseif client %}{{ client.fullName }}{% else %}—{% endif %}</td>
                             <td>{{ client ? client.phone1|phone }}</td>
                             <td>{{ repairOrder.vehicle ? repairOrder.vehicle.fullName : '—' }}</td>
                             <td>{{ item.name }}{% if item.reason %}<br><small class="muted-line">{{ item.reason }}</small>{% endif %}</td>
                             <td class="num">{{ item.quantity + 0 }}</td>
                             <td class="num">{{ mx.money(item.amount) }}</td>
-                            <td>{% if item.carriedTo %}<span class="badge success">Added to <a href="{{ path('maxeme_repair_order_edit', { id: item.carriedTo.id }) }}">{{ ro_number(item.carriedTo) }}</a></span>{% else %}<span class="badge warn">Open</span>{% endif %}</td>
+                            <td>{% if item.carriedTo %}<span class="badge success">Added to <a href="{{ ro_url(item.carriedTo) }}">{{ ro_number(item.carriedTo) }}</a></span>{% else %}<span class="badge warn">Open</span>{% endif %}</td>
                         </tr>
                     {% else %}
                         <tr><td colspan="9" class="empty-table-cell">No declined work{{ showAll ? '' : ' still open' }}.</td></tr>

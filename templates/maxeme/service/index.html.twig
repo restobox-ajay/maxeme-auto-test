@@ -5,7 +5,7 @@
     {% set canEdit = is_granted('/service/edit') %}
     {% embed 'maxeme/_page_header.html.twig' with { eyebrow: 'Parts & Services', title: 'Manage Service' } %}
         {% block title_actions %}
-            <a id="manageAddButton" class="button mx-btn-sm mx-success" href="{{ path('maxeme_service_new', { _return: app.request.requestUri }) }}">+ Add a new service</a>
+            {% if is_granted('/service/edit') %}<a id="manageAddButton" class="button mx-btn-sm mx-success" href="{{ path('maxeme_service_new', { _return: app.request.requestUri }) }}">+ Add a new service</a>{% endif %}
             {# The current view (column search boxes, sort), every page. #}
             <a id="serviceExportButton" class="button mx-btn-sm outline" href="{{ path('maxeme_service_export', app.request.query.all) }}">Export CSV</a>
         {% endblock %}
@@ -62,8 +62,10 @@
                             </td>
                             <td data-label="Actions" style="text-align:center;">
                                 <div class="mx-actions">
+                                    {% if canEdit %}
                                         <a class="button mx-btn-sm mx-success" href="{{ path('maxeme_service_edit', { id: service.id, _return: app.request.requestUri }) }}">Edit</a>
                                         {{ mx.delete_button(path('maxeme_service_delete', { id: service.id }), '#row_' ~ service.id, service.name, '', 'Repair orders and invoices that already use it keep their line; it can no longer be picked. Delete ') }}
+                                    {% endif %}
                                     {{ mx.logs_link(service) }}
                                 </div>
                             </td>

@@ -390,7 +390,7 @@
                             {% endfor %}
                         </select>
                     </div>
-                    <small>The tax classes from <a href="{{ path('maxeme_settings_tax_class_index') }}">Settings</a>.</small>
+                    <small>The tax classes from {% if can_open('maxeme_settings_tax_class_index') %}<a href="{{ path('maxeme_settings_tax_class_index') }}">Settings</a>{% else %}Settings{% endif %}.</small>
                 </label>
                 {# QA #29: Shipping Class and Private are store fields too: kept as they are, not shown. #}
                 <input type="hidden" name="shipping_class" value="{{ product.shippingClass }}">
@@ -484,7 +484,7 @@
                             {% endfor %}
                         </select>
                         <small>
-                            Managed on <a href="{{ path('admin_tracking_policy_index') }}">Tracking Policies</a>.
+                            Managed on {% if can_open('admin_tracking_policy_index') %}<a href="{{ path('admin_tracking_policy_index') }}">Tracking Policies</a>{% else %}Tracking Policies{% endif %}.
                             A missing batch or serial never blocks a receipt or an import — the row goes through
                             carrying a placeholder and appears on the tracking worklist instead.
                         </small>

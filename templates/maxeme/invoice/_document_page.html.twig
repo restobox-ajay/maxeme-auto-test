@@ -21,7 +21,7 @@
                 <p class="lead">{{ invoice.clientFullName }} · {{ invoice.vehicleFullName }}{% if invoice.lastModified %} · completed {{ invoice.lastModified|date('m/d/Y h:i a') }}{% endif %}</p>
             </div>
             <div class="panel-actions">
-                {% if invoice.client %}<a class="button back-button" href="{{ path('maxeme_client_show', { id: invoice.client.id, tab: 'appointments' }) }}">Back</a>{% endif %}
+                {% if invoice.client and is_granted('/people/view') %}<a class="button back-button" href="{{ path('maxeme_client_show', { id: invoice.client.id, tab: 'appointments' }) }}">Back</a>{% endif %}
             </div>
         </div>
     </section>

@@ -33,7 +33,7 @@
                 <button class="table-action row-action-toggle" type="button" aria-expanded="false" aria-label="Open vendor actions"></button>
                 <div class="row-action-dropdown">
                     <a href="{{ path('admin_bundle_procurement_vendor', {id: row.id}) }}">Detail</a>
-                    <a href="{{ path('admin_bundle_procurement_vendor_edit', {id: row.id}) }}">Edit</a>
+                    {% if can_open('admin_bundle_procurement_vendor_edit') %}<a href="{{ path('admin_bundle_procurement_vendor_edit', {id: row.id}) }}">Edit</a>{% endif %}
                     <a href="{{ path('admin_bundle_procurement_vendor_address_book', {id: row.id}) }}">Addresses</a>
                     <a href="{{ path('admin_bundle_procurement_vendor', {id: row.id}) }}#vendor-contacts">Contacts</a>
                     {# No Delete here, on purpose: the customer record's own row menu

@@ -4,7 +4,7 @@
 {% block title %}{{ title }} | {{ site_name() }}{% endblock %}
 {# Breadcrumb: the third part, as in the mockup. #}{% block crumb_tail %}{% if vehicle and vehicle.id %}{{ vehicle.fullName }} › Edit{% endif %}{% endblock %}
 {% block admin_body %}
-    {% set back = vehicle ? path('maxeme_vehicle_show', { id: vehicle.id }) : (client ? path('maxeme_client_show', { id: client.id, tab: 'vehicles' }) : path('maxeme_vehicle_index')) %}
+    {% set back = vehicle ? path('maxeme_vehicle_show', { id: vehicle.id }) : (client and is_granted('/people/view') ? path('maxeme_client_show', { id: client.id, tab: 'vehicles' }) : path('maxeme_vehicle_index')) %}
     {% embed 'maxeme/_page_header.html.twig' with { eyebrow: 'People · Vehicle', title: title } %}
         {% block actions %}<a class="button back-button" href="{{ back }}">Back</a>{% endblock %}
     {% endembed %}

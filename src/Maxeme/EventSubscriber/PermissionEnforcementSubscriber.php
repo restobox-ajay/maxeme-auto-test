@@ -7,6 +7,7 @@ namespace App\Maxeme\EventSubscriber;
 use App\Maxeme\Security\Attribute\PubliclyAccessible;
 use App\Maxeme\Security\Attribute\RequiresPermission;
 use App\Maxeme\Security\StaffRole;
+use Symfony\Bundle\FrameworkBundle\Controller\RedirectController;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
@@ -82,6 +83,12 @@ final class PermissionEnforcementSubscriber implements EventSubscriberInterface
         [$object, $method] = is_array($controller) ? $controller : [$controller, '__invoke'];
 
         if (!is_object($object)) {
+            return;
+        }
+
+        // The router's trailing-slash redirect (/admin/ -> /admin): it only points the browser at
+        // the page, which is checked on its own; refusing it showed every role but Super Admin a 403.
+        if ($object instanceof RedirectController) {
             return;
         }
 

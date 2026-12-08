@@ -67,15 +67,15 @@
                                     {%- elseif entry and entry.bookedAppointment -%}
                                         {# The appointment that booked it (Asana 1221044157583929): its repair order, else the appointment. #}
                                         {%- set booked = entry.bookedAppointment -%}
-                                        {%- if booked.repairOrder -%}<a class="mx-nowrap" href="{{ path('maxeme_repair_order_edit', { id: booked.repairOrder.id }) }}">{{ ro_number(booked.repairOrder) }}</a>
+                                        {%- if booked.repairOrder -%}<a class="mx-nowrap" href="{{ ro_url(booked.repairOrder) }}">{{ ro_number(booked.repairOrder) }}</a>
                                         {%- else -%}<a class="mx-nowrap" href="{{ path('maxeme_appointment_edit', { id: booked.id }) }}">{{ booked.startTime|date('m/d/Y g:i A') }}</a>{%- endif -%}
                                     {%- endif %}</td>
                             {% endif %}
-                            <td><a href="{{ path('maxeme_client_show', { id: client.id }) }}"><strong>{{ client.fullName }}</strong></a>{% if client.latestNote %}<div class="muted-line">{{ client.latestNote.text }}</div>{% endif %}</td>
+                            <td>{% if is_granted('/people/view') %}<a href="{{ path('maxeme_client_show', { id: client.id }) }}"><strong>{{ client.fullName }}</strong></a>{% else %}<strong>{{ client.fullName }}</strong>{% endif %}{% if client.latestNote %}<div class="muted-line">{{ client.latestNote.text }}</div>{% endif %}</td>
                             <td>{{ vehicle.fullName }}{% if vehicle.mileage %}<div class="muted-line">{{ vehicle.mileage }} {{ vehicle.mileageUnit.label|lower }}</div>{% endif %}{% if vehicle.licensePlate %}<div class="muted-line">{{ vehicle.licensePlate }}</div>{% endif %}</td>
                             <td>
                                 {% if entry %}
-                                    {% if entry.repairOrder %}<a href="{{ path('maxeme_repair_order_edit', { id: entry.repairOrder.id }) }}">{{ entry.repairOrder.createdOn|date('m/d/Y') }} · {{ ro_number(entry.repairOrder) }}</a>{% endif %}
+                                    {% if entry.repairOrder %}<a href="{{ ro_url(entry.repairOrder) }}">{{ entry.repairOrder.createdOn|date('m/d/Y') }} · {{ ro_number(entry.repairOrder) }}</a>{% endif %}
                                     <div class="muted-line">{{ entry.serviceName }}</div>
                                 {% else %}
                                     {% set invoice = reminder.invoice %}

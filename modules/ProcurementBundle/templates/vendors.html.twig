@@ -95,7 +95,7 @@
     {% include '@Procurement/_nav.html.twig' with {
         current: 'vendors',
         heading: 'Vendors',
-        createPath: path('admin_bundle_procurement_vendor_create'),
+        createPath: can_open('admin_bundle_procurement_vendor_create') ? path('admin_bundle_procurement_vendor_create') : null,
         createLabel: 'Create Vendor'
     } only %}
 

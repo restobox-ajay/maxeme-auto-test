@@ -50,16 +50,18 @@
                 <dd>{{ address.purposeLabels is empty ? '-' : address.purposeLabels|join(', ') }}</dd>
             </div>
         </dl>
+        {% if can_open('admin_bundle_procurement_vendor_address_form') %}
         <div class="address-card-actions">
             <a href="{{ path('admin_bundle_procurement_vendor_address_form', {id: vendor.id, address: address.id}) }}">Edit</a>
             {% if not compact %}
                 <button class="link-button js-delete" type="submit" form="delete-address-{{ address.id }}">Delete</button>
             {% endif %}
         </div>
+        {% endif %}
     </div>
 {% else %}
     <div class="address-card-body address-card-empty">
         <p>No address selected yet.</p>
-        <a class="button primary company-card-action" href="{{ path('admin_bundle_procurement_vendor_address_form', {id: vendor.id}) }}">Add Address</a>
+        {% if can_open('admin_bundle_procurement_vendor_address_form') %}<a class="button primary company-card-action" href="{{ path('admin_bundle_procurement_vendor_address_form', {id: vendor.id}) }}">Add Address</a>{% endif %}
     </div>
 {% endif %}

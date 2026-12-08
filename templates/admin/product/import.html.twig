@@ -10,7 +10,7 @@
             </div>
             <div class="panel-actions">
                 <a class="button back-button" href="{{ path('admin_product_detail_index') }}">Back to products</a>
-                <a class="button" href="{{ path('admin_import_log') }}">Import log</a>
+                {% if can_open('admin_import_log') %}<a class="button" href="{{ path('admin_import_log') }}">Import log</a>{% endif %}
                 <a class="button primary" href="{{ path('admin_product_import_template') }}">Download CSV template</a>
             </div>
             <p class="muted" style="margin-top:10px;">

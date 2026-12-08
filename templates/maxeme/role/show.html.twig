@@ -49,7 +49,7 @@
                     <thead><tr><th>Route</th><th>Path</th><th>Methods</th><th>Requires</th><th>Access</th></tr></thead>
                     {% for area, rows in routes %}
                         <tbody>
-                            <tr class="mx-group-row"><th colspan="5">{{ areas[area] }}</th></tr>
+                            <tr class="mx-group-row"><th colspan="5">{{ areas[area] ?? area }}</th></tr>
                             {% for row in rows %}
                                 <tr class="{{ row.allowed ? '' : 'mx-denied' }}">
                                     <td data-label="Route"><code>{{ row.route.name }}</code></td>

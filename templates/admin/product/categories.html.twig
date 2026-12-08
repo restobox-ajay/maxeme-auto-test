@@ -10,7 +10,7 @@
             </div>
             <div class="panel-actions">
                 <a class="button back-button" href="{{ path('admin_dashboard') }}">Back</a>
-                <a class="button primary" href="{{ path('admin_category_create') }}">Add category</a>
+                {% if can_open('admin_category_create') %}<a class="button primary" href="{{ path('admin_category_create') }}">Add category</a>{% endif %}
             </div>
         </div>
     </section>

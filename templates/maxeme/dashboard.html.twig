@@ -6,7 +6,7 @@
 {% block title %}Dashboard | {{ site_name() }}{% endblock %}
 
 {% macro customer(client) -%}
-    {%- if client %}<a href="{{ path('maxeme_client_show', { id: client.id }) }}">{{ client.fullName }}</a>{% else %}<span class="mx-muted-cell">—</span>{% endif -%}
+    {%- if client and is_granted('/people/view') %}<a href="{{ path('maxeme_client_show', { id: client.id }) }}">{{ client.fullName }}</a>{% elseif client %}{{ client.fullName }}{% else %}<span class="mx-muted-cell">—</span>{% endif -%}
 {%- endmacro %}
 
 {% block admin_body %}
@@ -32,7 +32,7 @@
                                     <td data-label="Vehicle">{{ appointment.vehicle ? appointment.vehicle.fullName : '—' }}</td>
                                     <td data-label="Job">{{ (ro ? ro.name : null) ?: (appointment.note|default('')|length > 60 ? appointment.note|slice(0, 60) ~ '…' : appointment.note) }}</td>
                                     <td data-label="Status"><span class="badge mx-appt-badge appt-{{ appointment.status.value }}">{{ appointment.status.label }}</span></td>
-                                    <td data-label="Repair order" class="mx-nowrap">{% if ro %}<a href="{{ path('maxeme_repair_order_edit', { id: ro.id }) }}">{{ ro_number(ro) }}</a>{% else %}<span class="mx-muted-cell">—</span>{% endif %}</td>
+                                    <td data-label="Repair order" class="mx-nowrap">{% if ro %}<a href="{{ ro_url(ro) }}">{{ ro_number(ro) }}</a>{% else %}<span class="mx-muted-cell">—</span>{% endif %}</td>
                                     <td data-label="$" class="num">{{ ro ? mx.money(ro.total) : '—' }}</td>
                                 </tr>
                             {% endfor %}
@@ -51,7 +51,7 @@
                         <tbody>
                             {% for ro in inShop %}
                                 <tr>
-                                    <td data-label="Repair order"><a class="mx-nowrap" href="{{ path('maxeme_repair_order_edit', { id: ro.id }) }}">{{ ro_number(ro) }}</a>{% if ro.name %}<div class="muted-line">{{ ro.name }}</div>{% endif %}</td>
+                                    <td data-label="Repair order"><a class="mx-nowrap" href="{{ ro_url(ro) }}">{{ ro_number(ro) }}</a>{% if ro.name %}<div class="muted-line">{{ ro.name }}</div>{% endif %}</td>
                                     <td data-label="Customer">{{ _self.customer(ro.client) }}</td>
                                     <td data-label="Vehicle">{{ ro.vehicle ? ro.vehicle.fullName : '—' }}</td>
                                     <td data-label="Status"><span class="badge {{ ro.status.badge }}">{{ ro.status.label }}</span></td>
@@ -77,7 +77,7 @@
                                 {% set ro = row.repairOrder %}
                                 {% set invoice = row.invoice %}
                                 <tr>
-                                    <td data-label="Repair order" class="mx-nowrap"><a href="{{ path('maxeme_repair_order_edit', { id: ro.id }) }}">{{ ro_number(ro) }}</a></td>
+                                    <td data-label="Repair order" class="mx-nowrap"><a href="{{ ro_url(ro) }}">{{ ro_number(ro) }}</a></td>
                                     <td data-label="Customer">{{ _self.customer(ro.client) }}</td>
                                     <td data-label="Phone" class="mx-nowrap">{{ ro.client ? (ro.client.phone1 ?: ro.client.phone2 ?: ro.client.phone3 ?: '—') : '—' }}</td>
                                     <td data-label="Vehicle">{{ ro.vehicle ? ro.vehicle.fullName : '—' }}</td>

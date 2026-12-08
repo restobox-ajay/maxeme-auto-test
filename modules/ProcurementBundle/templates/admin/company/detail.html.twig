@@ -11,6 +11,8 @@
     they appear below, each with what stands in for it for now.
 #}
 {% block admin_body %}
+    {# Edit actions only for a role that may edit vendors (RBAC /parts/edit); view roles just read. #}
+    {% set canEdit = can_open('admin_bundle_procurement_vendor_edit') %}
 
     <section class="company-detail-titlebar">
         <div>
@@ -18,10 +20,11 @@
         </div>
         <div class="company-detail-actions">
             <a class="button back-button" href="{{ path('admin_bundle_procurement_vendors') }}">Back</a>
-            <a class="button outline" href="{{ path('admin_bundle_procurement_vendor_edit', {id: vendor.id}) }}">Edit</a>
+            {% if canEdit %}<a class="button outline" href="{{ path('admin_bundle_procurement_vendor_edit', {id: vendor.id}) }}">Edit</a>{% endif %}
             {# Logs and Delete (Maxeme mockup); Delete is refused while anything uses the vendor. #}
             {% if is_granted('/log/view') %}<a class="button outline" href="{{ path('maxeme_activity_log_index', {record: 'Vendor', id: vendor.id}) }}">Logs</a>{% endif %}
-            {% if vendor.status == 'Inactive' %}
+            {% if not canEdit %}
+            {% elseif vendor.status == 'Inactive' %}
                 <button class="button primary js-company-status" type="button"
                         data-action="activate"
                         data-url="{{ path('admin_bundle_procurement_vendor_activate', {id: vendor.id}) }}"
@@ -36,6 +39,7 @@
                         data-confirm-note="It drops out of every vendor picker; documents already raised are unaffected."
                         data-item="{{ vendor.name }}">Deactivate</button>
             {% endif %}
+            {% if canEdit %}
             <button type="button" class="button danger js-post-action"
                     data-url="{{ path('admin_bundle_procurement_vendor_delete', {id: vendor.id}) }}"
                     data-token="{{ csrf_token_value() }}"
@@ -44,14 +48,15 @@
                     data-confirm-before="Delete "
                     data-item="{{ vendor.name }}"
                     data-confirm-after="? Its contacts, addresses and notes go with it. A vendor still used by a product or a document cannot be deleted.">Delete</button>
+            {% endif %}
         </div>
     </section>
 
     <nav class="company-action-links order-tab-nav" aria-label="Vendor detail actions">
         <a class="button is-current" href="{{ path('admin_bundle_procurement_vendor', {id: vendor.id}) }}">View</a>
-        <a class="button" href="{{ path('admin_bundle_procurement_vendor_edit', {id: vendor.id}) }}">Edit Profile</a>
+        {% if canEdit %}<a class="button" href="{{ path('admin_bundle_procurement_vendor_edit', {id: vendor.id}) }}">Edit Profile</a>{% endif %}
         <a class="button" href="{{ path('admin_bundle_procurement_vendor_address_book', {id: vendor.id}) }}">Address Book</a>
-        <a class="button" href="{{ path('admin_bundle_procurement_vendor_address_form', {id: vendor.id}) }}">Add Address</a>
+        {% if canEdit %}<a class="button" href="{{ path('admin_bundle_procurement_vendor_address_form', {id: vendor.id}) }}">Add Address</a>{% endif %}
         <span class="company-action-more row-action-menu">
             <button class="mini-action row-action-toggle" type="button" aria-expanded="false" aria-label="More vendor actions"></button>
             <span class="row-action-dropdown company-action-dropdown">
@@ -165,7 +170,7 @@
                 <div class="table-header">
                     <h2>Contacts <span class="badge">{{ contacts|length }}</span></h2>
                     {# Opens a dialog on this page (Maxeme mockup); the form posts to the same Add Contact action. #}
-                    <button type="button" class="button primary company-card-action" data-modal-open="#vendorContactModal">Add Contact</button>
+                    {% if canEdit %}<button type="button" class="button primary company-card-action" data-modal-open="#vendorContactModal">Add Contact</button>{% endif %}
                 </div>
                 <table class="admin-grid-table">
                     <tbody>
@@ -189,7 +194,7 @@
                         <h2>Notes</h2>
                         <p>Only admin can see these. The vendor cannot see these notes.</p>
                     </div>
-                    <button class="button primary js-note-modal-open" type="button">Add Note</button>
+                    {% if canEdit %}<button class="button primary js-note-modal-open" type="button">Add Note</button>{% endif %}
                 </div>
                 <div class="notes-list" data-vendor-id="{{ vendor.id }}">
                     {% if notes is not empty %}
@@ -199,6 +204,7 @@
                                     <span class="note-entry-text">{{ entry.text|nl2br }}</span>
                                     <span class="note-entry-date">{{ entry.createdAt|date('M j, Y g:i A') }}{% if entry.userName %} — {{ entry.userName }}{% endif %}</span>
                                 </div>
+                                {% if canEdit %}
                                 <div class="note-entry-actions">
                                     <button class="table-action js-note-edit" type="button">Edit</button>
                                     <button class="table-action danger js-note-delete" type="button"
@@ -209,12 +215,14 @@
                                     data-url="{{ path('admin_bundle_procurement_vendor_note_delete', {id: vendor.id}) }}"
                                     data-id="{{ entry.id }}"
                                     aria-label="Delete note">×</button>
+                                {% endif %}
                             </div>
                         {% endfor %}
                     {% else %}
                         <p class="notes-empty">No notes yet.</p>
                     {% endif %}
                 </div>
+                {% if canEdit %}
                 <div class="notes-add">
                     <p class="notes-add-label">Add Note</p>
                     <form class="notes-form" method="post" action="{{ path('admin_bundle_procurement_vendor_note_add', {id: vendor.id}) }}">
@@ -223,6 +231,7 @@
                         <button class="button primary" type="submit">Save</button>
                     </form>
                 </div>
+                {% endif %}
             </article>
         </aside>
     </section>
@@ -233,6 +242,7 @@
        pass; see the delivery report for the question of whether/where it needs one. The route
        itself is untouched and still works. #}
 
+    {% if canEdit %}
     <div class="admin-modal-overlay" id="vendorContactModal" role="dialog" aria-modal="true" aria-labelledby="vendorContactModalLabel">
         <div class="admin-modal mx-modal-wide">
             <div class="mx-modal-head">
@@ -275,4 +285,5 @@
             </div>
         </form>
     </div>
+    {% endif %}
 {% endblock %}

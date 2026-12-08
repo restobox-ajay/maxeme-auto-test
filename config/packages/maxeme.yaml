@@ -98,8 +98,9 @@ parameters:
             - admin_bundle_procurement_vendors
             - admin_bundle_procurement_vendor
             - admin_bundle_procurement_vendor_address_book
-        /parts/edit:
+            # The user's own column choice on the product grid (setting it for everyone stays Tech Support).
             - admin_product_detail_columns_save
+        /parts/edit:
             - admin_product_inventory_create
             - admin_product_inventory_update
             - admin_product_delete

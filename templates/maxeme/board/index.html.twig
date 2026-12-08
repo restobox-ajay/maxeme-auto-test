@@ -40,7 +40,7 @@
                     {% for card in column.cards %}
                         {% set repairOrder = card.repairOrder %}
                         <div class="mx-kb-card" {{ canMove ? 'draggable="true"' }} data-id="{{ repairOrder.id }}">
-                            <div class="mx-kb-top"><a href="{{ path('maxeme_repair_order_edit', { id: repairOrder.id }) }}">{{ ro_number(repairOrder) }}</a><span class="mx-kb-total">${{ mx.money(repairOrder.total) }}</span></div>
+                            <div class="mx-kb-top"><a href="{{ ro_url(repairOrder) }}">{{ ro_number(repairOrder) }}</a><span class="mx-kb-total">${{ mx.money(repairOrder.total) }}</span></div>
                             <div class="mx-kb-name">{{ repairOrder.name ?: (repairOrder.concern ?: 'No repair name') }}</div>
                             <div class="mx-kb-meta">{{ repairOrder.client ? repairOrder.client.fullName : '—' }}</div>
                             {% if repairOrder.vehicle %}<div class="mx-kb-meta">{{ repairOrder.vehicle.fullName }}{{ repairOrder.vehicle.licensePlate ? ' · ' ~ repairOrder.vehicle.licensePlate }}</div>{% endif %}
@@ -83,10 +83,10 @@
                         {% for row in rows %}
                             {% set repairOrder = row.repairOrder %}
                             <tr id="board_row_{{ repairOrder.id }}">
-                                <td class="mx-nowrap"><a href="{{ path('maxeme_repair_order_edit', { id: repairOrder.id }) }}">{{ ro_number(repairOrder) }}</a></td>
+                                <td class="mx-nowrap"><a href="{{ ro_url(repairOrder) }}">{{ ro_number(repairOrder) }}</a></td>
                                 <td class="mx-nowrap">{% if row.appointment %}{{ row.appointment.startTime|date('m/d/Y g:i A') }}{% else %}<span class="muted-line">No appointment</span>{% endif %}</td>
                                 <td>{% if row.appointment %}<span class="badge mx-appt-badge appt-{{ row.appointment.status.value }}">{{ row.appointment.status.label }}</span>{% else %}<span class="mx-muted-cell">—</span>{% endif %}</td>
-                                <td>{% if repairOrder.client %}<a href="{{ path('maxeme_client_show', { id: repairOrder.client.id }) }}">{{ repairOrder.client.fullName }}</a>{% else %}<span class="mx-muted-cell">—</span>{% endif %}</td>
+                                <td>{% if repairOrder.client and is_granted('/people/view') %}<a href="{{ path('maxeme_client_show', { id: repairOrder.client.id }) }}">{{ repairOrder.client.fullName }}</a>{% elseif repairOrder.client %}{{ repairOrder.client.fullName }}{% else %}<span class="mx-muted-cell">—</span>{% endif %}</td>
                                 <td>{{ repairOrder.vehicle ? repairOrder.vehicle.fullName : '—' }}{% if repairOrder.vehicle and repairOrder.vehicle.licensePlate %}<div class="muted-line">{{ repairOrder.vehicle.licensePlate }}</div>{% endif %}</td>
                                 <td>{{ repairOrder.name ?: '—' }}</td>
                                 <td><span class="badge {{ repairOrder.status.badge }}">{{ repairOrder.status.label }}</span></td>

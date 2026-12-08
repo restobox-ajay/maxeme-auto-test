@@ -81,7 +81,7 @@
                             <option value="{{ repairOrder.id }}" data-technician="{{ repairOrder.masterTechnician ? repairOrder.masterTechnician.id }}" {{ data.repairOrderId == repairOrder.id ~ '' ? 'selected' }}>{{ ro_number(repairOrder) }}{{ repairOrder.name ? ' · ' ~ (repairOrder.name|length > 40 ? repairOrder.name|slice(0, 40) ~ '…' : repairOrder.name) }}{{ repairOrder.vehicle ? ' · ' ~ repairOrder.vehicle.fullName }} · {{ repairOrder.status.label }}</option>
                         {% endfor %}
                     </select>
-                    {% if isEdit and appointment.repairOrder %}<a class="muted-line" href="{{ path('maxeme_repair_order_edit', { id: appointment.repairOrder.id }) }}">Open {{ ro_number(appointment.repairOrder) }}</a>{% endif %}
+                    {% if isEdit and appointment.repairOrder %}<a class="muted-line" href="{{ ro_url(appointment.repairOrder) }}">Open {{ ro_number(appointment.repairOrder) }}</a>{% endif %}
                 </label>
                 {% if isEdit %}
                     <label for="appointment_status">Status:

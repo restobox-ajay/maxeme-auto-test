@@ -87,7 +87,7 @@
                     </div>
                     <div id="ro-client-info" class="mx-ro-info" {{ client is null or data.clientId == 'new' ? 'hidden' }}>
                         {% if client %}
-                            <div><a href="{{ path('maxeme_client_show', { id: client.id }) }}">{{ client.fullName }}</a></div>
+                            <div>{% if is_granted('/people/view') %}<a href="{{ path('maxeme_client_show', { id: client.id }) }}">{{ client.fullName }}</a>{% else %}{{ client.fullName }}{% endif %}</div>
                             {% for n, phone in client.shownPhones %}<div>Phone {{ n }}: {{ phone|phone }}</div>{% endfor %}
                             {% if client.email %}<div>{{ client.email }}</div>{% endif %}
                         {% endif %}

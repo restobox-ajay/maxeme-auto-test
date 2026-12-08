@@ -13,9 +13,9 @@
 
     <nav class="company-action-links" aria-label="Vendor detail actions">
         <a class="button" href="{{ path('admin_bundle_procurement_vendor', {id: vendor.id}) }}">View</a>
-        <a class="button" href="{{ path('admin_bundle_procurement_vendor_edit', {id: vendor.id}) }}">Edit Profile</a>
+        {% if can_open('admin_bundle_procurement_vendor_edit') %}<a class="button" href="{{ path('admin_bundle_procurement_vendor_edit', {id: vendor.id}) }}">Edit Profile</a>{% endif %}
         <a class="button is-current" href="{{ path('admin_bundle_procurement_vendor_address_book', {id: vendor.id}) }}">Address Book</a>
-        <a class="button primary" href="{{ path('admin_bundle_procurement_vendor_address_form', {id: vendor.id}) }}">Add Address</a>
+        {% if can_open('admin_bundle_procurement_vendor_address_form') %}<a class="button primary" href="{{ path('admin_bundle_procurement_vendor_address_form', {id: vendor.id}) }}">Add Address</a>{% endif %}
     </nav>
 
     <section class="address-book-grid vendor-address-book-grid">
@@ -34,7 +34,7 @@
                     <h2>All Addresses</h2>
                     <p>{{ addresses|length }} saved {{ addresses|length == 1 ? 'address' : 'addresses' }}</p>
                 </div>
-                <a class="button primary company-card-action" href="{{ path('admin_bundle_procurement_vendor_address_form', {id: vendor.id}) }}">Add Address</a>
+                {% if can_open('admin_bundle_procurement_vendor_address_form') %}<a class="button primary company-card-action" href="{{ path('admin_bundle_procurement_vendor_address_form', {id: vendor.id}) }}">Add Address</a>{% endif %}
             </div>
 
             {# `is not empty`, not a bare truthiness check: `addresses` is the vendor's own Doctrine

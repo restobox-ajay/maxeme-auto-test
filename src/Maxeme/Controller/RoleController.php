@@ -65,7 +65,9 @@ final class RoleController extends AbstractController
             'roles' => StaffRole::cases(),
             'permissions' => $this->report->permissions($role),
             'levels' => $this->report->levels($role),
-            'areas' => Permission::AREAS + ['public' => 'Public (no sign-in)'],
+            // A route that needs a role rather than a permission (the Tech Support page scripts) is
+            // grouped under that role's name; without the label the page failed for the roles that reach it.
+            'areas' => Permission::AREAS + ['public' => 'Public (no sign-in)', StaffRole::TechSupport->value => 'Tech Support only'],
             'routes' => $routes,
             'onlyAllowed' => $onlyAllowed,
             'allowedRoutes' => $this->report->allowedRouteCount($role),

@@ -20,8 +20,9 @@
     filters: filters|default({})
 } %}
 <div class="switch-nav" role="navigation" aria-label="Product admin pages">
-    <a class="button primary" href="{{ path('admin_product_inventory_create', {redirect: addProductRedirect}) }}">Add Product</a>
-    <a class="button outline" href="{{ path('admin_product_price_index', navQuery) }}">Pricing</a>
+    {# Each tab only for a role that may open it (Maxeme RBAC: Pricing and Inventory grids are Super Admin only). #}
+    {% if can_open('admin_product_inventory_create') %}<a class="button primary" href="{{ path('admin_product_inventory_create', {redirect: addProductRedirect}) }}">Add Product</a>{% endif %}
+    {% if can_open('admin_product_price_index') %}<a class="button outline" href="{{ path('admin_product_price_index', navQuery) }}">Pricing</a>{% endif %}
     <a class="button outline" href="{{ path('admin_product_detail_index', navQuery) }}">Details</a>
-    <a class="button outline" href="{{ path('admin_inventory_index', navQuery) }}">Inventory</a>
+    {% if can_open('admin_inventory_index') %}<a class="button outline" href="{{ path('admin_inventory_index', navQuery) }}">Inventory</a>{% endif %}
 </div>

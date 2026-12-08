@@ -17,7 +17,7 @@
             </div>
             <div class="panel-actions">
                 <a class="button back-button" href="{{ path('admin_product_detail_index') }}">Back</a>
-                <a class="button primary" href="{{ path('admin_product_unit_of_measure_new') }}">Add a unit</a>
+                {% if can_open('admin_product_unit_of_measure_new') %}<a class="button primary" href="{{ path('admin_product_unit_of_measure_new') }}">Add a unit</a>{% endif %}
             </div>
         </div>
     </section>

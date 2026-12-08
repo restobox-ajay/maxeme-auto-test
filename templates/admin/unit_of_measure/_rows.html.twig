@@ -22,11 +22,11 @@
             <details class="row-action-menu no-js-row-actions">
                 <summary class="button outline mx-btn-sm" aria-label="Actions for {{ row.unit.code }}">Actions</summary>
                 <div class="row-action-dropdown">
-                    <a href="{{ path('admin_product_unit_of_measure_edit', {id: row.unit.id}) }}">Edit</a>
+                    {% if can_open('admin_product_unit_of_measure_edit') %}<a href="{{ path('admin_product_unit_of_measure_edit', {id: row.unit.id}) }}">Edit</a>{% endif %}
                     {# Offered only where UnitOfMeasureService would allow it, so the menu does not
                        hold a button whose only outcome is a refusal. The service refuses it again
                        regardless — the guard is there, not here. #}
-                    {% if row.references|length == 0 %}
+                    {% if row.references|length == 0 and can_open('admin_product_unit_of_measure_delete') %}
                         <form method="post" action="{{ path('admin_product_unit_of_measure_delete', {id: row.unit.id}) }}">
                             {{ csrf_field() }}
                             <button class="danger" type="submit">Delete</button>
