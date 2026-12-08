@@ -21,3 +21,4 @@
     {% for name, value in hidden|default({}) %}{% if value is not null and value != '' %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endif %}{% endfor %}
     <button class="button primary" type="submit">Run</button>
 </div>
+{% if period.notice %}<div class="alert warning mx-period-notice" role="alert">{{ period.notice }}</div>{% endif %}

@@ -2521,6 +2521,16 @@ p {
     color: #0369a1;
 }
 
+.alert.warning {
+    border-color: rgba(217, 119, 6, 0.4);
+    background: #fffbeb;
+    color: #92400e;
+}
+
+.mx-period-notice {
+    margin-top: 8px;
+}
+
 .flash {
     padding: 12px 14px;
     border-radius: var(--radius-md);

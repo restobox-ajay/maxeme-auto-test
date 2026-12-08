@@ -23,7 +23,8 @@
             {% else %}Each payment on the day it was taken, deposits and part payments included. Subtotal is before tax and includes fees and discounts; a part payment's Subtotal and Taxes are its share of the invoice's.{% endif %}
         </p>
         <p class="muted-line mx-board-note" id="payment-by-method">With tax, by payment method:
-            {% for item in result.byMethod %}<strong>{{ item.method.name }}</strong> {{ mx.money(item.total) }} ({{ item.count }}){{ not loop.last ? ' · ' }}{% else %}no payments in this period{% endfor %}
+            {% for item in result.byMethod %}<strong>{{ item.method.name }}</strong> {{ mx.money(item.total) }} ({{ item.count }}){{ not loop.last ? ' · ' }}{% else %}{{ result.noMethod.count ? '' : 'no payments in this period' }}{% endfor %}
+            {%- if result.noMethod.count %}{{ result.byMethod is not empty ? ' · ' }}<strong title="Small balances closed with Write off, or old invoices with no method: not money taken, but in the table and the Overall">Written off / no method</strong> {{ mx.money(result.noMethod.total) }} ({{ result.noMethod.count }}){% endif %}
         </p>
 
         <div class="wide-table-wrap">

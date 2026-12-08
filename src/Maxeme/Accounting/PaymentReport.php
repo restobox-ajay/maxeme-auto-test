@@ -44,7 +44,7 @@ final class PaymentReport
      * @param list<PaymentType> $methods the ticked ones; none = every method
      * @param list<PaymentType> $allMethods every method, for the per-method totals
      *
-     * @return array{rows: list<array{invoice: Invoice, date: \DateTimeImmutable, amounts: array<string, string>, method: string, partial: bool}>, totals: array<string, string>, byMethod: list<array{method: PaymentType, count: int, total: string}>, unpaid: list<Invoice>}
+     * @return array{rows: list<array{invoice: Invoice, date: \DateTimeImmutable, amounts: array<string, string>, method: string, partial: bool}>, totals: array<string, string>, byMethod: list<array{method: PaymentType, count: int, total: string}>, noMethod: array{count: int, total: string}, unpaid: list<Invoice>}
      */
     public function run(ReportPeriod $period, array $methods, array $allMethods): array
     {
@@ -52,15 +52,27 @@ final class PaymentReport
         $rows = [];
         $totals = array_fill_keys(array_keys(self::AMOUNTS), 0);
         $byMethod = [];
-        $add = static function (Invoice $invoice, \DateTimeImmutable $date, array $split, ?PaymentType $type, string $method, bool $partial) use (&$rows, &$totals, &$byMethod, $picked): void {
+        // QA 666: entries with no method (small balances written off, QA #2) are counted apart, so the
+        // per-method line plus "Written off" adds up to the table's count and its Overall.
+        $noMethod = ['count' => 0, 'cents' => 0];
+        $add = static function (Invoice $invoice, \DateTimeImmutable $date, array $split, ?PaymentType $type, string $method, bool $partial) use (&$rows, &$totals, &$byMethod, &$noMethod, $picked): void {
             $methodId = $type?->getId();
+            if ($picked !== [] && !\in_array($methodId, $picked, true)) {
+                if ($methodId !== null) {
+                    $byMethod[$methodId] ??= ['count' => 0, 'cents' => 0];
+                    ++$byMethod[$methodId]['count'];
+                    $byMethod[$methodId]['cents'] += $split['total'];
+                }
+
+                return;
+            }
             if ($methodId !== null) {
                 $byMethod[$methodId] ??= ['count' => 0, 'cents' => 0];
                 ++$byMethod[$methodId]['count'];
                 $byMethod[$methodId]['cents'] += $split['total'];
-            }
-            if ($picked !== [] && !\in_array($methodId, $picked, true)) {
-                return;
+            } else {
+                ++$noMethod['count'];
+                $noMethod['cents'] += $split['total'];
             }
             foreach ($totals as $key => $sum) {
                 $totals[$key] = $sum + $split[$key];
@@ -121,6 +133,7 @@ final class PaymentReport
             'rows' => $rows,
             'totals' => array_map(Money::fromCents(...), $totals),
             'byMethod' => $perMethod,
+            'noMethod' => ['count' => $noMethod['count'], 'total' => Money::fromCents($noMethod['cents'])],
             // Nothing paid yet: only shown when no method is picked (they have none yet).
             'unpaid' => $picked === [] ? $unpaid : [],
         ];

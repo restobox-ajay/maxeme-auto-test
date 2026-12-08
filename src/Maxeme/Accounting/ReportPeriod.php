@@ -16,9 +16,14 @@ final class ReportPeriod
 {
     private const FORMAT = 'Y-m-d';
 
+    /**
+     * @param ?string $notice QA 667: what was changed from the dates asked for (swapped, or not a date),
+     *                        shown above the report so nobody reads another period's totals unawares
+     */
     private function __construct(
         public readonly \DateTimeImmutable $from,
         public readonly \DateTimeImmutable $to,
+        public readonly ?string $notice = null,
     ) {
     }
 
@@ -26,10 +31,25 @@ final class ReportPeriod
     public static function fromRequest(Request $request, \DateTimeZone $timezone, string $defaultFrom = 'today'): self
     {
         $today = new \DateTimeImmutable('today', $timezone);
-        $from = self::date((string) $request->query->get('from', ''), $timezone) ?? $today->modify($defaultFrom);
-        $to = self::date((string) $request->query->get('to', ''), $timezone) ?? $today;
+        $fromText = trim((string) $request->query->get('from', ''));
+        $toText = trim((string) $request->query->get('to', ''));
+        $from = self::date($fromText, $timezone);
+        $to = self::date($toText, $timezone);
+        $notices = [];
+        if ($fromText !== '' && $from === null) {
+            $notices[] = sprintf('From "%s" is not a date, so the default start is used.', mb_substr($fromText, 0, 20));
+        }
+        if ($toText !== '' && $to === null) {
+            $notices[] = sprintf('To "%s" is not a date, so today is used.', mb_substr($toText, 0, 20));
+        }
+        $from ??= $today->modify($defaultFrom);
+        $to ??= $today;
+        if ($to < $from) {
+            $notices[] = sprintf('From was after To, so they were swapped: showing %s to %s.', $to->format(self::FORMAT), $from->format(self::FORMAT));
+            [$from, $to] = [$to, $from];
+        }
 
-        return $to < $from ? new self($to, $from) : new self($from, $to);
+        return new self($from, $to, $notices !== [] ? implode(' ', $notices) : null);
     }
 
     /**
@@ -48,7 +68,7 @@ final class ReportPeriod
             return $period;
         }
 
-        return new self($latest->modify('first day of this month'), $latest);
+        return new self($latest->modify('first day of this month'), $latest, $period->notice);
     }
 
     /** The first instant of From, in UTC. */
