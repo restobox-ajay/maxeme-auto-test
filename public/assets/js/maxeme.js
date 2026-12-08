@@ -715,6 +715,11 @@
 
     var MONEY = /^\s*(-?)\s*\$?\s*(-?)\s*(\d{1,3}(?:,\d{3})+|\d+)(\.\d+)?\s*$/;
     function tidy(input) {
+        // QA 671: any formatted field (quantity, mileage, ...) drops spaces around it, a pasted
+        // non-breaking one included, so " 2 " is 2 and not "invalid".
+        var trimmed = input.value.replace(/^[\s ]+|[\s ]+$/g, '');
+        if (trimmed !== input.value) { input.value = trimmed; }
+        if (!input.matches('input[data-input-rule="money"], input[data-input-rule="signed_money"]')) { return; }
         var match = MONEY.exec(input.value);
         if (!match || (match[1] && match[2])) { return; }
         var clean = match[1] + match[2] + match[3].replace(/,/g, '') + (match[4] || '');
@@ -722,10 +727,15 @@
     }
     document.addEventListener('focusout', function (event) {
         var input = event.target;
-        if (input.matches && input.matches('input[data-input-rule="money"], input[data-input-rule="signed_money"]')) { tidy(input); }
+        if (input.matches && input.matches('input[data-input-rule]')) { tidy(input); }
     });
     document.addEventListener('keydown', function (event) {
         var input = event.target;
-        if (event.key === 'Enter' && input.matches && input.matches('input[data-input-rule="money"], input[data-input-rule="signed_money"]')) { tidy(input); }
+        if (event.key === 'Enter' && input.matches && input.matches('input[data-input-rule]')) { tidy(input); }
+    }, true);
+    // Before the browser checks the patterns on Save.
+    document.addEventListener('click', function (event) {
+        var button = event.target.closest && event.target.closest('button[type="submit"], button:not([type]), input[type="submit"]');
+        if (button && button.form) { button.form.querySelectorAll('input[data-input-rule]').forEach(tidy); }
     }, true);
 }());

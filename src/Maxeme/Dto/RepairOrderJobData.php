@@ -28,7 +28,14 @@ final class RepairOrderJobData
     /** A blank price is 0.00, as its placeholder shows (QA #23); listFromRequest fills it in. */
     #[Assert\NotBlank(message: 'Enter the service price.')]
     #[Formatted(InputRule::SignedMoney)]
+    #[Assert\Range(min: -self::MAX_PRICE, max: self::MAX_PRICE, notInRangeMessage: 'A service price is at most $99,999.99 (either way). Check the amount.')]
     public ?string $price = null;
+
+    /** QA 670: the largest service price (99999999.99 made a $336M repair order). */
+    public const MAX_PRICE = 99999.99;
+
+    /** QA 669: the price was left blank, so it is saved as 0.00 (QA #23) and the page says so. */
+    public bool $priceWasBlank = false;
 
     /** QA #46: marked Declined on the page: on save it leaves the repair order for the declined-work list. */
     public bool $declined = false;
@@ -83,8 +90,12 @@ final class RepairOrderJobData
             }
             // QA #23: a service with no default price showed a grey "0.00" and then Save said "Enter
             // the service price". Staff read it as 0, so a blank price is the 0.00 it shows.
+            $job->priceWasBlank = $job->price === null;
             $job->price ??= '0.00';
             $job->quantity ??= '1';
+            // QA 671: a pasted " 2 " (a non-breaking space too) is 2.
+            $job->quantity = preg_replace('/^[\s\x{00A0}]+|[\s\x{00A0}]+$/u', '', $job->quantity) ?? $job->quantity;
+            $job->price = preg_replace('/^[\s\x{00A0}]+|[\s\x{00A0}]+$/u', '', $job->price) ?? $job->price;
             \App\Maxeme\Validation\FormattedInput::normalize($job);
             $jobs[] = $job;
         }

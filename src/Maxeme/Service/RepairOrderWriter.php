@@ -83,6 +83,14 @@ final class RepairOrderWriter
             return ['status' => sprintf('%s is paid, so it is locked. Mark its invoice unpaid or cancelled first (a refund) and it unlocks.', $this->numbers->repairOrderNumber($repairOrder))];
         }
         $errors = FieldErrors::from($this->validator->validate($data));
+        // QA 668: Odometer in / out as on the vehicle form (a whole number, not negative, at most
+        // 9,999,999). An old repair order's free text ("76426 miles") left as it was still saves.
+        foreach (['mileage' => $repairOrder->getMileage(), 'mileageOut' => $repairOrder->getMileageOut()] as $field => $saved) {
+            $typed = trim((string) $data->{$field});
+            if ($typed !== '' && $typed !== trim((string) $saved) && preg_match(\App\Maxeme\Validation\InputRule::Mileage->regex(), $typed) !== 1) {
+                $errors[$field] = sprintf('%s: %s', $field === 'mileage' ? 'Odometer in' : 'Odometer out', \App\Maxeme\Validation\InputRule::Mileage->message());
+            }
+        }
         $to = RepairOrderStatus::tryFrom((string) $data->status) ?? $repairOrder->getStatus();
         $from = $repairOrder->getStatus();
         // QA 678: the work done as saved, before this save changes the services' work statuses.

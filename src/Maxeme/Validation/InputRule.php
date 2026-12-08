@@ -31,7 +31,8 @@ enum InputRule: string
             self::PostalCode => '[A-Za-z][0-9][A-Za-z][ \-]?[0-9][A-Za-z][0-9]|[0-9]{5}(?:-[0-9]{4})?',
             // 17 characters since 1981, 11+ before; never I, O or Q.
             self::Vin => '[A-HJ-NPR-Za-hj-npr-z0-9]{11,17}',
-            self::Mileage => '[0-9]{1,3}(?:,?[0-9]{3}){0,2}',
+            // A whole number up to 9,999,999 (QA 668: 999999999 was taken).
+            self::Mileage => '[0-9]{1,3}(?:,?[0-9]{3})?|[0-9](?:,?[0-9]{3}){2}',
             self::LicensePlate => '[A-Za-z0-9][A-Za-z0-9 \-]{0,9}',
             self::Money => '[0-9]{1,8}(?:\.[0-9]{1,2})?',
             // A price that may be negative (a discount, a credit).
@@ -48,7 +49,7 @@ enum InputRule: string
             self::Phone => 'Enter a phone number with at least 7 digits, e.g. 604-285-8200.',
             self::PostalCode => 'Enter a postal code like V6X 2P9 (or a US ZIP like 98101).',
             self::Vin => 'A VIN is 11 to 17 letters and digits, without I, O or Q.',
-            self::Mileage => 'Enter the mileage as a whole number, e.g. 150000.',
+            self::Mileage => 'Enter the mileage as a whole number up to 9,999,999, e.g. 150000.',
             self::LicensePlate => 'A licence plate is up to 10 letters, digits, spaces and dashes.',
             self::Money => 'Enter an amount in dollars, e.g. 12.50.',
             self::SignedMoney => 'Enter an amount in dollars, e.g. 12.50 or -5.00.',

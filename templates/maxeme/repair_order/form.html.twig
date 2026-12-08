@@ -119,9 +119,9 @@
                         <input type="text" name="new_vehicle[vin]" value="{{ form.newVehicle.vin }}" placeholder="VIN" {{ input_rule('vin') }} aria-label="New vehicle VIN">
                     </div>
                     <label class="mx-ro-field"><span>Odometer in</span>
-                        <span class="mx-mileage"><input type="text" name="mileage" value="{{ data.mileage }}" maxlength="20" placeholder="Mileage"><select name="mileage_unit" class="mx-unit-select" aria-label="KM or miles"><option value="km">KM</option><option value="miles" {{ data.mileageUnit == 'miles' ? 'selected' }}>MILES</option></select></span>
+                        <span class="mx-mileage"><input type="text" name="mileage" value="{{ data.mileage }}" maxlength="20" inputmode="numeric" class="{{ errors.mileage is defined ? 'is-invalid' }}" placeholder="Mileage"><select name="mileage_unit" class="mx-unit-select" aria-label="KM or miles"><option value="km">KM</option><option value="miles" {{ data.mileageUnit == 'miles' ? 'selected' }}>MILES</option></select></span>
                     </label>
-                    <label class="mx-ro-field"><span>Odometer out</span><input type="text" name="mileage_out" value="{{ data.mileageOut }}" maxlength="20" placeholder="When the car leaves"></label>
+                    <label class="mx-ro-field"><span>Odometer out</span><input type="text" name="mileage_out" value="{{ data.mileageOut }}" maxlength="20" inputmode="numeric" class="{{ errors.mileageOut is defined ? 'is-invalid' }}" placeholder="When the car leaves"></label>
                     <label class="mx-ro-field"><span>Tag / Key</span><input type="text" name="tag_key" value="{{ data.tagKey }}" maxlength="60"></label>
                     {% if repairOrder.id %}
                         {# Spec item 19 (Asana 1221190185019821): the work order number can be changed. #}

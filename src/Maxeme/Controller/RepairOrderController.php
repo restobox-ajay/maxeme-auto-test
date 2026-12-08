@@ -293,6 +293,11 @@ final class RepairOrderController extends AbstractMaxemeController
             unset($errors[RepairOrderWriter::CONFIRM_MOVE]);
             if ($errors === []) {
                 $this->addFlash('success', sprintf('Repair order %s saved.', $this->numbers->repairOrderNumber($repairOrder)));
+                // QA 669: a service saved with no price entered is free: say so, so a forgotten price is seen.
+                $unpriced = array_map(static fn (\App\Maxeme\Dto\RepairOrderJobData $job): string => (string) $job->name, array_filter($form->jobs, static fn (\App\Maxeme\Dto\RepairOrderJobData $job): bool => $job->priceWasBlank && !$job->declined));
+                if ($unpriced !== []) {
+                    $this->addFlash('warning', sprintf('No price was entered for %s, so %s at $0.00. Enter a price if it is not free.', implode(', ', $unpriced), count($unpriced) === 1 ? 'it is charged' : 'they are charged'));
+                }
                 // Just Completed, with something to bill and no invoice yet: offer to issue it now (mockup 88ddf43).
                 $offer = !$wasDone && $repairOrder->getStatus() === RepairOrderStatus::Completed && !$this->invoicing->hasLiveInvoice($repairOrder)
                     && ($repairOrder->getJobs() !== [] || $repairOrder->getCharges() !== []);
