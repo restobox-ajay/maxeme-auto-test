@@ -62,6 +62,7 @@
           data-clients-url="{{ path('maxeme_repair_order_clients') }}"
           data-gst-rate="{{ repairOrder.gstRate }}" data-pst-rate="{{ repairOrder.pstRate }}">
         {{ csrf_field() }}
+        {% if editToken %}<input type="hidden" name="edit_token" value="{{ editToken }}">{% endif %}
         {% if fromAppointment|default(null) %}<input type="hidden" name="from_appointment" value="{{ fromAppointment.id }}">{% endif %}
 
         {# ── Customer · Vehicle · Visit ─────────────────────────────────────────── #}
