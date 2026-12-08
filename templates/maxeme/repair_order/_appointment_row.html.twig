@@ -10,7 +10,19 @@
         <td data-label="Duration"><span class="mx-appt-label">Appointment Duration</span> {{ (appointment.durationInHours * 2)|round / 2 }} hrs</td>
         <td data-label="Promised"><span class="mx-appt-label">Promised {{ number }} (ready for pickup)</span> {{ appointment.promisedAt ? appointment.promisedAt|date('M j, Y g:i A') : '—' }}</td>
         <td data-label="Status"><span class="badge">{{ appointment.status.label }}</span></td>
-        <td class="ctl muted-line">In the past, can't edit</td>
+        {% if not repairOrder.locked and appointment.status.value in ['no_show', 'new'] %}
+            {# QA 672: a customer late for today's slot after No Show was pressed: Undo No Show, then Check-in. The times stay as booked. #}
+            <td class="ctl"><div class="mx-actions">
+                {% if appointment.status.value == 'new' %}
+                    <button type="button" class="button mx-btn-sm primary js-post-action" data-reload
+                            data-url="{{ path('maxeme_repair_order_appointment_check_in', { id: repairOrder.id, appointmentId: appointment.id }) }}"
+                            data-token="{{ csrf_token_value() }}">Check-in</button>
+                {% endif %}
+                {% include 'maxeme/schedule/_status_buttons.html.twig' with { appointment: appointment } only %}
+            </div></td>
+        {% else %}
+            <td class="ctl muted-line">In the past, can't edit</td>
+        {% endif %}
     {% else %}
         <td data-label="Appointment">
             <input type="hidden" name="{{ base }}[id]" value="{{ data ? data.id }}">
