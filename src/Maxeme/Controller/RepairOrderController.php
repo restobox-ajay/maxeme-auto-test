@@ -71,6 +71,7 @@ final class RepairOrderController extends AbstractMaxemeController
         private readonly \App\Maxeme\Repository\DeclinedWorkRepository $declinedWork,
         private readonly \App\Maxeme\Document\DocumentNumberEditor $numberEditor,
         private readonly \App\Maxeme\Audit\HistorySentence $historySentence,
+        private readonly \App\Maxeme\Schedule\ScheduleCalendar $calendar,
     ) {
     }
 
@@ -293,6 +294,12 @@ final class RepairOrderController extends AbstractMaxemeController
             unset($errors[RepairOrderWriter::CONFIRM_MOVE]);
             if ($errors === []) {
                 $this->addFlash('success', sprintf('Repair order %s saved.', $this->numbers->repairOrderNumber($repairOrder)));
+                // QA 675: an appointment added or moved here over another booking is pointed out.
+                foreach ($this->writer->savedAppointments() as $saved) {
+                    if (($warning = $this->calendar->overlapWarning($saved) ?? $this->calendar->busyWarning($saved)) !== null) {
+                        $this->addFlash('warning', $warning);
+                    }
+                }
                 // QA 669: a service saved with no price entered is free: say so, so a forgotten price is seen.
                 $unpriced = array_map(static fn (\App\Maxeme\Dto\RepairOrderJobData $job): string => (string) $job->name, array_filter($form->jobs, static fn (\App\Maxeme\Dto\RepairOrderJobData $job): bool => $job->priceWasBlank && !$job->declined));
                 if ($unpriced !== []) {

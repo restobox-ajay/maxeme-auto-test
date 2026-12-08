@@ -9,6 +9,11 @@
     <button type="button" class="button mx-btn-sm outline js-post-action" data-reload
             data-url="{{ path('maxeme_appointment_status', { id: appointment.id, status: 'cancelled' }) }}" data-token="{{ csrf_token_value() }}"
             data-confirm-title="Cancel Appointment" data-confirm-before="Cancel the appointment on " data-item="{{ when }}" data-confirm-after="? It stays in the history.">Cancel</button>
+{% elseif appointment.status.value == 'no_show' %}
+    {# QA 672: the customer arrived late after No Show: back to New, then Check-in. #}
+    <button type="button" class="button mx-btn-sm outline js-post-action" data-reload
+            data-url="{{ path('maxeme_appointment_status', { id: appointment.id, status: 'new' }) }}" data-token="{{ csrf_token_value() }}"
+            data-confirm-title="Undo No Show" data-confirm-before="The customer for " data-item="{{ when }}" data-confirm-after=" came after all: book the appointment again so it can be checked in? The History keeps the No Show.">Undo No Show</button>
 {% elseif appointment.status.value == 'in_progress' %}
     <button type="button" class="button mx-btn-sm outline js-post-action" data-reload
             data-url="{{ path('maxeme_appointment_status', { id: appointment.id, status: 'extended' }) }}" data-token="{{ csrf_token_value() }}"

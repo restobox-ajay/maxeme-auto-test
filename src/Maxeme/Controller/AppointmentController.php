@@ -58,6 +58,12 @@ final class AppointmentController extends AbstractMaxemeController
 
     private function handle(Request $request, Client $client, ?Appointment $appointment): Response
     {
+        // QA 676: an inactive (deleted) client takes no new booking until reactivated.
+        if ($appointment === null && !$client->isActive()) {
+            $this->addFlash('error', 'This client is inactive (deleted), so no new appointment can be booked. Reactivate the client first.');
+
+            return $this->redirectToRoute('maxeme_client_show', ['id' => $client->getId()]);
+        }
         $data = $appointment !== null ? AppointmentData::fromAppointment($appointment, $this->settings) : new AppointmentData();
         // ?vehicle= picks the vehicle of a new appointment (the Service Reminder Queue's Book).
         $vehicleId = $appointment === null ? self::idParam($request->query, 'vehicle') : null;
@@ -81,7 +87,8 @@ final class AppointmentController extends AbstractMaxemeController
                         $made = $data->repairOrderId === AppointmentData::NEW_REPAIR_ORDER && $booked->getRepairOrder() !== null;
                         $this->addFlash('success', $made ? sprintf('Appointment booked. Repair order %s created.', $this->numbers->repairOrderNumber($booked->getRepairOrder())) : 'Appointment booked.');
                     }
-                    if (($busy = $this->calendar->busyWarning($appointment ?? $booked)) !== null) {
+                    // QA 675: the same car booked twice, or every bay taken, at that time; else a full slot.
+                    if (($busy = $this->calendar->overlapWarning($appointment ?? $booked) ?? $this->calendar->busyWarning($appointment ?? $booked)) !== null) {
                         $this->addFlash('warning', $busy);
                     }
 

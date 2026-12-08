@@ -601,6 +601,7 @@ final class RepairOrderWriter
             }
         }
 
+        $this->savedAppointments = [];
         foreach ($rows as $row) {
             $start = $this->schedule->toUtc((string) $row->start);
             $appointment = $row->id !== null ? $this->appointment($repairOrder, $row) : null;
@@ -608,15 +609,29 @@ final class RepairOrderWriter
                 ? (int) round((float) $row->duration * 3600)
                 : ($appointment !== null ? $appointment->getEndTime()->getTimestamp() - $appointment->getStartTime()->getTimestamp() : (int) (self::APPOINTMENT_HOURS * 3600));
             $end = $start->add(new \DateInterval(sprintf('PT%dS', $seconds)));
+            $moved = true;
             if ($appointment === null) {
                 $appointment = new Appointment($vehicle->getClient(), $vehicle, $start, $end);
                 $appointment->attachTo($repairOrder);
                 $this->entityManager->persist($appointment);
             } else {
+                $moved = $appointment->getStartTime() != $start || $appointment->getEndTime() != $end;
                 $appointment->reschedule($start, $end);
             }
             $appointment->setPromisedAt($row->promised !== null ? $this->schedule->toUtc($row->promised) : null);
+            if ($moved) {
+                $this->savedAppointments[] = $appointment;
+            }
         }
+    }
+
+    /** @var list<Appointment> the appointments the last save added or rescheduled (QA 675: checked for overlaps) */
+    private array $savedAppointments = [];
+
+    /** @return list<Appointment> */
+    public function savedAppointments(): array
+    {
+        return $this->savedAppointments;
     }
 
     private function appointment(RepairOrder $repairOrder, RepairOrderAppointmentData $row): ?Appointment

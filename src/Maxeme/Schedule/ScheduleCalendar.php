@@ -203,6 +203,28 @@ final class ScheduleCalendar
         return sprintf('Note: %d cars are now booked at %s on %s, more than the %d a time slot takes. Check the bays are free, or move one.', $count, $local->format('g:i A'), $local->format('m/d/Y'), $this->settings->busySlotCount);
     }
 
+    /**
+     * QA 675: an appointment saved over another one with no word. A warning (the booking stands)
+     * naming the same car's other booking at that time, or the bookings filling every bay then.
+     */
+    public function overlapWarning(Appointment $appointment): ?string
+    {
+        if (!$appointment->getStatus()->isPending()) {
+            return null;
+        }
+        $others = $this->appointments->overlapping($appointment);
+        $label = fn (Appointment $other): string => sprintf('%s-%s (%s)', $this->settings->toLocal($other->getStartTime())->format('m/d/Y g:i A'), $this->settings->toLocal($other->getEndTime())->format('g:i A'), trim($other->getClient()->getDisplayName()));
+        $sameCar = array_values(array_filter($others, static fn (Appointment $other): bool => $appointment->getVehicle() !== null ? $other->getVehicle() === $appointment->getVehicle() : $other->getClient() === $appointment->getClient()));
+        if ($sameCar !== []) {
+            return sprintf('Note: this car is already booked at that time: %s. Check it is not booked twice.', implode('; ', array_map($label, $sameCar)));
+        }
+        if (count($others) + 1 > $this->settings->busySlotCount) {
+            return sprintf('Note: %d cars are booked at overlapping times, more than the %d bays: %s. Check the bays are free, or move one.', count($others) + 1, $this->settings->busySlotCount, implode('; ', array_map($label, $others)));
+        }
+
+        return null;
+    }
+
     private function local(\DateTimeImmutable $time): string
     {
         return $this->settings->toLocal($time)->format(self::LOCAL);

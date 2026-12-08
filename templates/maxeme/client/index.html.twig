@@ -73,7 +73,7 @@
                                                 data-form-action="{{ path('maxeme_client_update', { id: client.id }) }}"
                                                 data-form-values="{{ form_values(client)|json_encode }}">Edit</button>
                                         {# QA #37: an inactive client is reactivated from its page, not deleted again. #}
-                                        {% if client.active %}{{ mx.delete_button(path('maxeme_client_delete', { id: client.id }), '#row_' ~ client.id, client.fullName, 'delete_client') }}{% else %}<span class="badge warn">Inactive</span>{% endif %}
+                                        {% if client.active %}{{ mx.delete_button(path('maxeme_client_delete', { id: client.id }), '#row_' ~ client.id, client.fullName, 'delete_client', 'The client is made inactive: hidden from the list and searches, with their vehicles, repair orders and invoices kept, and no new bookings until reactivated. Delete ') }}{% else %}<span class="badge warn">Inactive</span>{% endif %}
                                     {% endif %}
                                     {{ mx.logs_link(client) }}
                                 </div>

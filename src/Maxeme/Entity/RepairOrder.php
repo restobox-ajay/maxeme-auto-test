@@ -387,6 +387,21 @@ class RepairOrder implements HasNotes
     public function getQuoteApprovedVia(): ?QuoteApproval { return $this->quoteApprovedVia; }
     public function getQuoteDeclinedAt(): ?\DateTimeImmutable { return $this->quoteDeclinedAt; }
 
+    /**
+     * QA 674: the car has been checked in (an appointment In Progress or Extended). Check-in does not
+     * approve a quote (QA #22), so an estimate stays one; the page and the board show the car is here.
+     */
+    public function isCarCheckedIn(): bool
+    {
+        foreach ($this->appointments as $appointment) {
+            if (in_array($appointment->getStatus(), [AppointmentStatus::InProgress, AppointmentStatus::Extended], true)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /** The quote still waits on the customer's answer: Estimate Being Built or Pending on Estimate. */
     public function isQuoteOpen(): bool
     {

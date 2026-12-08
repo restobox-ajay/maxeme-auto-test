@@ -44,6 +44,11 @@
             {% endif %}
         </div>
     {% endif %}
+    {% if repairOrder.id and repairOrder.quoteOpen and repairOrder.carCheckedIn %}
+        {# QA 674: checked in, but the quote is not approved yet, so the status stays an estimate. #}
+        <div class="mx-alert mx-alert-warn" id="ro-car-here" role="status"><div><strong>The car is here (checked in).</strong>
+            <p class="muted-line">The quote is not approved yet, so the repair order stays {{ repairOrder.status.label }}. Approve the quote to start the work.</p></div></div>
+    {% endif %}
     {% if offerInvoice|default(false) %}
         {# Just Completed with no invoice yet (mockup 88ddf43). #}
         <div class="mx-alert mx-alert-warn" id="ro-offer-invoice" role="status">

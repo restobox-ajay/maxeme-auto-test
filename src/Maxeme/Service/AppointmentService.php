@@ -45,6 +45,11 @@ final class AppointmentService
      */
     public function book(Client $client, AppointmentData $data, ?AdminUser $user = null): Appointment
     {
+        // QA 676: a deleted (inactive) client is hidden from lists and searches: no new bookings until
+        // they are reactivated.
+        if (!$client->isActive()) {
+            throw new \DomainException(sprintf('%s is inactive (deleted), so no new appointment can be booked. Reactivate the client on their page first.', trim($client->getFullName()) ?: 'This client'));
+        }
         $type = $data->appointmentType();
         [$start, $end] = $this->times((string) $data->start, (string) $data->end);
         $appointment = new Appointment($client, $this->vehicle($client, $data->vehicleId), $start, $end);
@@ -131,6 +136,8 @@ final class AppointmentService
         $allowed = match ($status) {
             AppointmentStatus::NoShow, AppointmentStatus::Cancelled => $appointment->getStatus() === AppointmentStatus::New,
             AppointmentStatus::Extended => $appointment->getStatus() === AppointmentStatus::InProgress,
+            // QA 672: the customer came late after No Show was pressed: booked again (the History keeps the No Show).
+            AppointmentStatus::New => $appointment->getStatus() === AppointmentStatus::NoShow,
             default => false,
         };
         if (!$allowed) {

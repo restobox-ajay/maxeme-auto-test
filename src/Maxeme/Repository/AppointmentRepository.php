@@ -47,6 +47,30 @@ final class AppointmentRepository extends ServiceEntityRepository
      *
      * @return list<Appointment>
      */
+    /**
+     * QA 675: the other appointments still to happen or under way whose time overlaps $appointment's.
+     *
+     * @return list<Appointment>
+     */
+    public function overlapping(Appointment $appointment): array
+    {
+        $query = $this->createQueryBuilder('a')
+            ->addSelect('c', 'v')
+            ->join('a.client', 'c')
+            ->leftJoin('a.vehicle', 'v')
+            ->andWhere('a.startTime < :end AND a.endTime > :start')
+            ->andWhere('a.status IN (:pending)')
+            ->setParameter('start', $appointment->getStartTime())
+            ->setParameter('end', $appointment->getEndTime())
+            ->setParameter('pending', \App\Maxeme\Enum\AppointmentStatus::pending())
+            ->orderBy('a.startTime', 'ASC');
+        if ($appointment->getId() !== null) {
+            $query->andWhere('a.id != :id')->setParameter('id', $appointment->getId());
+        }
+
+        return $query->getQuery()->getResult();
+    }
+
     public function startingBetween(\DateTimeImmutable $from, \DateTimeImmutable $to): array
     {
         // With the repair order: the event's description and links (its services no longer colour it).
