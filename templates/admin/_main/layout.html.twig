@@ -81,9 +81,9 @@
                 </div>
                 {% endif %}
             {% elseif node.route is null and not node.custom %}
-                {# A group: today every group has at least one static child, but reparenting/hiding
-                   every child of a group is allowed to leave it with none — it still renders,
-                   just with an empty list, rather than needing special-cased disappearing logic. #}
+                {% if node.key == 'apps' or entry.children|filter(c => c.requiresRole is null or is_granted(c.requiresRole)) is not empty %}
+                {# A group: it is skipped when the signed-in role can open none of its children
+                   (RBAC — e.g. "Users" for a role without staff/role access), so no empty heading shows. #}
                 <div class="nav-group {{ node.matchesRoute(route) ? 'is-open' : '' }}">
                     {% if nodeAffordances is not empty %}<div class="nav-group-row">{% endif %}<button class="nav-group-title" type="button" aria-expanded="{{ node.matchesRoute(route) ? 'true' : 'false' }}">
                         <span class="nav-icon">{{ node.icon|raw }}</span><span class="nav-label">{{ node.label }}</span>
@@ -136,6 +136,7 @@
                         {% endif %}
                     </div>
                 </div>
+                {% endif %}
             {% else %}
                 {# A single link: either one of the catalog's own top-level entries (Dashboard,
                    Carts, Help), a core entry reparented to the top level, or a custom entry. #}

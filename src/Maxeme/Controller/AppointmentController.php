@@ -108,7 +108,7 @@ final class AppointmentController extends AbstractMaxemeController
             $data->type = AppointmentType::Repair->value;
         }
         // No open repair order to pick: a new repair appointment makes one.
-        if ($appointment === null && !$request->isMethod('POST') && $repairOrders === []) {
+        if ($appointment === null && !$request->isMethod('POST') && $repairOrders === [] && $this->isGranted(Permission::WORK_ORDER_EDIT)) {
             $data->repairOrderId = AppointmentData::NEW_REPAIR_ORDER;
         }
 

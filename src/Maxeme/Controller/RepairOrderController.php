@@ -221,7 +221,7 @@ final class RepairOrderController extends AbstractMaxemeController
     }
 
     #[Route('/{id}/appointments/{appointmentId}/check-in', name: 'appointment_check_in', requirements: ['id' => '\d+', 'appointmentId' => '\d+'], methods: ['POST'])]
-    #[RequiresPermission(Permission::WORK_ORDER_EDIT)]
+    #[RequiresPermission(Permission::APPOINTMENT_EDIT)] // spec §17: booking/check-in is the Appointment area
     public function checkIn(#[MapEntity] RepairOrder $repairOrder, int $appointmentId): JsonResponse
     {
         try {
@@ -234,7 +234,7 @@ final class RepairOrderController extends AbstractMaxemeController
     }
 
     #[Route('/{id}/appointments/{appointmentId}/delete', name: 'appointment_delete', requirements: ['id' => '\d+', 'appointmentId' => '\d+'], methods: ['POST'])]
-    #[RequiresPermission(Permission::WORK_ORDER_EDIT)]
+    #[RequiresPermission(Permission::APPOINTMENT_EDIT)] // spec §17: booking/check-in is the Appointment area
     public function deleteAppointment(#[MapEntity] RepairOrder $repairOrder, int $appointmentId, AppointmentService $appointments): JsonResponse
     {
         $appointment = $this->appointmentOf($repairOrder, $appointmentId);

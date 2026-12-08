@@ -30,7 +30,9 @@ use App\Maxeme\Enum\MileageUnit;
 use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Enum\ServiceLineType;
 use App\Maxeme\Schedule\ScheduleSettings;
+use App\Maxeme\Security\Permission;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
 /**
@@ -55,6 +57,7 @@ final class RepairOrderWriter
         private readonly DocumentNumbers $numbers,
         private readonly RecordRules $rules,
         private readonly DeclinedWorkService $declinedWork,
+        private readonly Security $security,
     ) {
     }
 
@@ -138,7 +141,10 @@ final class RepairOrderWriter
         // The status rules see the services as posted (QA 673, 678), and the work done as saved.
         $errors += $this->statusRules($repairOrder, $to, $form->confirmMove, $jobs, $savedDone);
 
-        $appointmentErrors = $this->checkAppointments($repairOrder, $form->appointments, $client, $vehicle);
+        // Spec §17: booking is the Appointment area. A role with Work Order Edit but only Appointment View
+        // (Technician) sees the appointments read-only; anything posted for them is ignored, the saved ones stay.
+        $canBook = $this->security->isGranted(Permission::APPOINTMENT_EDIT);
+        $appointmentErrors = $canBook ? $this->checkAppointments($repairOrder, $form->appointments, $client, $vehicle) : [];
         $errors += $appointmentErrors;
 
         if ($errors !== []) {
@@ -186,7 +192,9 @@ final class RepairOrderWriter
             $fromAppointment->attachTo($repairOrder);
             $fromAppointment->setTechnician($repairOrder->getMasterTechnician() ?? $fromAppointment->getTechnician());
         }
-        $this->applyAppointments($repairOrder, $form->appointments, $vehicle);
+        if ($canBook) {
+            $this->applyAppointments($repairOrder, $form->appointments, $vehicle);
+        }
         self::updateVehicleMileage($repairOrder, $vehicle);
         $this->entityManager->flush();
 
@@ -347,6 +355,10 @@ final class RepairOrderWriter
             return [null, []];
         }
         if ($id === RepairOrderData::NEW) {
+            // Spec §17: adding a customer needs People Edit (the "+ New customer" button is hidden without it).
+            if (!$this->security->isGranted(Permission::PEOPLE_EDIT)) {
+                return [null, ['new_client.firstName' => 'Your role cannot add customers. Pick an existing customer.']];
+            }
             $errors = self::prefixed('new_client.', FieldErrors::from($this->validator->validate($form->newClient)));
             if ($form->newClient->firstName === null && $form->newClient->lastName === null) {
                 $errors['new_client.firstName'] = 'Enter the new customer\'s name.';

@@ -99,7 +99,7 @@
                         <label class="check-row mx-shared-phone"><input type="checkbox" name="new_client[shared_phone_ok]" value="1" {{ form.newClient.sharedPhoneOk ? 'checked' }}> Shared phone</label>
                         <input type="email" name="new_client[email]" value="{{ form.newClient.email }}" placeholder="Email" aria-label="New customer email">
                     </div>
-                    <button id="ro-client-toggle" type="button" class="button mx-btn-sm outline" data-new-label="+ New customer" data-search-label="Search customers">{{ data.clientId == 'new' ? 'Search customers' : '+ New customer' }}</button>
+                    {% if is_granted('/people/edit') %}<button id="ro-client-toggle" type="button" class="button mx-btn-sm outline" data-new-label="+ New customer" data-search-label="Search customers">{{ data.clientId == 'new' ? 'Search customers' : '+ New customer' }}</button>{% endif %}
                     {# Pickup address (mockup a38e7a2): the customer's address book, none by default. #}
                     <label class="mx-ro-field" id="ro-pickup-field"><span>Pickup address</span>
                         <select id="ro-pickup" name="pickup_address_id" aria-label="Pickup address" class="{{ errors.pickupAddressId is defined ? 'is-invalid' }}">
@@ -177,7 +177,7 @@
                     </tbody>
                 </table>
             </div>
-            {% if not locked %}
+            {% if not locked and is_granted('/appointment/edit') %}
             <div class="mx-line-actions">
                 <button type="button" id="ro-appointment-add" class="button mx-btn-sm mx-success">+ Add appointment</button>
                 <span class="muted-line">A new appointment lasts two hours. Set when it starts, how long it lasts and the time you promised the customer.</span>
@@ -306,5 +306,5 @@
 {% block javascripts %}
     {{ parent() }}
     <script src="/assets/js/maxeme-service-lines.js?v=2"></script>
-    <script src="/assets/js/maxeme-repair-order.js?v=10"></script>
+    <script src="/assets/js/maxeme-repair-order.js?v=11"></script>
 {% endblock %}

@@ -192,7 +192,8 @@
         setAddresses([]);
     });
 
-    toggle.addEventListener('click', function () {
+    // Not there without People Edit (spec §17).
+    if (toggle) toggle.addEventListener('click', function () {
         var typingNew = clientId.value !== 'new';
         clientId.value = typingNew ? 'new' : '';
         clientSearch.hidden = typingNew;

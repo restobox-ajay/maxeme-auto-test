@@ -75,7 +75,7 @@
                             <option value="">(none)</option>
                         {% else %}
                             <option value="">Choose a repair order…</option>
-                            <option value="new" {{ data.repairOrderId == 'new' ? 'selected' }}>+ Create new repair order</option>
+                            {% if is_granted('/work-order/edit') %}<option value="new" {{ data.repairOrderId == 'new' ? 'selected' }}>+ Create new repair order</option>{% endif %}
                         {% endif %}
                         {% for repairOrder in repairOrders %}
                             <option value="{{ repairOrder.id }}" data-technician="{{ repairOrder.masterTechnician ? repairOrder.masterTechnician.id }}" {{ data.repairOrderId == repairOrder.id ~ '' ? 'selected' }}>{{ ro_number(repairOrder) }}{{ repairOrder.name ? ' · ' ~ (repairOrder.name|length > 40 ? repairOrder.name|slice(0, 40) ~ '…' : repairOrder.name) }}{{ repairOrder.vehicle ? ' · ' ~ repairOrder.vehicle.fullName }} · {{ repairOrder.status.label }}</option>

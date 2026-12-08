@@ -4,13 +4,17 @@
 {% import 'maxeme/_macros.html.twig' as mx %}
 {% set base = 'appointments[' ~ index ~ ']' %}
 {% set errorAt = 'appointments.' ~ index ~ '.' %}
+{# Spec §17: without Appointment Edit (Technician) the RO's appointments are read-only. #}
+{% set canBook = is_granted('/appointment/edit') %}
 <tr class="mx-appointment-row" id="{{ appointment ? 'appointment_' ~ appointment.id }}">
-    {% if appointment and data is null %}
-        <td data-label="Appointment"><span class="mx-appt-label">Appt {{ number }}</span> {{ appointment.startTime|date('M j, Y g:i A') }} <span class="muted-line">(past)</span></td>
+    {% if appointment and (data is null or not canBook) %}
+        <td data-label="Appointment"><span class="mx-appt-label">Appt {{ number }}</span> {{ appointment.startTime|date('M j, Y g:i A') }}{% if data is null %} <span class="muted-line">(past)</span>{% endif %}</td>
         <td data-label="Duration"><span class="mx-appt-label">Appointment Duration</span> {{ (appointment.durationInHours * 2)|round / 2 }} hrs</td>
         <td data-label="Promised"><span class="mx-appt-label">Promised {{ number }} (ready for pickup)</span> {{ appointment.promisedAt ? appointment.promisedAt|date('M j, Y g:i A') : '—' }}</td>
         <td data-label="Status"><span class="badge">{{ appointment.status.label }}</span></td>
-        {% if not repairOrder.locked and appointment.status.value in ['no_show', 'new'] %}
+        {% if not canBook %}
+            <td class="ctl"></td>
+        {% elseif not repairOrder.locked and appointment.status.value in ['no_show', 'new'] %}
             {# QA 672: a customer late for today's slot after No Show was pressed: Undo No Show, then Check-in. The times stay as booked. #}
             <td class="ctl"><div class="mx-actions">
                 {% if appointment.status.value == 'new' %}

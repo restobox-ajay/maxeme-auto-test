@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Service;
 
+use App\Maxeme\Security\Permission;
+use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\AdminUser;
 use App\Maxeme\Dto\AppointmentData;
 use App\Maxeme\Staff\Technicians;
@@ -33,6 +35,7 @@ final class AppointmentService
         private readonly InvoiceService $invoices,
         private readonly RepairOrderWriter $repairOrders,
         private readonly Technicians $technicians,
+        private readonly Security $security,
     ) {
     }
 
@@ -61,6 +64,10 @@ final class AppointmentService
                 throw new \DomainException('Choose the repair order this appointment is for, or "+ Create new repair order".');
             }
             if ($data->repairOrderId === AppointmentData::NEW_REPAIR_ORDER) {
+                // Spec §17: opening a repair order is the Work Order area (Receptionist has View only).
+                if (!$this->security->isGranted(Permission::WORK_ORDER_EDIT)) {
+                    throw new \DomainException('Your role cannot open a repair order. Choose one of the client\'s open repair orders, or book the appointment as Other.');
+                }
                 if ($appointment->getVehicle() === null) {
                     throw new \DomainException('Choose the vehicle before making a repair order for it.');
                 }
