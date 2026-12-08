@@ -140,6 +140,12 @@ final class InvoicePaymentController extends AbstractMaxemeController
         ];
         $error = null;
         if ($request->isMethod('POST')) {
+            // QA 686: Back after Save re-shows the cached form; each form may be saved once.
+            if (!$this->spendFormToken($request)) {
+                $this->addFlash('error', 'That payment form was already saved. Check the payments below before adding another.');
+
+                return $this->redirectToRoute('maxeme_invoice_payments', ['invoiceKey' => $invoice->getInvoiceKey()]);
+            }
             $values = [
                 'amount' => (string) \App\Maxeme\Validation\FormattedInput::money(str_replace(',', '', trim((string) $request->request->get('amount', '')))),
                 'payment_type_id' => (string) $request->request->get('payment_type_id', ''),
@@ -152,7 +158,7 @@ final class InvoicePaymentController extends AbstractMaxemeController
                 if (preg_match(InputRule::SignedMoney->regex(), $values['amount']) !== 1) {
                     throw new \DomainException('Enter the amount as dollars and cents, e.g. 120.00.');
                 }
-                $paidAt = $values['paid_at'] !== '' ? $this->schedule->toUtc(str_replace('T', ' ', $values['paid_at']) . ':00') : new \DateTimeImmutable();
+                $paidAt = $this->paidAt($invoice, $payment, $values['paid_at']);
                 $this->payments->save($invoice, $payment, $type, $values['amount'], $paidAt, mb_substr($values['note'], 0, 255));
                 $this->addFlash('success', $payment !== null ? 'Payment saved.' : 'Payment added.');
 
@@ -162,15 +168,93 @@ final class InvoicePaymentController extends AbstractMaxemeController
             }
         }
 
-        return $this->render('maxeme/invoice/payment_form.html.twig', [
+        [, $latest] = $this->paidAtWindow($invoice);
+        $response = $this->render('maxeme/invoice/payment_form.html.twig', [
             'invoice' => $invoice,
             'payment' => $payment,
             'values' => $values,
             'error' => $error,
+            'formToken' => $this->issueFormToken($request),
+            'paidAtMax' => $latest->format('Y-m-d\TH:i'),
             'paid' => Money::fromCents($this->payments->paidCents($invoice)),
             'balance' => Money::fromCents($balance),
             'types' => $this->paymentTypes->findActiveOrOwn($payment?->getPaymentType()),
         ], new Response(status: $error !== null ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
+        // Not kept in the browser's back/forward cache: Back shows the current balance, not a stale form.
+        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+
+        return $response;
+    }
+
+    private const FORM_TOKENS = 'maxeme_payment_form_tokens';
+
+    private function issueFormToken(Request $request): string
+    {
+        $token = bin2hex(random_bytes(16));
+        $session = $request->getSession();
+        $tokens = (array) $session->get(self::FORM_TOKENS, []);
+        $tokens[] = $token;
+        $session->set(self::FORM_TOKENS, array_slice($tokens, -20));
+
+        return $token;
+    }
+
+    /** Whether the posted form token was issued and not yet used; it is used up either way. */
+    private function spendFormToken(Request $request): bool
+    {
+        $token = (string) $request->request->get('form_token', '');
+        $session = $request->getSession();
+        $tokens = (array) $session->get(self::FORM_TOKENS, []);
+        $index = array_search($token, $tokens, true);
+        if ($token === '' || $index === false) {
+            return false;
+        }
+        unset($tokens[$index]);
+        $session->set(self::FORM_TOKENS, array_values($tokens));
+
+        return true;
+    }
+
+    /**
+     * QA 665: when a payment can be dated, in shop time: from a year before the invoice was made
+     * (a deposit taken ahead) to the end of today. A mistyped 2099 or 1900 would leave the money
+     * out of every period report.
+     *
+     * @return array{\DateTimeImmutable, \DateTimeImmutable} earliest, latest (shop time)
+     */
+    private function paidAtWindow(Invoice $invoice): array
+    {
+        $earliest = $this->schedule->toLocal($invoice->getCreatedOn())->modify('-1 year')->setTime(0, 0);
+        $latest = $this->schedule->toLocal(new \DateTimeImmutable())->setTime(23, 59);
+
+        return [$earliest, $latest];
+    }
+
+    /** The posted date and time (shop time) in UTC, now when blank; refused outside paidAtWindow(). */
+    private function paidAt(Invoice $invoice, ?InvoicePayment $editing, string $posted): \DateTimeImmutable
+    {
+        if ($posted === '') {
+            return new \DateTimeImmutable();
+        }
+        try {
+            $paidAt = $this->schedule->toUtc(str_replace('T', ' ', $posted) . (strlen($posted) === 16 ? ':00' : ''));
+        } catch (\InvalidArgumentException) {
+            throw new \DomainException('Enter the payment date and time, e.g. 2026-12-08 14:30.');
+        }
+        // An old payment whose date is left as it was can still be edited.
+        if ($editing !== null && $this->schedule->toLocal($editing->getPaidAt())->format('Y-m-d H:i') === $this->schedule->toLocal($paidAt)->format('Y-m-d H:i')) {
+            return $editing->getPaidAt();
+        }
+        [$earliest, $latest] = $this->paidAtWindow($invoice);
+        $local = $this->schedule->toLocal($paidAt);
+        if ($local > $latest) {
+            throw new \DomainException('A payment cannot be dated in the future. Use today or an earlier date.');
+        }
+        if ($local < $earliest) {
+            throw new \DomainException(sprintf('That date is too far back for this invoice. Use %s or later.', $earliest->format('Y-m-d')));
+        }
+
+        return $paidAt;
     }
 
     /** Paid while its repair order is still open: back to the invoice, which offers Complete and lock; else the payments (or the invoice). */

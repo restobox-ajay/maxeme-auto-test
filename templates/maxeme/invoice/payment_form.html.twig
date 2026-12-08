@@ -14,6 +14,7 @@
 
     <form method="post" id="payment-form" class="form-card">
         {{ csrf_field() }}
+        <input type="hidden" name="form_token" value="{{ formToken }}">
         {% if error %}<div class="alert error">{{ error }}</div>{% endif %}
         <div class="form-grid inline-form-grid mx-form-four">
             <label><span>Amount *</span><input type="text" name="amount" value="{{ values.amount }}" required {{ input_rule('money') }} autocomplete="off"></label>
@@ -23,7 +24,7 @@
                     {% for type in types %}<option value="{{ type.id }}" {{ values.payment_type_id == type.id ~ '' ? 'selected' }}>{{ type.name }}</option>{% endfor %}
                 </select>
             </label>
-            <label><span>Date and time</span><input type="datetime-local" name="paid_at" value="{{ values.paid_at }}"></label>
+            <label><span>Date and time</span><input type="datetime-local" name="paid_at" value="{{ values.paid_at }}" max="{{ paidAtMax }}"></label>
             <label><span>Note</span><input type="text" name="note" value="{{ values.note }}" maxlength="255" placeholder="e.g. Deposit"></label>
         </div>
         <div class="form-actions">
