@@ -254,6 +254,16 @@ final class RepairOrderStockIssue
     }
 
     /**
+     * QA 680: what this repair order has taken out of the stock so far, per product id.
+     *
+     * @return array<int, string>
+     */
+    public function issuedFor(RepairOrder $repairOrder): array
+    {
+        return $repairOrder->getId() !== null ? $this->issuedByProduct($repairOrder->getId())[0] : [];
+    }
+
+    /**
      * What this repair order's movements have taken out of the stock so far, per product, and how
      * much of that is in `sold`: into sold or out to nowhere counts up, out of sold or in from
      * nowhere counts down (a withdrawal turned into sold by shipWithdrawn() nets to nothing).

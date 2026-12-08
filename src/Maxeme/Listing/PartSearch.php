@@ -54,7 +54,7 @@ final class PartSearch
      *
      * @return array<int, array{0: float, 1: float}>
      */
-    private function stock(array $products): array
+    public function stock(array $products): array
     {
         if ($products === []) {
             return [];

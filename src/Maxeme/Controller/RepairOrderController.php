@@ -72,6 +72,7 @@ final class RepairOrderController extends AbstractMaxemeController
         private readonly \App\Maxeme\Document\DocumentNumberEditor $numberEditor,
         private readonly \App\Maxeme\Audit\HistorySentence $historySentence,
         private readonly \App\Maxeme\Schedule\ScheduleCalendar $calendar,
+        private readonly \App\Maxeme\Inventory\RepairOrderPartShortfall $partShortfall,
     ) {
     }
 
@@ -299,6 +300,10 @@ final class RepairOrderController extends AbstractMaxemeController
                     if (($warning = $this->calendar->overlapWarning($saved) ?? $this->calendar->busyWarning($saved)) !== null) {
                         $this->addFlash('warning', $warning);
                     }
+                }
+                // QA 680: more of a part than the stock has.
+                if (($short = $this->partShortfall->of($repairOrder)) !== []) {
+                    $this->addFlash('warning', 'Not enough in stock: ' . implode('; ', $short) . '. Order more, or change the quantity.');
                 }
                 // QA 669: a service saved with no price entered is free: say so, so a forgotten price is seen.
                 $unpriced = array_map(static fn (\App\Maxeme\Dto\RepairOrderJobData $job): string => (string) $job->name, array_filter($form->jobs, static fn (\App\Maxeme\Dto\RepairOrderJobData $job): bool => $job->priceWasBlank && !$job->declined));
