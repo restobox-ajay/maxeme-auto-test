@@ -7,6 +7,8 @@ namespace App\Maxeme\Twig;
 use App\Maxeme\Entity\Appointment;
 use App\Maxeme\Enum\InvoiceStatus;
 use App\Maxeme\Repository\InvoiceRepository;
+use App\Maxeme\Security\Permission;
+use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFunction;
@@ -21,6 +23,7 @@ final class AppointmentAmountExtension extends AbstractExtension
     public function __construct(
         private readonly InvoiceRepository $invoices,
         private readonly UrlGeneratorInterface $urls,
+        private readonly Security $security,
     ) {
     }
 
@@ -44,7 +47,8 @@ final class AppointmentAmountExtension extends AbstractExtension
         if ($repairOrder !== null) {
             return [
                 'amount' => $repairOrder->getTotal(),
-                'url' => $this->urls->generate('maxeme_repair_order_edit', ['id' => $repairOrder->getId()]),
+                // The editor with Work Order edit; its work order (read only) for a view-only role (Receptionist).
+                'url' => $this->urls->generate($this->security->isGranted(Permission::WORK_ORDER_EDIT) ? 'maxeme_repair_order_edit' : 'maxeme_repair_order_work_order', ['id' => $repairOrder->getId()]),
                 'title' => 'Repair order total (no invoice yet)',
             ];
         }
