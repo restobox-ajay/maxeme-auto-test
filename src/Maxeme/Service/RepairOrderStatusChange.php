@@ -21,7 +21,8 @@ use Doctrine\ORM\EntityManagerInterface;
  * - Invoiced only with a paid invoice (it then becomes Invoiced by itself);
  * - Completed, Picked Up only with a live (not cancelled) invoice: the car leaves with it;
  * - moving a Completed / Picked Up / Invoiced one with live invoices back to an earlier status
- *   asks first (the invoices do not change).
+ *   asks first (the invoices do not change);
+ * - with an issued invoice not yet paid it cannot be Cancelled or go back before the work (QA 684).
  * The status change itself does the rest (appointments completed or cancelled, reminders queued).
  */
 final class RepairOrderStatusChange
@@ -60,6 +61,18 @@ final class RepairOrderStatusChange
         $live = array_values(array_filter($this->invoices->findForRepairOrder($repairOrder), static fn (Invoice $invoice): bool => $invoice->getStatus() !== InvoiceStatus::Cancelled));
         if ($to === RepairOrderStatus::Invoiced && array_filter($live, static fn (Invoice $invoice): bool => $invoice->isPaid()) === []) {
             throw new \DomainException(sprintf('%s has no paid invoice, so it cannot be Invoiced. Issue an invoice and mark it Paid: the repair order then becomes Invoiced by itself.', $number));
+        }
+        // QA 684: an issued invoice still waiting to be paid bills the work, so the repair order cannot be
+        // Cancelled or go back to before the work while it stands: cancel the invoice first.
+        $unpaid = array_values(array_filter($live, static fn (Invoice $invoice): bool => !$invoice->isPaid()));
+        if ($unpaid !== [] && ($to === RepairOrderStatus::Cancelled || in_array($to, [RepairOrderStatus::EstimateBeingBuilt, RepairOrderStatus::EstimateApproval, RepairOrderStatus::Authorized], true))) {
+            throw new \DomainException(sprintf(
+                '%s has %s %s waiting to be paid, so it cannot be %s. Cancel the invoice first (open it, Edit, Status: Cancelled), then change the status.',
+                $number,
+                count($unpaid) === 1 ? 'invoice' : 'invoices',
+                implode(', ', array_map(fn (Invoice $invoice): string => $this->numbers->number($invoice), $unpaid)),
+                $to === RepairOrderStatus::Cancelled ? 'Cancelled' : 'moved back to ' . $to->label(),
+            ));
         }
         if ($to === RepairOrderStatus::CompletedPickedUp && $live === []) {
             throw new \DomainException(sprintf('%s has no invoice yet. Issue the invoice first (Invoices tab, + Issue Invoice), then mark it Completed, Picked Up.', $number));

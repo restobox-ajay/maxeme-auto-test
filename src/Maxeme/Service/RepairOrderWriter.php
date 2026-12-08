@@ -85,7 +85,8 @@ final class RepairOrderWriter
         $errors = FieldErrors::from($this->validator->validate($data));
         $to = RepairOrderStatus::tryFrom((string) $data->status) ?? $repairOrder->getStatus();
         $from = $repairOrder->getStatus();
-        $errors += $this->statusRules($repairOrder, $to, $form->confirmMove);
+        // QA 678: the work done as saved, before this save changes the services' work statuses.
+        $savedDone = self::doneJobNames($repairOrder->getJobs());
         $before = self::fingerprint($repairOrder);
         $savedTotals = [$repairOrder->getSubtotal(), $repairOrder->getChargeTotal(), $repairOrder->getGst(), $repairOrder->getPst(), $repairOrder->getTotal()];
 
@@ -126,6 +127,8 @@ final class RepairOrderWriter
         [$jobs, $jobErrors, $declinedJobs] = $this->jobs($repairOrder, $form->jobs);
         [$charges, $chargeErrors] = $this->charges($repairOrder, $form->charges);
         $errors += $jobErrors + $chargeErrors;
+        // The status rules see the services as posted (QA 673, 678), and the work done as saved.
+        $errors += $this->statusRules($repairOrder, $to, $form->confirmMove, $jobs, $savedDone);
 
         $appointmentErrors = $this->checkAppointments($repairOrder, $form->appointments, $client, $vehicle);
         $errors += $appointmentErrors;
@@ -226,8 +229,30 @@ final class RepairOrderWriter
      *
      * @return array<string, string>
      */
-    private function statusRules(RepairOrder $repairOrder, RepairOrderStatus $to, bool $confirmed): array
+    private function statusRules(RepairOrder $repairOrder, RepairOrderStatus $to, bool $confirmed, array $jobs = [], array $savedDone = []): array
     {
+        $from = $repairOrder->getStatus();
+        // QA 678: Cancelled is for a repair order where no work was done, counting work marked Done on
+        // the page as well as work saved as Done.
+        if ($to === RepairOrderStatus::Cancelled && $from !== $to) {
+            $done = array_values(array_unique([...$savedDone, ...self::doneJobNames($jobs)]));
+            if ($done !== []) {
+                return ['status' => sprintf('This repair order has work done (%s), so it cannot be Cancelled: Cancelled is for a repair order where no work was done. Remove the services that were not done, complete it and invoice the work done.', implode(', ', $done))];
+            }
+        }
+        // QA 673: completing it with services not finished asks first; completing marks them Done.
+        $unfinished = [];
+        if ($to->isWorkDone() && !$from->isWorkDone()) {
+            foreach ($jobs as $job) {
+                if (!$job->isBlank() && $job->getWorkStatus() !== WorkStatus::Done) {
+                    $unfinished[] = sprintf('%s (%s)', $job->getName(), $job->getWorkStatus()->label());
+                }
+            }
+        }
+        $unfinishedQuestion = $unfinished !== []
+            ? sprintf('%s not finished: %s. %s marks %s Done and the invoice bills %s. Continue?', count($unfinished) === 1 ? 'One service is' : count($unfinished) . ' services are', implode(', ', $unfinished), $to->label(), count($unfinished) === 1 ? 'it' : 'them', count($unfinished) === 1 ? 'it' : 'them')
+            : null;
+
         if ($repairOrder->getId() === null) {
             return match ($to) {
                 RepairOrderStatus::Invoiced => ['status' => 'A new repair order has no paid invoice, so it cannot be Invoiced. Issue an invoice and mark it Paid: the repair order then becomes Invoiced by itself.'],
@@ -240,8 +265,22 @@ final class RepairOrderWriter
         } catch (\DomainException $exception) {
             return ['status' => $exception->getMessage()];
         }
+        $question = implode(' ', array_filter([$unfinishedQuestion, $question]));
 
-        return $question !== null && !$confirmed ? ['status' => $question, self::CONFIRM_MOVE => '1'] : [];
+        return $question !== '' && !$confirmed ? ['status' => $question, self::CONFIRM_MOVE => '1'] : [];
+    }
+
+    /**
+     * @param list<RepairOrderJob> $jobs
+     *
+     * @return list<string> the names of those marked Done
+     */
+    private static function doneJobNames(array $jobs): array
+    {
+        return array_values(array_map(
+            static fn (RepairOrderJob $job): string => (string) $job->getName(),
+            array_filter($jobs, static fn (RepairOrderJob $job): bool => !$job->isBlank() && $job->getWorkStatus() === WorkStatus::Done),
+        ));
     }
 
     /** What its money is made of: services, their lines, fees / discounts and rates. */
