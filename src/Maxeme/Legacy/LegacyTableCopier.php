@@ -85,6 +85,17 @@ final class LegacyTableCopier
     /** @param non-empty-list<array<string, mixed>> $rows */
     private function writeBatch(Connection $connection, string $table, array $rows): int
     {
+        // Older SQLite builds (before 3.32) allow at most 999 bound parameters per statement.
+        $perStatement = max(1, intdiv(999, count($rows[0])));
+        if (count($rows) > $perStatement) {
+            $written = 0;
+            foreach (array_chunk($rows, $perStatement) as $chunk) {
+                $written += $this->writeBatch($connection, $table, $chunk);
+            }
+
+            return $written;
+        }
+
         $columns = array_keys($rows[0]);
         $quoted = array_map($connection->quoteIdentifier(...), $columns);
         $updates = array_map(fn (string $column): string => $this->updateAssignment($connection, $column), array_diff($quoted, [$connection->quoteIdentifier('id')]));
