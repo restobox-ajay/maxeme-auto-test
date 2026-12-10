@@ -370,7 +370,7 @@ EOF
 cron_lines() { # cron_lines <dir>
     # Without flock nothing stops overlapping starts, so the worker lives 55 s, not an hour: at most a few overlap, never 60.
     local lock="" limit=55; command -v flock >/dev/null && { lock="flock -n var/cron.lock "; limit=3550; }
-    printf '* * * * * cd %s && [ ! -f var/maintenance.json ] && %s%s bin/console messenger:consume async --time-limit=%s --sleep=5 --memory-limit=128M --env=prod >> var/log/messenger.log 2>&1\n' "$1" "$lock" "$PHP" "$limit"
+    printf '* * * * * cd %s && [ ! -f var/maintenance.json ] && %s%s bin/console messenger:consume async scheduler_default --time-limit=%s --sleep=5 --memory-limit=128M --env=prod >> var/log/messenger.log 2>&1\n' "$1" "$lock" "$PHP" "$limit"
 }
 
 setup_cron() { # setup_cron <dir>

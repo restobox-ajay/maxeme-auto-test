@@ -51,18 +51,30 @@ sends them within a minute). The database holds no clients and two staff logins 
 invitations and password resets. To switch email off again: `MAILER_DSN="null://null"`, then
 `cache:clear`.
 
-## Cron (installed 2026-11-23; file `~/maxeme.crontab`, earlier crontab kept as `~/crontab.bak-*`)
+## Cron — ONE line for the app (MA-012, "One Cron", as in symfony-auth-boilerplate ADR-152)
 
-Server time is Mountain (MST/MDT); the shop runs on Vancouver time, one hour behind.
+The app has a single OS cron line: the Messenger worker, which reads `async` (emails, GHL calls) and
+`scheduler_default`. Everything else that used to have its own line runs inside that worker from
+`App\Maxeme\Scheduler\MaxemeSchedule` (`bin/console debug:scheduler` lists it), at shop time (the Settings
+timezone; BC has been UTC−7 all year since March 2026, MA-019):
 
-| When (server time) | Job | Log (`~/app-root/var/log/`) |
+| When (shop time) | Job | Was |
 |---|---|---|
-| every minute | `messenger:consume async --time-limit=55 --limit=100` (emails, GHL calls) | `messenger.log` |
-| every minute | `import:process` (queued product imports; exits at once when none) | `import.log` |
-| :15 every hour | `app:inventory-recalc` (stock buckets drift) | `cron.log` |
-| 06:00 (05:00 shop) | `app:maxeme:generate-reminders` | `cron.log` |
-| 10:00 (09:00 shop) | `app:maxeme:send-service-reminders` (marked Sent; nothing leaves the server) | `cron.log` |
-| hourly | mockup: `cd ~/mockup-root && scripts/pull.sh` (pulls the `mockup` branch from GitHub) | `~/pull.log` |
+| every minute | `import:process` (queued product imports; exits at once when none) | its own line |
+| :15 every hour | `app:inventory-recalc` (stock buckets drift) | its own line |
+| 05:00 | `app:maxeme:generate-reminders` | its own line (06:00 server) |
+| 09:00 | `app:maxeme:send-service-reminders` (marked Sent; nothing leaves the server) | its own line (10:00 server) |
+
+`~/maxeme.crontab` (after this ships; replace the five app lines with this one, keep the mockup line):
+
+```
+* * * * * cd $A && mkdir -p var/log && [ ! -f var/maintenance.json ] && flock -n var/cron.lock $P bin/console messenger:consume async scheduler_default --time-limit=3550 --sleep=5 --memory-limit=128M --env=prod >> var/log/messenger.log 2>&1
+0 * * * * PATH=/usr/local/cpanel/3rdparty/lib/path-bin:/usr/local/bin:/usr/bin:/bin; cd /home/maxemend/mockup-root && scripts/pull.sh >> /home/maxemend/pull.log 2>&1
+```
+
+`flock` keeps it to one worker (the next minute's start exits while one runs); `--time-limit=3550` restarts it
+just under hourly; the schedule is stateful (cache), so a restart neither skips nor repeats a job.
+Job output goes to `messenger.log`.
 
 Change: edit `~/maxeme.crontab`, then `crontab ~/maxeme.crontab`.
 

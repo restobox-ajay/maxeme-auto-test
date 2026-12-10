@@ -21,7 +21,7 @@ final class RepairOrderData extends FormData
         'client_id' => 'clientId',
         'vehicle_id' => 'vehicleId',
         'mileage' => 'mileage',
-        'mileage_out' => 'mileageOut',
+        // MA-017: Odometer out is no longer on the page; left out here so a save keeps a stored value.
         'mileage_unit' => 'mileageUnit',
         'advisor_id' => 'advisorId',
         'tag_key' => 'tagKey',

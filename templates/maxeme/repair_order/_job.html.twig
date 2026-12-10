@@ -34,17 +34,8 @@
         <button type="button" class="button mx-btn-sm danger job-remove">Delete</button>
     </div>
     <div class="mx-job-work">
-        <label><span>Technician</span>
-            <select class="job-technician {{ errors[errorAt ~ 'technicianId'] is defined ? 'is-invalid' }}" name="{{ base }}[technician_id]" aria-label="Service technician">
-                <option value="">(none)</option>
-                {% set listed = false %}
-                {% for technician in technicians %}
-                    {% set listed = listed or (job and job.technicianId == technician.id ~ '') %}
-                    <option value="{{ technician.id }}" {{ job and job.technicianId == technician.id ~ '' ? 'selected' }}>{{ technician.name }}</option>
-                {% endfor %}
-                {% if job and job.technicianId and not listed %}<option value="{{ job.technicianId }}" selected>{{ job.technicianName ?: 'User #' ~ job.technicianId }} (no longer an active technician)</option>{% endif %}
-            </select>
-        </label>
+        {# MA-022: no per-service Technician — every service is the repair order's Assigned Technician
+           (RepairOrderWriter copies it onto each service on save). #}
         <label><span>Work</span>
             <select class="job-work-status" name="{{ base }}[work_status]" aria-label="Work status">
                 {% for status in workStatuses %}<option value="{{ status.value }}" {{ (job and job.workStatus ? job.workStatus : 'not_started') == status.value ? 'selected' }}>{{ status.label }}</option>{% endfor %}

@@ -14,11 +14,11 @@
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
         {% block stylesheets %}
-            <link rel="stylesheet" href="/assets/css/app.css?v=150-inventory-region-cards">
-            <link rel="stylesheet" href="/assets/css/maxeme-theme.css?v=48">
+            <link rel="stylesheet" href="/assets/css/app.css?v=151-print-desktop-layout">
+            <link rel="stylesheet" href="/assets/css/maxeme-theme.css?v=49">
             {# Mockup theme alignment (docs/maxeme/VISUAL-CHECK-2026-11-17.md): one section per item, so
                any one can be reverted on its own. Remove this line to drop all of it. #}
-            <link rel="stylesheet" href="/assets/css/maxeme-mockup.css?v=10">
+            <link rel="stylesheet" href="/assets/css/maxeme-mockup.css?v=11">
         {% endblock %}
         {# Read by the AJAX helper in app.js to set X-CSRF-TOKEN on the admin's JS-only
            endpoints. Ordinary forms never need it - they carry {{ csrf_field() }} server-side. #}
@@ -105,12 +105,16 @@
         {% block javascripts %}
             {# QA #51: pinned by its hash (SRI): a changed file on the CDN is refused instead of run. #}
             <script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
-            <script src="/assets/js/app.js?v=159-drag-backdrop"></script>
+            <script src="/assets/js/app.js?v=160-menus-close-outside"></script>
             <script src="/assets/js/maxeme.js?v=30"></script>
         {% endblock %}
         {% block body_end %}{% endblock %}
-        {# Site-wide widgets: the Tech Support setting page_scripts (Settings), printed as is. #}
-        {{ app_setting('page_scripts')|default('')|raw }}
+        {# Site-wide widgets: the Tech Support setting page_scripts (Settings), printed as is.
+           MA-005: only inside the admin console for a signed-in user — never on the login,
+           password-reset or other public pages. #}
+        {% if app.user and block('body_class') matches '/(^|\\s)site-admin(\\s|$)/' %}
+            {{ app_setting('page_scripts')|default('')|raw }}
+        {% endif %}
     </body>
 </html>
 

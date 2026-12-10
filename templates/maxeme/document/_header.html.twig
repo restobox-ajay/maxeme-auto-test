@@ -29,10 +29,8 @@
         <td class="address-box">
             <h3>Vehicle</h3>
             <p><strong>{{ vehicle.name }}</strong></p>
-            {# Odometer in and, once read, out (QA #42). #}
-            {% set mileageOut = vehicle.mileageOut|default(null) %}
-            {% if vehicle.mileage %}<p>{% if mileageOut %}Odometer in: {% endif %}{{ vehicle.mileage }}{{ vehicle.mileage matches '/^[0-9,. ]+$/' ? ' ' ~ vehicle.mileageUnit }}</p>{% endif %}
-            {% if mileageOut %}<p>Odometer out: {{ mileageOut }}{{ mileageOut matches '/^[0-9,. ]+$/' ? ' ' ~ vehicle.mileageUnit }}</p>{% endif %}
+            {# The odometer reading (QA #42 also printed an Odometer out; MA-017 took it off). #}
+            {% if vehicle.mileage %}<p>{{ vehicle.mileage }}{{ vehicle.mileage matches '/^[0-9,. ]+$/' ? ' ' ~ vehicle.mileageUnit }}</p>{% endif %}
             <p>{{ vehicle.license }}</p>
             <p>{{ vehicle.vin }}</p>
         </td>

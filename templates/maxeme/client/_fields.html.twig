@@ -16,5 +16,5 @@
 {% endfor %}
 {% if 'phone_1' in only|default(labels|keys) and not readonly|default(false) %}
     {# QA #32: a number another client already has is refused unless it is shared on purpose. #}
-    <label class="check-row mx-shared-phone"><input type="checkbox" name="shared_phone_ok" value="1"> Shared phone number: another client may have it too (family, company)</label>
+    <label class="check-row mx-shared-phone"><input type="checkbox" name="shared_phone_ok" value="1"> <span>Shared phone number: another client may have it too (family, company)</span></label>
 {% endif %}

@@ -45,7 +45,8 @@ security:
                 # The legacy login form's field names (the username field also accepts an email).
                 username_parameter: _username
                 password_parameter: _password
-                default_target_path: /admin
+                # MA-014: staff land on today's appointments (the calendar's Day view), not the Dashboard.
+                default_target_path: maxeme_appointment_calendar
                 always_use_default_target_path: false
                 enable_csrf: true
             login_throttling:

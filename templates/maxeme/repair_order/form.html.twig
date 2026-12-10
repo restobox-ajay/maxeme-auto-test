@@ -123,16 +123,13 @@
                         <input type="text" name="new_vehicle[license_plate]" value="{{ form.newVehicle.licensePlate }}" placeholder="Licence plate" {{ input_rule('license_plate') }} aria-label="New vehicle licence plate">
                         <input type="text" name="new_vehicle[vin]" value="{{ form.newVehicle.vin }}" placeholder="VIN" {{ input_rule('vin') }} aria-label="New vehicle VIN">
                     </div>
-                    <label class="mx-ro-field"><span>Odometer in</span>
+                    <label class="mx-ro-field"><span>Odometer</span>
                         <span class="mx-mileage"><input type="text" name="mileage" value="{{ data.mileage }}" maxlength="20" inputmode="numeric" class="{{ errors.mileage is defined ? 'is-invalid' }}" placeholder="Mileage"><select name="mileage_unit" class="mx-unit-select" aria-label="KM or miles"><option value="km">KM</option><option value="miles" {{ data.mileageUnit == 'miles' ? 'selected' }}>MILES</option></select></span>
                     </label>
-                    <label class="mx-ro-field"><span>Odometer out</span><input type="text" name="mileage_out" value="{{ data.mileageOut }}" maxlength="20" inputmode="numeric" class="{{ errors.mileageOut is defined ? 'is-invalid' }}" placeholder="When the car leaves"></label>
+                    {# MA-017: one odometer only — Odometer out is gone from the page (a saved value is kept). #}
                     <label class="mx-ro-field"><span>Tag / Key</span><input type="text" name="tag_key" value="{{ data.tagKey }}" maxlength="60"></label>
-                    {% if repairOrder.id %}
-                        {# Spec item 19 (Asana 1221190185019821): the work order number can be changed. #}
-                        {% set automaticWo = ro_number(repairOrder, constant('App\\Maxeme\\Document\\DocumentKind::WorkOrder')) %}
-                        <label class="mx-ro-field"><span>Work Order #</span><input type="text" name="work_order_number" value="{{ workOrderNumber|default('') }}" maxlength="{{ constant('App\\Maxeme\\Document\\DocumentNumberEditor::MAX_LENGTH') }}" placeholder="{{ repairOrder.workOrderNumber ? 'Blank for the automatic number' : automaticWo }}" title="Blank for the automatic number. A number already used by another work order is refused." class="{{ errors.work_order_number is defined ? 'is-invalid' }}" {{ locked ? 'disabled' }}></label>
-                    {% endif %}
+                    {# MA-018: no Work Order # box any more — the work order keeps its automatic number (the
+                       repair order's). RepairOrderController only changes it when work_order_number is posted. #}
                 </div>
 
                 <div class="mx-ro-col">
@@ -193,12 +190,20 @@
                     <p class="muted-line">A service's price comes from its default price and can be changed. Its lines are advice only; a line with Charge through <strong>Yes</strong> is added to the total on top of the price.</p>
                 </div>
             </div>
-            <div id="ro-jobs" data-next="{{ form.jobs|length }}">
+            {# MA-013 (and MA-001): as in the legacy page, Service 1–5 are always there — a blank slot is
+               not saved, but it comes back after Save instead of disappearing. #}
+            {% set jobSlots = locked ? form.jobs|length : max(form.jobs|length, 5) %}
+            <div id="ro-jobs" data-next="{{ jobSlots }}">
                 {% for job in form.jobs %}
                     {% include 'maxeme/repair_order/_job.html.twig' with { index: loop.index0, job: job, lineTypes: lineTypes, errors: errors, technicians: jobTechnicians, workStatuses: workStatuses } only %}
                 {% endfor %}
+                {% if form.jobs|length < jobSlots %}
+                    {% for slot in form.jobs|length..(jobSlots - 1) %}
+                        {% include 'maxeme/repair_order/_job.html.twig' with { index: slot, job: null, lineTypes: lineTypes, errors: errors, technicians: jobTechnicians, workStatuses: workStatuses } only %}
+                    {% endfor %}
+                {% endif %}
             </div>
-            <p id="ro-jobs-empty" class="empty-table-cell" {{ form.jobs is not empty ? 'hidden' }}>No services yet: the customer may not know what is wrong.</p>
+            <p id="ro-jobs-empty" class="empty-table-cell" {{ jobSlots > 0 ? 'hidden' }}>No services yet: the customer may not know what is wrong.</p>
             <div class="mx-line-actions">
                 <button type="button" id="ro-job-add" class="button mx-btn-sm mx-success">+ Add Service</button>
             </div>

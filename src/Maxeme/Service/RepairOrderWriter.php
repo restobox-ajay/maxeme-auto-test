@@ -91,7 +91,7 @@ final class RepairOrderWriter
         foreach (['mileage' => $repairOrder->getMileage(), 'mileageOut' => $repairOrder->getMileageOut()] as $field => $saved) {
             $typed = trim((string) $data->{$field});
             if ($typed !== '' && $typed !== trim((string) $saved) && preg_match(\App\Maxeme\Validation\InputRule::Mileage->regex(), $typed) !== 1) {
-                $errors[$field] = sprintf('%s: %s', $field === 'mileage' ? 'Odometer in' : 'Odometer out', \App\Maxeme\Validation\InputRule::Mileage->message());
+                $errors[$field] = sprintf('%s: %s', $field === 'mileage' ? 'Odometer' : 'Odometer out', \App\Maxeme\Validation\InputRule::Mileage->message());
             }
         }
         $to = RepairOrderStatus::tryFrom((string) $data->status) ?? $repairOrder->getStatus();
@@ -135,7 +135,7 @@ final class RepairOrderWriter
             $fromAppointment = null;
         }
 
-        [$jobs, $jobErrors, $declinedJobs] = $this->jobs($repairOrder, $form->jobs);
+        [$jobs, $jobErrors, $declinedJobs] = $this->jobs($repairOrder, $form->jobs, $technician);
         [$charges, $chargeErrors] = $this->charges($repairOrder, $form->charges);
         $errors += $jobErrors + $chargeErrors;
         // The status rules see the services as posted (QA 673, 678), and the work done as saved.
@@ -425,7 +425,7 @@ final class RepairOrderWriter
      *
      * @return array{0: list<RepairOrderJob>, 1: array<string, string>, 2: list<RepairOrderJob>} the services kept, the errors, the ones declined (QA #46)
      */
-    private function jobs(RepairOrder $repairOrder, array $rows): array
+    private function jobs(RepairOrder $repairOrder, array $rows, ?AdminUser $technician): array
     {
         $existing = [];
         foreach ($repairOrder->getJobs() as $job) {
@@ -449,15 +449,9 @@ final class RepairOrderWriter
             }
 
             $job = $existing[(string) $row->id] ?? new RepairOrderJob($repairOrder);
-            $jobTechnician = null;
-            if (!isset($rowErrors['technicianId'])) {
-                try {
-                    $jobTechnician = $this->technicians->pick($row->technicianId, $job->getTechnician());
-                } catch (\DomainException $exception) {
-                    $errors[sprintf('jobs.%d.technicianId', $n)] = sprintf('Service %d: %s', $n + 1, $exception->getMessage());
-                    continue;
-                }
-            }
+            // MA-022: a service has no technician of its own any more; it is always the repair order's
+            // Assigned Technician (set above), so the work order names them on every item.
+            $jobTechnician = $technician;
             $built = $this->lineBuilder->build(
                 $job->getLines(),
                 $row->lines,

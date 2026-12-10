@@ -1,7 +1,10 @@
 # Needs a worker, driven by ONE cron line that bin/rbx-install.sh writes for you (install and update both keep it current, and it
 # is pinned to the PHP recorded as RBX_PHP in .env.local). No supervisor/systemd unit needed:
 #
-#   * * * * * cd /path/to/app && [ ! -f var/maintenance.json ] && flock -n var/cron.lock /path/to/php bin/console messenger:consume async --time-limit=3550 --sleep=5 --memory-limit=128M --env=prod >> var/log/messenger.log 2>&1
+#   * * * * * cd /path/to/app && [ ! -f var/maintenance.json ] && flock -n var/cron.lock /path/to/php bin/console messenger:consume async scheduler_default --time-limit=3550 --sleep=5 --memory-limit=128M --env=prod >> var/log/messenger.log 2>&1
+#
+#   * MA-012 "One Cron": `scheduler_default` is App\Maxeme\Scheduler\MaxemeSchedule — the imports, the stock recalc and the
+#     reminder jobs run inside this one worker; nothing else needs a cron line.
 #
 #   * `[ ! -f var/maintenance.json ]` skips the start while an update is swapping the code (the file is the maintenance flag).
 #   * `flock -n var/cron.lock` keeps it to one worker: the next minute's start exits at once while one runs. The installer's update

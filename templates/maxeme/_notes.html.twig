@@ -6,7 +6,8 @@
 {% import 'maxeme/_macros.html.twig' as mx %}
 <section class="table-card no-paginate mx-notes" id="notes-card">
     <div class="table-header">
-        <h2>Notes</h2>
+        {# MA-016: say who sees notes, and how they differ from a one-field comment. #}
+        <h2>Notes <small class="muted-line">(for staff only: never printed on the work order, quote or invoice — a running, dated log of who wrote what)</small></h2>
         {% if canEdit %}<button class="button mx-btn-sm mx-success js-note-modal-open" type="button">+ Add Note</button>{% endif %}
     </div>
     <div class="wide-table-wrap">

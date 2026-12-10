@@ -189,10 +189,29 @@ final class AppSettings
         }
 
         try {
-            return new \DateTimeZone($name);
+            return self::withBcPermanentTime(new \DateTimeZone($name));
         } catch (\Throwable) {
             return new \DateTimeZone(self::TIMEZONE_DEFAULT);
         }
+    }
+
+    /**
+     * MA-019: British Columbia stopped changing clocks after 8 March 2026 (BC Reg. 20/2026: "Pacific
+     * Time" is UTC−7 all year), so it did not fall back on 1 November 2026. A PHP whose bundled time
+     * zone database predates that still puts America/Vancouver on UTC−8 in winter, an hour behind
+     * the real time in the shop. On such a database, America/Vancouver is read as America/Whitehorse
+     * (Yukon: UTC−7 all year since 2020) — the same offset from 8 March 2026 on. Older dates shown in
+     * the winters of 2020–2026 then read an hour later than they were; current work is right. Once
+     * the database knows the BC rule (Vancouver at UTC−7 in December), Vancouver is used as is.
+     */
+    private static function withBcPermanentTime(\DateTimeZone $zone): \DateTimeZone
+    {
+        if ($zone->getName() !== 'America/Vancouver') {
+            return $zone;
+        }
+        $winter = new \DateTimeImmutable('2026-12-15 12:00:00', new \DateTimeZone('UTC'));
+
+        return $zone->getOffset($winter) === -7 * 3600 ? $zone : new \DateTimeZone('America/Whitehorse');
     }
 
     /**

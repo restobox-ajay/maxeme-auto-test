@@ -6627,17 +6627,20 @@ document.addEventListener('click', function (e) {
     });
 })();
 
-/* Close an open `.no-js-row-actions` <details> menu (the "..." button) when the click lands
-   outside it, or on Escape. Native <details> only closes from its own summary. */
+/* Close an open `.no-js-row-actions` <details> menu (the "..." button) or `.mx-menu` dropdown
+   (document PDF menus, Invoice ▾, More ⋯, filters — MA-006/MA-020) when the click lands outside it,
+   or on Escape. Native <details> only closes from its own summary. */
 (function () {
+    var MENUS = 'details.no-js-row-actions, details.mx-menu';
+
     function closeMenus(except) {
-        document.querySelectorAll('details.no-js-row-actions[open]').forEach(function (d) {
-            if (d !== except) { d.removeAttribute('open'); }
+        document.querySelectorAll('details.no-js-row-actions[open], details.mx-menu[open]').forEach(function (d) {
+            if (d !== except && !d.contains(except)) { d.removeAttribute('open'); }
         });
     }
 
     document.addEventListener('click', function (e) {
-        closeMenus(e.target.closest ? e.target.closest('details.no-js-row-actions') : null);
+        closeMenus(e.target.closest ? e.target.closest(MENUS) : null);
     });
 
     document.addEventListener('keydown', function (e) {

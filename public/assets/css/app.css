@@ -1875,7 +1875,7 @@ p {
     font-size: 0.78rem;
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .cart-table th,
     .cart-table td {
         font-size: 0.74rem;
@@ -2239,7 +2239,7 @@ p {
     color: var(--brand-dark);
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .cart-layout {
         grid-template-columns: 1fr;
     }
@@ -3473,7 +3473,7 @@ tr:last-child td {
     font-weight: 800;
 }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
     .site-customer .customer-order-detail-grid { grid-template-columns: 1fr; }
     .site-customer .customer-order-nav { flex-direction: column; align-items: flex-start; gap: 10px; }
     .site-customer .customer-order-warehouse { width: 100%; justify-content: flex-start; }
@@ -4071,7 +4071,7 @@ tr:last-child td {
     font-weight: 800;
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
     .checkout-delivery-modal__dialog {
         margin-top: 14px;
         padding: 22px 18px;
@@ -4090,7 +4090,7 @@ tr:last-child td {
     font-size: 0.86rem;
 }
 
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
     .site-customer .customer-view-order-head {
         grid-template-columns: 1fr;
         justify-items: start;
@@ -4114,7 +4114,7 @@ tr:last-child td {
     }
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
     .site-customer .customer-view-order-head__actions {
         flex-wrap: wrap;
     }
@@ -4480,7 +4480,7 @@ tr:last-child td {
     border-radius: 999px;
 }
 
-@media (max-width: 980px) { 
+@media screen and (max-width: 980px) { 
     .site-customer .customer-faq-hero {
         grid-template-columns: 1fr;
         padding: 22px;
@@ -4638,7 +4638,7 @@ tr:last-child td {
     white-space: normal;
 }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
     .site-customer .ccu-search-form { grid-template-columns: 1fr; }
     .site-customer .customer-company-users-actions { width: 100%; justify-content: flex-start; }
     .site-customer .customer-profile-grid,
@@ -4993,19 +4993,19 @@ tr:last-child td {
     font-weight: 900;
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .site-customer .customer-company-address-form { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .site-customer .customer-company-address-form-card { width: 100%; min-width: 0; }
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .site-customer .customer-company-profile-grid { grid-template-columns: 1fr; }
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .site-customer .customer-company-profile-form { grid-template-columns: 1fr; }
 
     /* A 170px label column leaves too little room for the control on a phone — stack instead. */
@@ -5051,7 +5051,7 @@ tr:last-child td {
     transform: translateY(-1px);
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .site-customer .customer-company-user-create-form { grid-template-columns: 1fr; }
     .site-customer .customer-company-user-create-actions { flex-direction: column; align-items: stretch; }
 }
@@ -5376,7 +5376,7 @@ textarea {
     grid-column: 3;
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .span-2-cols,
     .col-3 {
         grid-column: 1 / -1;
@@ -6187,7 +6187,7 @@ textarea {
     font-size: 0.78rem;
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .company-address-table th,
     .company-address-table td {
         font-size: 0.74rem;
@@ -6411,7 +6411,7 @@ textarea {
 
 /* Matches .order-list-table's own responsive step — every admin grid drops to the same size at
    the same breakpoint, rather than each screen picking (or not picking) its own. */
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .company-table th,
     .company-table td {
         font-size: 0.74rem;
@@ -6493,7 +6493,7 @@ textarea {
     background: var(--admin-row-hover);
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .user-manager-table th,
     .user-manager-table td {
         font-size: 0.74rem;
@@ -6709,7 +6709,7 @@ textarea {
     text-decoration: underline;
 }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
     .company-detail-layout {
         grid-template-columns: 1fr;
     }
@@ -6734,7 +6734,7 @@ textarea {
     }
 }
 
-@media (max-width: 560px) {
+@media screen and (max-width: 560px) {
     .company-admin-grid .table-tools {
         align-items: stretch;
         flex-direction: column;
@@ -7257,7 +7257,7 @@ textarea {
 /* ══════════════════════════════════════════════════════════════════════════════
    RESPONSIVE: tablet 980px
    ══════════════════════════════════════════════════════════════════════════════ */
-@media (max-width: 980px) { 
+@media screen and (max-width: 980px) { 
     .topbar { 
         grid-template-columns: 1fr auto; 
         padding: 12px 18px; 
@@ -7408,7 +7408,7 @@ textarea {
 /* ══════════════════════════════════════════════════════════════════════════════
    RESPONSIVE: mobile 760px
    ══════════════════════════════════════════════════════════════════════════════ */
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .content-frame {
         width: min(100% - 22px, 1240px);
         padding-top: 20px;
@@ -7555,7 +7555,7 @@ textarea {
 /* ══════════════════════════════════════════════════════════════════════════════
    RESPONSIVE: small mobile 480px
    ══════════════════════════════════════════════════════════════════════════════ */
-@media (max-width: 480px) {
+@media screen and (max-width: 480px) {
     .topbar {
         padding: 10px 14px;
     }
@@ -7631,7 +7631,7 @@ textarea {
 }
 
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .header-actions {
         width: 100%;
         justify-content: flex-start;
@@ -7689,7 +7689,7 @@ textarea {
     max-width: 100%;
 }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
     .table-card .table-header h2 {
         min-width: 0;
     }
@@ -7705,7 +7705,7 @@ textarea {
     }
 }
 
-@media (max-width: 560px) {
+@media screen and (max-width: 560px) {
     .table-card .table-header {
         align-items: stretch;
         flex-direction: column;
@@ -7907,7 +7907,7 @@ textarea {
     }
 }
 
-@media (max-width: 600px) {
+@media screen and (max-width: 600px) {
     .table-footer {
         flex-direction: column;
         align-items: stretch;
@@ -8159,7 +8159,7 @@ textarea {
     min-width: 360px;
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .wide-table-wrap {
         overflow-x: visible;
     }
@@ -8300,7 +8300,7 @@ textarea {
     font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 1200px) {
+@media screen and (max-width: 1200px) {
     .product-admin-grid .wide-table-wrap { overflow-x: auto; }
     .product-admin-grid .wide-product-table { table-layout: auto; width: max-content; min-width: 100%; }
 }
@@ -8552,7 +8552,7 @@ textarea {
     min-width: 76px;
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
 
     .product-admin-grid .wide-product-table td:last-child,
     .product-admin-grid .wide-product-table th:last-child {
@@ -8611,7 +8611,7 @@ textarea {
     white-space: nowrap;
 }
 
-@media (max-width: 1200px) {
+@media screen and (max-width: 1200px) {
     .product-admin-grid .wide-table-wrap { overflow-x: auto; }
 }
 
@@ -8625,7 +8625,7 @@ textarea {
     min-width: 70px;
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .product-admin-grid .wide-product-table {
         width: 100%;
         min-width: 0;
@@ -9560,7 +9560,7 @@ textarea {
     background: var(--admin-row-hover);
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .admin-grid-table th,
     .admin-grid-table td {
         font-size: 0.74rem;
@@ -9625,7 +9625,7 @@ textarea {
 }
 
 /* Orders list (admin): columns no longer hide at narrow widths — the wrapper scrolls horizontally instead (see .order-admin-grid .wide-table-wrap above). */
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .order-list-table th,
     .order-list-table td {
         font-size: 0.74rem;
@@ -10491,7 +10491,7 @@ input.line-input-error:focus {
     word-break: normal;
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .order-lines-table th,
     .order-lines-table td {
         font-size: 0.74rem;
@@ -10520,7 +10520,7 @@ input.line-input-error:focus {
     font-size: 0.78rem;
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .po-lines-table th,
     .po-lines-table td,
     .bill-lines-table th,
@@ -10893,7 +10893,7 @@ input.line-input-error:focus {
     margin-bottom: 0;
 }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
     .order-filter-fields {
         flex-direction: column;
         align-items: stretch;
@@ -10927,13 +10927,13 @@ input.line-input-error:focus {
     }
 }
 
-@media (max-width: 560px) {
+@media screen and (max-width: 560px) {
     .order-filter-actions {
         width: 100%;
     }
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .site-admin .nav-group {
         display: contents;
     }
@@ -10954,7 +10954,7 @@ input.line-input-error:focus {
     }
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .wide-price-table {
         width: 100%;
         min-width: 0;
@@ -11120,7 +11120,7 @@ input.line-input-error:focus {
    hover at all, so a hover-only control on one either never appears or costs two taps. 980 is not
    an arbitrary number: the desktop hover styling above is inside `@media (min-width: 981px)`, so
    the two halves meet exactly and neither leaves a gap. */
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .site-admin .nav a.nav-affordance {
         opacity: 1;
         visibility: visible;
@@ -11148,7 +11148,7 @@ body.admin-sidebar-collapsed.site-admin .nav a.nav-affordance {
     color: var(--admin-badge-gray);
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .site-admin .nav-group {
         display: grid;
         grid-column: 1 / -1;
@@ -11261,7 +11261,7 @@ body.admin-sidebar-collapsed.site-admin .nav a.nav-affordance {
     min-height: 52px;
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .price-list-admin .action-group {
         flex-wrap: wrap;
     }
@@ -11469,7 +11469,7 @@ body.admin-sidebar-collapsed.site-admin .nav a.nav-affordance {
     white-space: nowrap;
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .panel.compact-panel {
         padding: 24px !important;
     }
@@ -11559,7 +11559,7 @@ body.admin-sidebar-collapsed.site-admin .nav a.nav-affordance {
     font-weight: 600;
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .category-admin td[data-label="Status"] {
         justify-content: flex-start;
     }
@@ -11615,7 +11615,7 @@ body.admin-sidebar-collapsed.site-admin .nav a.nav-affordance {
     gap: 16px;
 }
 
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
     .panel-title-row {
         grid-template-columns: 1fr;
         align-items: start;
@@ -11664,13 +11664,13 @@ button.status-switch:focus-visible {
     min-width: 0;
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .product-form-card .product-form-grid {
         grid-template-columns: 1fr;
     }
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .product-form-card .product-form-grid {
         grid-template-columns: 1fr;
     }
@@ -12140,7 +12140,7 @@ button.status-switch:focus-visible {
     margin-top: 4px;
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .inventory-table-fields {
         grid-template-columns: 1fr;
     }
@@ -12295,7 +12295,7 @@ button.status-switch:focus-visible {
     color: #fff;
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .site-admin .user-menu {
         grid-column: 1 / -1;
         order: -1;
@@ -12713,7 +12713,7 @@ button.status-switch:focus-visible {
 }
 
 /* ── Responsive ───────────────────────────────────────────────────────────── */
-@media (max-width: 900px) {
+@media screen and (max-width: 900px) {
     .profile-layout {
         grid-template-columns: 1fr;
     }
@@ -12724,7 +12724,7 @@ button.status-switch:focus-visible {
     }
 }
 
-@media (max-width: 580px) {
+@media screen and (max-width: 580px) {
     .profile-side {
         grid-template-columns: 1fr;
     }
@@ -13137,13 +13137,13 @@ button.status-switch:focus-visible {
     margin-top: 36px;
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .address-form-grid {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
 
     .admin-record-grid,
     .address-form-grid {
@@ -13317,7 +13317,7 @@ button.status-switch:focus-visible {
     font-size: 0.95rem;
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
 
     .address-book-grid,
     .address-card-list {
@@ -13325,7 +13325,7 @@ button.status-switch:focus-visible {
     }
 }
 
-@media (max-width: 560px) {
+@media screen and (max-width: 560px) {
     .address-detail-list div {
         grid-template-columns: 1fr;
         gap: 2px;
@@ -13368,7 +13368,7 @@ button.status-switch:focus-visible {
     font-size: 0.78rem;
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .settings-table th,
     .settings-table td {
         font-size: 0.74rem;
@@ -13490,7 +13490,7 @@ button.status-switch:focus-visible {
     font-size: 0.78rem;
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .email-template-table th,
     .email-template-table td {
         font-size: 0.74rem;
@@ -13658,7 +13658,7 @@ button.status-switch:focus-visible {
     font-size: 0.78rem;
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .fulfillment-region-table th,
     .fulfillment-region-table td {
         font-size: 0.74rem;
@@ -13948,7 +13948,7 @@ button.status-switch:focus-visible {
     vertical-align: top;
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .email-log-table th,
     .email-log-table td {
         font-size: 0.74rem;
@@ -14082,7 +14082,7 @@ button.status-switch:focus-visible {
     vertical-align: top;
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .error-log-table th,
     .error-log-table td {
         font-size: 0.74rem;
@@ -15109,7 +15109,7 @@ select.form-control {
     display: none;
 }
 
-@media (max-width: 1500px) {
+@media screen and (max-width: 1500px) {
     .site-customer .product-grid.product-grid-market {
         grid-template-columns: repeat(8, minmax(0, 1fr));
     }
@@ -15187,7 +15187,7 @@ select.form-control {
    data-label column visible. Dropping the min-width lets the rows fit the viewport, which
    is what makes the stacked layout readable. Covers orders/quotes lists, order & quote
    line-item tables, company users, and the cart table. #139 */
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .site-customer .order-list-table,
     .site-customer .customer-order-table,
     .site-customer .customer-order-items-table,
@@ -15479,7 +15479,7 @@ select.form-control {
     font-size: 0.76rem;
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .site-customer .product-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
     }
@@ -15490,7 +15490,7 @@ select.form-control {
     }
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .site-customer .marketplace-layout,
     .site-customer .cart-layout,
     .site-customer .checkout-layout,
@@ -15513,7 +15513,7 @@ select.form-control {
     }
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .site-customer .product-grid,
     .site-customer .detail-list {
         grid-template-columns: 1fr;
@@ -15859,7 +15859,7 @@ select.form-control {
     font-weight: 800;
 }
 
-@media (max-width: 1420px) {
+@media screen and (max-width: 1420px) {
     .site-customer .catalog-toolbar {
         grid-template-columns: minmax(210px, 240px) minmax(260px, 1fr) 122px 122px;
     }
@@ -15873,7 +15873,7 @@ select.form-control {
     }
 }
 
-@media (max-width: 1120px) {
+@media screen and (max-width: 1120px) {
     .site-customer .catalog-toolbar {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -15903,7 +15903,7 @@ select.form-control {
     }
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .site-customer .catalog-toolbar {
         grid-template-columns: 1fr;
     }
@@ -16314,7 +16314,7 @@ select.form-control {
     padding: 0 12px;
 }
 
-@media (max-width: 1500px) {
+@media screen and (max-width: 1500px) {
     .site-customer .catalog-shell .catalog-products {
         grid-template-columns: repeat(5, minmax(0, 210px));
     }
@@ -16334,7 +16334,7 @@ select.form-control {
     }
 }
 
-@media (max-width: 1180px) {
+@media screen and (max-width: 1180px) {
     .site-customer .catalog-shell .catalog-products {
         grid-template-columns: repeat(3, minmax(0, 210px));
     }
@@ -16345,7 +16345,7 @@ select.form-control {
     }
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .site-customer .catalog-toolbar {
         grid-template-columns: 1fr;
         padding: 14px;
@@ -16442,7 +16442,7 @@ select.form-control {
     min-width: 0;
 }
 
-@media (max-width: 1760px) {
+@media screen and (max-width: 1760px) {
     .site-customer .catalog-toolbar {
         grid-template-columns: 200px minmax(240px, 1fr) 86px 78px;
         gap: 12px;
@@ -16579,7 +16579,7 @@ select.form-control {
     padding: 0 10px;
 }
 
-@media (max-width: 1500px) {
+@media screen and (max-width: 1500px) {
     .site-customer .catalog-toolbar {
         grid-template-columns: 205px minmax(280px, 1fr) 90px 82px auto 190px;
         gap: 12px;
@@ -17564,7 +17564,7 @@ body.has-cart-modal {
     box-sizing: border-box;
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .cart-qty-dialog-body,
     .site-customer .cart-layout {
         grid-template-columns: 1fr;
@@ -17749,7 +17749,7 @@ body.has-cart-modal {
 
 /* On a phone the 190px label column leaves the input a ~70px sliver. Stack the label above
    a full-width input instead. #139 */
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .site-customer .checkout-order-info label {
         grid-template-columns: 1fr;
         gap: 6px;
@@ -17858,7 +17858,7 @@ body.has-cart-modal {
     border-radius: 6px;
 }
 
-@media (max-width: 720px) {
+@media screen and (max-width: 720px) {
     .site-customer .checkout-address-columns {
         grid-template-columns: 1fr;
     }
@@ -18404,13 +18404,13 @@ body.has-cart-modal {
     background: #fff;
 }
 
-@media (max-width: 1500px) {
+@media screen and (max-width: 1500px) {
     .site-customer .catalog-shell .catalog-products {
         grid-template-columns: repeat(8, minmax(0, 1fr));
     }
 }
 
-@media (max-width: 1200px) {
+@media screen and (max-width: 1200px) {
     .site-customer .catalog-toolbar {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -18421,7 +18421,7 @@ body.has-cart-modal {
     }
 }
 
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .site-customer .content-frame {
         width: min(100%, calc(100% - 16px));
     }
@@ -18773,7 +18773,7 @@ body.has-cart-modal {
     background: var(--brand-dark);
 }
 
-@media (max-width: 1280px) {
+@media screen and (max-width: 1280px) {
     .site-customer .checkout-page,
     .site-customer .checkout-main {
         grid-template-columns: 1fr;
@@ -19335,7 +19335,7 @@ body.has-cart-modal {
     box-shadow: none;
 }
 
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
     .site-customer .customer-topbar {
         grid-template-columns: 1fr;
         justify-items: stretch;
@@ -19380,7 +19380,7 @@ body.has-cart-modal {
    account / menu as three compact icons on the right. Phone, email and the search field
    are dropped; cart and account collapse to their icons (labels hidden). The category
    links open below via the menu icon. #139 */
-@media (max-width: 1100px) {
+@media screen and (max-width: 1100px) {
     .site-customer .customer-topbar {
         grid-template-columns: 1fr auto;
         align-items: center;
@@ -20076,7 +20076,7 @@ input[type="search"],
     padding: 0 18px;
 }
 
-@media (max-width: 1024px) {
+@media screen and (max-width: 1024px) {
     .site-customer .customer-product-detail-card {
         grid-template-columns: 1fr;
     }
@@ -20090,7 +20090,7 @@ input[type="search"],
     }
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
     .site-customer .customer-product-detail-card {
         padding: 14px;
         gap: 20px;
@@ -20212,7 +20212,7 @@ input[type="search"],
     font-size: 0.72rem;
 }
 
-@media (max-width: 1500px) {
+@media screen and (max-width: 1500px) {
     .site-customer .catalog-toolbar {
         grid-template-columns: 170px minmax(240px, 1fr) 78px 70px;
         grid-template-areas:
@@ -20225,7 +20225,7 @@ input[type="search"],
     }
 }
 
-@media (max-width: 980px) {
+@media screen and (max-width: 980px) {
     .site-customer .catalog-toolbar {
         grid-template-columns: 1fr 1fr;
         grid-template-areas:
@@ -20251,7 +20251,7 @@ input[type="search"],
     }
 }
 
-@media (max-width: 640px) {
+@media screen and (max-width: 640px) {
     .site-customer .catalog-shell .catalog-products:not(.is-list-view) {
         grid-template-columns: repeat(2, minmax(0, 1fr));
     }
@@ -21520,7 +21520,7 @@ input[type="search"],
    the display:contents chain hoists onto the row) drops its column placement and fixed height and
    flows vertically. Must match the specificity and use !important to beat the rules above; placed
    last in source so it wins at equal specificity. The head row is hidden (no room for it). #139 */
-@media (max-width: 760px) {
+@media screen and (max-width: 760px) {
     .site-customer .catalog-shell .catalog-products.is-list-view .catalog-list-head {
         display: none !important;
     }
