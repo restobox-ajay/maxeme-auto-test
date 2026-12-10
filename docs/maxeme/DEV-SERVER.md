@@ -65,7 +65,8 @@ timezone; BC has been UTC−7 all year since March 2026, MA-019):
 | 05:00 | `app:maxeme:generate-reminders` | its own line (06:00 server) |
 | 09:00 | `app:maxeme:send-service-reminders` (marked Sent; nothing leaves the server) | its own line (10:00 server) |
 
-`~/maxeme.crontab` (after this ships; replace the five app lines with this one, keep the mockup line):
+`~/maxeme.crontab`, installed 2026-12-10 (the live crontab had been found empty, nothing had run since 2026-12-09 03:38;
+backups `~/crontab.bak-20261210-025446` and `~/crontab.live-bak-20261210-025446`):
 
 ```
 * * * * * cd $A && mkdir -p var/log && [ ! -f var/maintenance.json ] && flock -n var/cron.lock $P bin/console messenger:consume async scheduler_default --time-limit=3550 --sleep=5 --memory-limit=128M --env=prod >> var/log/messenger.log 2>&1

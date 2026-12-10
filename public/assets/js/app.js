@@ -250,6 +250,14 @@
             $('.user-menu-toggle').attr('aria-expanded', 'false');
         }
     });
+    // MA-006: Esc closes the user menu, like every other menu.
+    $(document).on('keydown', function (e) {
+        if ((e.key === 'Escape' || e.key === 'Esc') && $('.user-menu.is-open').length) {
+            var $open = $('.user-menu.is-open');
+            $open.removeClass('is-open');
+            $open.find('.user-menu-toggle').attr('aria-expanded', 'false').trigger('focus');
+        }
+    });
 
     /* ── Per-page / pagination helpers ───────────────────────────────────── */
     $('.js-auto-submit-form').each(function () {
@@ -4887,6 +4895,14 @@
     $(document).on('click', function (e) {
         if (!$(e.target).closest('.row-action-fixed-drop').length) {
             closeFixedDrop();
+        }
+    });
+    // MA-006: Esc closes the row ⋯ menu too, and gives the focus back to its button.
+    $(document).on('keydown', function (e) {
+        if ((e.key === 'Escape' || e.key === 'Esc') && $activeToggle) {
+            var $toggle = $activeToggle;
+            closeFixedDrop();
+            $toggle.trigger('focus');
         }
     });
 
