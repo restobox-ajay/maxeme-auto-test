@@ -40,7 +40,10 @@
 .wo-section-title { color: {{ c.bandInk }}; }
 .wo-blank { display: inline-block; width: 120px; border-bottom: 1px solid {{ c.muted }}; vertical-align: bottom; height: 1em; }
 .wo-blank-wide { width: 260px; }
-.wo-tech { border-bottom: 1px solid {{ c.muted }}; width: 70%; margin-top: 8px; }
+/* MA-025: "Technician: ____" — the blank is the only underline (the box under the whole line drew a
+   second one, and underlined a printed name). */
+.wo-tech { margin-top: 8px; }
+.wo-blank-tech { width: 200px; }
 .inv-charge-through { padding-left: 14px; color: {{ c.muted }}; }
 .tax-note { font-size: 0.85em; color: {{ c.muted }}; }
 /* P5 Mockup look (docs/maxeme/VISUAL-CHECK-2026-11-17.md): quotes and invoices print black and white

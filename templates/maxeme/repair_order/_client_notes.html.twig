@@ -1,0 +1,15 @@
+{# MA-027: the customer's notes (Client › Notes: tire storage and the like; the legacy "Client Note"
+   sat here, at the end of the customer block beside Vehicle Info), read-only, newest first, all of
+   them. Added and edited on the client page. Rendered on the page and, for a customer picked in the
+   Customer box, by RepairOrderController::clients(). Vars: client (or null). #}
+{% if client and client.notes|length > 0 %}
+    <div class="mx-ro-client-notes-head">
+        <span class="section-label">Customer notes</span>
+        {% if is_granted('/people/view') %}<a class="muted-line" href="{{ path('maxeme_client_show', { id: client.id }) }}#notes-card">Edit on the client page</a>{% endif %}
+    </div>
+    <ul class="mx-ro-client-notes-list">
+        {% for note in client.notes %}
+            <li><div class="mx-note-text">{{ note.text|nl2br }}</div><div class="muted-line">{{ note.createdAt|date('m/d/Y') }}{{ note.userName ? ' · ' ~ note.userName }}</div></li>
+        {% endfor %}
+    </ul>
+{% endif %}

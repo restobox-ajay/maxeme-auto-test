@@ -46,11 +46,13 @@
             <thead><tr><th style="width:50%">Repair Items</th><th>Results</th></tr></thead>
             <tbody>
                 {% for item in document.repairItems %}
-                    <tr><td>{{ item.name }}</td><td><div class="wo-tech"><strong>Technician:</strong> {% if item.technician|default(null) %}{{ item.technician }}{% else %}<span class="wo-blank"></span>{% endif %}{% if item.workStatus|default(null) %} · {{ item.workStatus }}{% endif %}</div></td></tr>
+                    <tr><td>{{ item.name }}</td><td><div class="wo-tech"><strong>Technician:</strong> <span class="wo-blank wo-blank-tech"></span></div></td></tr>
                 {% endfor %}
-                {# MA-001/MA-013: Service 1–5 always print; the ones not filled in stay blank to write on. #}
+                {# MA-001/MA-013: Service 1–5 always print; the ones not filled in stay blank to write on.
+                   MA-025: every item has the same "Technician: ____" line to write on, with or without an
+                   Assigned Technician (named at the top), one underline only. #}
                 {% if document.repairItems|length < 5 %}
-                    {% for i in (document.repairItems|length + 1)..5 %}<tr><td></td><td><div class="wo-tech"><strong>Technician:</strong> <span class="wo-blank"></span></div></td></tr>{% endfor %}
+                    {% for i in (document.repairItems|length + 1)..5 %}<tr><td></td><td><div class="wo-tech"><strong>Technician:</strong> <span class="wo-blank wo-blank-tech"></span></div></td></tr>{% endfor %}
                 {% endif %}
             </tbody>
         </table>

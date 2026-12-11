@@ -748,3 +748,25 @@
         if (button && button.form) { button.form.querySelectorAll('input[data-input-rule]').forEach(tidy); }
     }, true);
 }());
+
+/* MA-025: nothing outside the page shell prints. The feedback widget (Settings › page_scripts) sets
+   `display: block !important` inline on its container, which beats the print stylesheet's
+   `body > :not(.app-shell)`, so its open comment box printed on the work order. Hide those elements
+   inline while printing and put their own style back afterwards. */
+(function () {
+    'use strict';
+    var hidden = [];
+    window.addEventListener('beforeprint', function () {
+        Array.prototype.forEach.call(document.body.children, function (el) {
+            if (el.classList.contains('app-shell') || el.tagName === 'SCRIPT') { return; }
+            hidden.push([el, el.getAttribute('style')]);
+            el.style.setProperty('display', 'none', 'important');
+        });
+    });
+    window.addEventListener('afterprint', function () {
+        hidden.forEach(function (pair) {
+            if (pair[1] === null) { pair[0].removeAttribute('style'); } else { pair[0].setAttribute('style', pair[1]); }
+        });
+        hidden = [];
+    });
+}());

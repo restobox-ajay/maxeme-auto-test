@@ -107,6 +107,8 @@
                             {% for address in clientAddresses %}<option value="{{ address.id }}" {{ data.pickupAddressId == address.id ~ '' ? 'selected' }}>{{ address.label }}</option>{% endfor %}
                         </select>
                     </label>
+                    {# MA-027: the customer's notes, beside Vehicle (filled in again when another customer is picked). #}
+                    <div id="ro-client-notes" class="mx-ro-client-notes" {{ data.clientId == 'new' ? 'hidden' }}>{% include 'maxeme/repair_order/_client_notes.html.twig' with { client: data.clientId == 'new' ? null : client } only %}</div>
                 </div>
 
                 <div class="mx-ro-col">
@@ -311,5 +313,5 @@
 {% block javascripts %}
     {{ parent() }}
     <script src="/assets/js/maxeme-service-lines.js?v=2"></script>
-    <script src="/assets/js/maxeme-repair-order.js?v=11"></script>
+    <script src="/assets/js/maxeme-repair-order.js?v=12"></script>
 {% endblock %}

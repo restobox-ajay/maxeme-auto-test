@@ -43,7 +43,7 @@
 
     {% if tab.value == 'info' %}
         {# Client Profile tab (legacy _user_info.html.twig, mockup e0fde70): details in four columns, the
-           latest appointments (pending, then past), notes. The addresses are in the Address Book tab. #}
+           notes (MA-027), the latest appointments (pending, then past). The addresses are in the Address Book tab. #}
         <div class="mx-tab-stack">
             <section class="form-card">
                 <form id="manageEditFormBody" method="post" action="{{ path('maxeme_client_update', { id: client.id }) }}">
@@ -58,6 +58,18 @@
                     </div>
                 </form>
             </section>
+
+            {# MA-027: Notes (tire storage and the like; the legacy profile's "Client Note") right under the
+               Client Profile, not at the bottom of the page. The repair order page shows them too. #}
+            {% include 'maxeme/_notes.html.twig' with {
+                notes: client.notes,
+                owner: client.fullName,
+                createUrl: path('maxeme_client_note_create', { id: client.id }),
+                updateUrl: path('maxeme_client_note_update', { id: client.id }),
+                deleteRoute: 'maxeme_client_note_delete',
+                routeParams: { id: client.id },
+                canEdit: canManage,
+            } only %}
 
             <section class="table-card no-paginate" id="recent-appointments">
                 <div class="table-header">
@@ -94,15 +106,6 @@
                 {% endif %}
             </section>
 
-            {% include 'maxeme/_notes.html.twig' with {
-                notes: client.notes,
-                owner: client.fullName,
-                createUrl: path('maxeme_client_note_create', { id: client.id }),
-                updateUrl: path('maxeme_client_note_update', { id: client.id }),
-                deleteRoute: 'maxeme_client_note_delete',
-                routeParams: { id: client.id },
-                canEdit: canManage,
-            } only %}
         </div>
     {% elseif tab.value == 'addresses' %}
         {% include 'maxeme/client/_address_book.html.twig' with { client: client, canManage: canManage } only %}

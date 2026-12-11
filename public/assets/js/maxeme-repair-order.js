@@ -119,6 +119,13 @@
     var toggle = $('#ro-client-toggle');
     var vehicle = $('#ro-vehicle');
     var newVehicle = $('#ro-new-vehicle');
+    // MA-027: the chosen customer's notes (server-rendered; none for a new customer).
+    var clientNotes = $('#ro-client-notes');
+    function setNotes(html) {
+        if (!clientNotes) { return; }
+        clientNotes.innerHTML = html || '';
+        clientNotes.hidden = !html;
+    }
 
     function setVehicles(vehicles, placeholder) {
         var keepNew = vehicle.querySelector('option[value="new"]');
@@ -181,6 +188,7 @@
             showInfo(item);
             setVehicles(item.vehicles || [], '(none)');
             setAddresses(item.addresses || []);
+            setNotes(item.notesHtml);
         }
     });
 
@@ -190,6 +198,7 @@
         clientInfo.hidden = true;
         setVehicles([], 'Choose the customer first');
         setAddresses([]);
+        setNotes('');
     });
 
     // Not there without People Edit (spec §17).
@@ -203,6 +212,7 @@
         toggle.textContent = toggle.getAttribute(typingNew ? 'data-search-label' : 'data-new-label');
         setVehicles([], typingNew ? '(none)' : 'Choose the customer first');
         setAddresses([]);
+        setNotes('');
         if (typingNew) {
             // A new customer has no vehicles yet: offer the new vehicle straight away.
             vehicle.value = 'new';
@@ -343,4 +353,27 @@
     if (form.hasAttribute('data-locked')) {
         Array.prototype.forEach.call(form.elements, function (element) { element.disabled = true; });
     }
+
+    /* MA-029: Save reloads the page, which opened at the top; come back to where the user was. The
+       scroll offset is kept for one page load only (and at most a minute). It is not restored when the
+       page has something to read at the top: an error, the "move it anyway" question or the
+       "Issue the invoice now?" offer. A new repair order's Save lands on its edit page, which counts. */
+    var SCROLL_KEY = 'maxemeRoScroll';
+    try {
+        var saved = JSON.parse(window.sessionStorage.getItem(SCROLL_KEY) || 'null');
+        window.sessionStorage.removeItem(SCROLL_KEY);
+        var samePage = saved && (saved.path === location.pathname || (saved.isNew && /\/repair-orders\/\d+\/edit$/.test(location.pathname)));
+        var readTop = form.querySelector('.alert.error, #ro-confirm-move') || document.getElementById('ro-offer-invoice');
+        if (samePage && !readTop && Date.now() - saved.at < 60000) {
+            if ('scrollRestoration' in history) { history.scrollRestoration = 'manual'; }
+            var restore = function () { window.scrollTo(0, saved.y); };
+            restore();
+            window.addEventListener('load', restore);
+        }
+    } catch (e) { /* no sessionStorage: the page opens at the top, as before */ }
+    form.addEventListener('submit', function () {
+        try {
+            window.sessionStorage.setItem(SCROLL_KEY, JSON.stringify({ path: location.pathname, isNew: form.hasAttribute('data-new'), y: window.scrollY, at: Date.now() }));
+        } catch (e) { /* ignore */ }
+    });
 }());

@@ -157,13 +157,13 @@ final class RepairOrderController extends AbstractMaxemeController
         return $this->form($repairOrder, $request, sprintf('Repair Order %s', $this->numbers->repairOrderNumber($repairOrder)));
     }
 
-    /** The Customer box: active clients by name, preferred name or phone, with their vehicles. */
+    /** The Customer box: active clients by name, preferred name or phone, with their vehicles and notes. */
     #[Route('/clients', name: 'clients', methods: ['GET'])]
     #[RequiresPermission(Permission::WORK_ORDER_EDIT)]
     public function clients(Request $request, ClientRepository $clients): JsonResponse
     {
         return $this->json(array_map(
-            static fn (Client $client): array => [
+            fn (Client $client): array => [
                 'value' => $client->getId(),
                 'label' => $client->getFullName(),
                 'category' => null,
@@ -174,6 +174,8 @@ final class RepairOrderController extends AbstractMaxemeController
                 'email' => $client->getEmail(),
                 'vehicles' => array_map(self::vehicleOption(...), array_values($client->getVehicles()->toArray())),
                 'addresses' => array_map(self::addressOption(...), array_values($client->getAddresses()->toArray())),
+                // MA-027: the customer's notes (tire storage …), as the page shows them.
+                'notesHtml' => $this->renderView('maxeme/repair_order/_client_notes.html.twig', ['client' => $client]),
             ],
             $clients->suggest(trim((string) $request->query->get('q', ''))),
         ));

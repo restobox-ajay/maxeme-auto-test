@@ -1,8 +1,7 @@
 {# One service on the repair order page: the service (search the catalogue, or type a name), its
    category, its quantity and price per unit (loaded from the service's default price, editable; QA #16) and its lines.
-   Under the head, who works on it and how far the work is (mockup 169b599).
    Vars: index (number, or "__JOB__" in the JS template), job (RepairOrderJobData or null), lineTypes, errors,
-   technicians (the active ones), workStatuses. #}
+   technicians (the active ones), workStatuses (unused since ticket 12547). #}
 {% set base = 'jobs[' ~ index ~ ']' %}
 {% set errorAt = 'jobs.' ~ index ~ '.' %}
 {% set declined = job and job.declined %}
@@ -33,14 +32,8 @@
         <button type="button" class="button mx-btn-sm outline job-decline" title="The customer said no: keep it as declined work instead of deleting it">Declined</button>
         <button type="button" class="button mx-btn-sm danger job-remove">Delete</button>
     </div>
-    <div class="mx-job-work">
-        {# MA-022: no per-service Technician — every service is the repair order's Assigned Technician
-           (RepairOrderWriter copies it onto each service on save). #}
-        <label><span>Work</span>
-            <select class="job-work-status" name="{{ base }}[work_status]" aria-label="Work status">
-                {% for status in workStatuses %}<option value="{{ status.value }}" {{ (job and job.workStatus ? job.workStatus : 'not_started') == status.value ? 'selected' }}>{{ status.label }}</option>{% endfor %}
-            </select>
-        </label>
-    </div>
+    {# MA-022: no per-service Technician — every service is the repair order's Assigned Technician
+       (RepairOrderWriter copies it onto each service on save). Ticket 12547 (2): no per-service Work
+       status either — a service keeps the one it has and completing the repair order marks it Done. #}
     {% include 'maxeme/service_line/_editor.html.twig' with { base: base ~ '[lines]', errorBase: errorAt ~ 'lines', lines: job ? job.lines : [], lineTypes: lineTypes, errors: errors } only %}
 </div>

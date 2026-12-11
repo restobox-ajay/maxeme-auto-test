@@ -256,18 +256,8 @@ final class RepairOrderWriter
                 return ['status' => sprintf('This repair order has work done (%s), so it cannot be Cancelled: Cancelled is for a repair order where no work was done. Remove the services that were not done, complete it and invoice the work done.', implode(', ', $done))];
             }
         }
-        // QA 673: completing it with services not finished asks first; completing marks them Done.
-        $unfinished = [];
-        if ($to->isWorkDone() && !$from->isWorkDone()) {
-            foreach ($jobs as $job) {
-                if (!$job->isBlank() && $job->getWorkStatus() !== WorkStatus::Done) {
-                    $unfinished[] = sprintf('%s (%s)', $job->getName(), $job->getWorkStatus()->label());
-                }
-            }
-        }
-        $unfinishedQuestion = $unfinished !== []
-            ? sprintf('%s not finished: %s. %s marks %s Done and the invoice bills %s. Continue?', count($unfinished) === 1 ? 'One service is' : count($unfinished) . ' services are', implode(', ', $unfinished), $to->label(), count($unfinished) === 1 ? 'it' : 'them', count($unfinished) === 1 ? 'it' : 'them')
-            : null;
+        // Ticket 12547 (2): no "services not finished" question any more (it replaced QA 673's): the
+        // page has no per-service Work status, and completing the repair order marks every service Done.
 
         if ($repairOrder->getId() === null) {
             return match ($to) {
@@ -281,9 +271,7 @@ final class RepairOrderWriter
         } catch (\DomainException $exception) {
             return ['status' => $exception->getMessage()];
         }
-        $question = implode(' ', array_filter([$unfinishedQuestion, $question]));
-
-        return $question !== '' && !$confirmed ? ['status' => $question, self::CONFIRM_MOVE => '1'] : [];
+        return $question !== null && $question !== '' && !$confirmed ? ['status' => $question, self::CONFIRM_MOVE => '1'] : [];
     }
 
     /**
@@ -467,7 +455,9 @@ final class RepairOrderWriter
             $job->setService($service)->setName((string) $row->name)->setPrice((string) Money::rounded($row->price))
                 ->setQuantity(\App\Maxeme\Accounting\Quantity::normalize($row->quantity))
                 ->setTechnician($jobTechnician)
-                ->setWorkStatus(WorkStatus::tryFrom((string) $row->workStatus) ?? WorkStatus::NotStarted);
+                // Ticket 12547 (2): the page has no per-service Work status any more, so a service keeps
+                // the one it has (a new one Not started); completing the repair order marks it Done.
+                ->setWorkStatus(WorkStatus::tryFrom((string) $row->workStatus) ?? $job->getWorkStatus());
             $job->replaceLines($built['lines']);
             if ($row->declined) {
                 $declined[] = $job;
