@@ -157,6 +157,9 @@ final class AuditLogSubscriber
             $dataAfter = null;
         } else {
             [$before, $after] = $this->splitChangeSet($uow->getEntityChangeSet($entity));
+            if ($action === 'updated' && $before === [] && $after === []) {
+                return; // only number formatting moved ("10" to "10.00"): nothing happened
+            }
             // On insert, Doctrine's changeset old-value half is always null (nothing existed
             // before) — mirrors the manual log() convention of dataBefore: null for 'created'.
             $dataBefore = $action === 'created' ? null : ($before !== [] ? $before : null);
@@ -212,6 +215,10 @@ final class AuditLogSubscriber
             }
 
             [$old, $new] = $pair;
+            if ($this->isSameNumber($old, $new)) {
+                // A decimal column read back as "10" and set again as "10.00" is not a change.
+                continue;
+            }
             if ($this->isRedactedField($field)) {
                 $before[$field] = $old === null ? null : self::REDACTED_PLACEHOLDER;
                 $after[$field] = $new === null ? null : self::REDACTED_PLACEHOLDER;
@@ -222,6 +229,16 @@ final class AuditLogSubscriber
         }
 
         return [$before, $after];
+    }
+
+    /** True for two numeric values that differ only in how they are written ("10" and "10.00"). */
+    private function isSameNumber(mixed $old, mixed $new): bool
+    {
+        if ($old === $new || is_bool($old) || is_bool($new) || !is_numeric($old) || !is_numeric($new)) {
+            return false;
+        }
+
+        return (string) $old !== '' && (float) $old === (float) $new;
     }
 
     /** @param array<string, mixed> $fields */

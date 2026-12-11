@@ -411,6 +411,11 @@ td.mx-inline input, td.mx-inline select { width: 100%; min-width: 80px; min-heig
     body > :not(.app-shell) { display: none !important; }
     .app-shell, .content-frame, #main-content, .invoice-page-container { display: block !important; padding: 0 !important; margin: 0 !important; width: 100% !important; max-width: none !important; border: none !important; background: #fff !important; }
     .invoice-document { border: none !important; }
+    /* As the old system did (@page{margin:0}): no paper margin, so Chrome prints no date, title or
+       URL at the top and bottom. Only the documents' own pages, via a named page; the 0.4in moves
+       into the document and repeats on every page (box-decoration-break: clone). */
+    @page doc { margin: 0; }
+    .invoice-document { page: doc; padding: 0.4in !important; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     .invoice-document select { border: 0; appearance: none; -webkit-appearance: none; padding: 0; }
     /* MA-025: a picker (the blank work order's vehicle / address) prints as plain text — no arrow, same size. */
     .invoice-document select { background-image: none !important; min-height: 0 !important; height: auto !important; font: inherit !important; color: inherit !important; box-shadow: none !important; }
