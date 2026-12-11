@@ -37,7 +37,8 @@
                 <td>
                     <p><strong>Vehicle</strong></p>
                     {% if vehicles|default([])|length > 1 %}
-                        <p>Vehicle: <select class="no-print-border" name="vehicle" form="wo-switch" onchange="this.form.submit()" aria-label="Vehicle">
+                        {# Screen only: the Name line below already prints the chosen vehicle. #}
+                        <p class="no-print">Vehicle: <select class="no-print-border" name="vehicle" form="wo-switch" onchange="this.form.submit()" aria-label="Vehicle">
                             {% for vehicle in vehicles %}<option value="{{ vehicle.id }}" {{ vehicle == invoice.vehicle ? 'selected' }}>{{ vehicle.fullName }}</option>{% endfor %}
                         </select></p>
                     {% endif %}
