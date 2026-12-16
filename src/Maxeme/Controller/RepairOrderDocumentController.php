@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Maxeme\Controller;
 
 use App\Maxeme\Audit\ActivityRecorder;
+use App\Maxeme\Concurrency\StaleVersionException;
+use App\Maxeme\Concurrency\VersionGuard;
 use App\Maxeme\Document\DocumentActions;
 use App\Maxeme\Document\DocumentKind;
 use App\Maxeme\Document\DocumentNumbers;
@@ -45,6 +47,7 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
         private readonly PrintedDocuments $documents,
         private readonly DocumentActions $actions,
         private readonly DocumentNumbers $numbers,
+        private readonly VersionGuard $versions,
         #[Autowire(param: 'maxeme.company')]
         private readonly array $company,
     ) {
@@ -101,7 +104,13 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             $pick = array_filter($pick, static fn (float $quantity): bool => $quantity > 0);
         }
         try {
-            $invoice = $invoicing->issue($repairOrder, $pick);
+            // #798: the page's version is claimed under one lock, so of several simultaneous "Issue
+            // invoice" posts only the first issues; the rest are refused and told to submit again.
+            $invoice = $this->versions->run(
+                [[$repairOrder, VersionGuard::expected($request->request->get('version'), $this->numbers->repairOrderNumber($repairOrder))]],
+                static fn (): \App\Maxeme\Entity\Invoice => $invoicing->issue($repairOrder, $pick),
+                what: $this->numbers->repairOrderNumber($repairOrder),
+            );
         } catch (\DomainException $exception) {
             $this->addFlash('error', $exception->getMessage());
 
@@ -176,9 +185,8 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
         $repairOrder = $this->repairOrder($id);
         $note = trim((string) $request->request->get('note', ''));
         $approve = $request->request->get('decision') === 'approve';
-        // QA #25: after a first approval, the answer is about the work added since.
-        $addedOnly = $repairOrder->hasAddedWorkPending();
         $via = QuoteApproval::tryFrom((string) $request->request->get('via', ''));
+        $outcome = [];
         try {
             if ($approve && $via === null) {
                 throw new \DomainException('Choose how the quote was approved.');
@@ -186,33 +194,42 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             if (!$approve && $note === '') {
                 throw new \DomainException('Enter the reason for declining.');
             }
-            $addedNames = implode(', ', array_map(static fn ($job): string => $job->getName(), $repairOrder->getAddedJobs()));
-            $text = match (true) {
-                $approve && $addedOnly => sprintf('Added work approved %s: %s.%s', $via->phrase(), $addedNames, $note !== '' ? ' ' . $note : ''),
-                $approve => sprintf('Quote approved %s.%s', $via->phrase(), $note !== '' ? ' ' . $note : ''),
-                $addedOnly => sprintf('Added work declined: %s. %s', $addedNames, $note),
-                default => 'Quote declined: ' . $note,
-            };
-            if (($problem = NoteBook::problemWith($text)) !== null) {
-                throw new \DomainException($problem);
-            }
-            if ($approve) {
-                $repairOrder->approveQuote($via);
-            } elseif ($addedOnly) {
-                $declinedWork->declineAdded($repairOrder, $note);
-            } else {
-                $repairOrder->declineQuote();
-                // QA #46: a quote declined whole keeps its services in Declined work, for the follow-up list.
-                foreach ($repairOrder->getJobs() as $job) {
-                    $declinedWork->keep($job, $repairOrder, 'Whole quote declined: ' . $note);
+            $version = VersionGuard::expected($request->request->get('version'), $this->numbers->repairOrderNumber($repairOrder));
+            // #800: approve and decline are one decision made under one lock on the repair order's version:
+            // the first to claim it wins, the other is refused as stale (never both recorded).
+            $this->versions->run([[$repairOrder, $version]], function () use ($repairOrder, $note, $approve, $via, $notes, $declinedWork, &$outcome): void {
+                // QA #25: after a first approval, the answer is about the work added since.
+                $addedOnly = $repairOrder->hasAddedWorkPending();
+                $addedNames = implode(', ', array_map(static fn ($job): string => $job->getName(), $repairOrder->getAddedJobs()));
+                $text = match (true) {
+                    $approve && $addedOnly => sprintf('Added work approved %s: %s.%s', $via->phrase(), $addedNames, $note !== '' ? ' ' . $note : ''),
+                    $approve => sprintf('Quote approved %s.%s', $via->phrase(), $note !== '' ? ' ' . $note : ''),
+                    $addedOnly => sprintf('Added work declined: %s. %s', $addedNames, $note),
+                    default => 'Quote declined: ' . $note,
+                };
+                if (($problem = NoteBook::problemWith($text)) !== null) {
+                    throw new \DomainException($problem);
                 }
-            }
+                if ($approve) {
+                    $repairOrder->approveQuote($via);
+                } elseif ($addedOnly) {
+                    $declinedWork->declineAdded($repairOrder, $note);
+                } else {
+                    $repairOrder->declineQuote();
+                    // QA #46: a quote declined whole keeps its services in Declined work, for the follow-up list.
+                    foreach ($repairOrder->getJobs() as $job) {
+                        $declinedWork->keep($job, $repairOrder, 'Whole quote declined: ' . $note);
+                    }
+                }
+                $notes->add($repairOrder, $text);
+                $outcome = ['addedOnly' => $addedOnly];
+            }, what: $this->numbers->repairOrderNumber($repairOrder));
         } catch (\DomainException $exception) {
             $this->addFlash('error', $exception->getMessage());
 
             return $this->redirectToRoute('maxeme_repair_order_quote', ['id' => $id]);
         }
-        $notes->add($repairOrder, $text);
+        $addedOnly = $outcome['addedOnly'];
         $this->addFlash('success', match (true) {
             $approve && $addedOnly => 'Added work approved. The first approval is kept.',
             $approve => 'Quote approved. The repair order is Authorized.',
@@ -282,6 +299,7 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
                 'canDecide' => $this->isGranted(Permission::WORK_ORDER_EDIT),
                 'url' => $this->generateUrl('maxeme_repair_order_quote_decision', ['id' => $repairOrder->getId()]),
                 'ways' => QuoteApproval::cases(),
+                'version' => $repairOrder->getVersion(),
             ] : null,
             'numberChange' => $kind === DocumentKind::WorkOrder && $this->isGranted(Permission::WORK_ORDER_EDIT) ? [
                 'label' => 'Change Work Order #',

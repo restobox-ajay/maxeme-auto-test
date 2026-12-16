@@ -39,6 +39,8 @@ use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
+use App\Maxeme\Concurrency\StaleVersionException;
+use App\Maxeme\Concurrency\VersionGuard;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -73,6 +75,7 @@ final class RepairOrderController extends AbstractMaxemeController
         private readonly \App\Maxeme\Audit\HistorySentence $historySentence,
         private readonly \App\Maxeme\Schedule\ScheduleCalendar $calendar,
         private readonly \App\Maxeme\Inventory\RepairOrderPartShortfall $partShortfall,
+        private readonly VersionGuard $versions,
     ) {
     }
 
@@ -275,24 +278,46 @@ final class RepairOrderController extends AbstractMaxemeController
         $workOrderNumber = $repairOrder->getWorkOrderNumber() ?? '';
         if ($request->isMethod('POST')) {
             $form = RepairOrderForm::fromRequest($request);
-            // QA 677: a page opened before someone else saved this repair order (another tab or another
-            // person) may not save over their changes; it reloads first.
-            $postedToken = (string) $request->request->get('edit_token', '');
-            if ($repairOrder->getId() !== null && $postedToken !== '' && !hash_equals(self::editToken($repairOrder), $postedToken)) {
-                $errors['edit_token'] = sprintf('%s was changed by someone else (or in another tab) after you opened it, so nothing was saved. Reload the page to see the latest version, then make your changes again.', $this->numbers->repairOrderNumber($repairOrder));
-            }
-            $wasDone = $repairOrder->getId() !== null && $repairOrder->getStatus() === RepairOrderStatus::Completed;
-            // Work Order # (spec item 19, Asana 1221190185019821): a number typed in replaces the
-            // automatic one; one already used by another work order is refused, and nothing is saved.
-            // A paid (locked) RO saves nothing from this form, its number included: the work order page's
-            // Change Work Order # still can.
-            if ($errors === [] && $repairOrder->getId() !== null && !$repairOrder->isLocked() && $request->request->has('work_order_number')) {
-                $workOrderNumber = trim((string) $request->request->get('work_order_number'));
-                if ($workOrderNumber !== ($repairOrder->getWorkOrderNumber() ?? '') && ($error = $this->numberEditor->changeWorkOrderNumber($repairOrder, $workOrderNumber)) !== null) {
-                    $errors['work_order_number'] = $error;
+            // QA 677 / #802 / #804: a page opened before someone else saved this repair order (another tab
+            // or another person) may not save over their changes; it reloads first. The token is the
+            // repair order's version: a missing or blank one is refused like a stale one (fail closed),
+            // and the check, the claim and the save happen under one lock (VersionGuard), so of two
+            // simultaneous saves only the first commits.
+            $expectedVersion = null;
+            if ($repairOrder->getId() !== null) {
+                try {
+                    $expectedVersion = VersionGuard::expected($request->request->get('edit_token'), $this->numbers->repairOrderNumber($repairOrder));
+                } catch (StaleVersionException $exception) {
+                    $errors['edit_token'] = $exception->getMessage();
                 }
             }
-            $errors = $errors !== [] ? $errors : $this->writer->save($repairOrder, $form);
+            $wasDone = $repairOrder->getId() !== null && $repairOrder->getStatus() === RepairOrderStatus::Completed;
+            $save = function () use ($repairOrder, $form, $request, &$workOrderNumber): array {
+                // Work Order # (spec item 19, Asana 1221190185019821): a number typed in replaces the
+                // automatic one; one already used by another work order is refused, and nothing is saved.
+                // A paid (locked) RO saves nothing from this form, its number included: the work order page's
+                // Change Work Order # still can.
+                if ($repairOrder->getId() !== null && !$repairOrder->isLocked() && $request->request->has('work_order_number')) {
+                    $workOrderNumber = trim((string) $request->request->get('work_order_number'));
+                    if ($workOrderNumber !== ($repairOrder->getWorkOrderNumber() ?? '') && ($error = $this->numberEditor->changeWorkOrderNumber($repairOrder, $workOrderNumber)) !== null) {
+                        return ['work_order_number' => $error];
+                    }
+                }
+
+                return $this->writer->save($repairOrder, $form);
+            };
+            if ($errors !== []) {
+                // refused above: nothing is saved
+            } elseif ($expectedVersion === null) {
+                $errors = $save();
+            } else {
+                try {
+                    // Validation errors roll the claim back too, so the page's version stays valid for the corrected resubmit.
+                    $errors = $this->versions->run([[$repairOrder, $expectedVersion]], $save, static fn (array $result): bool => $result === [], what: $this->numbers->repairOrderNumber($repairOrder));
+                } catch (StaleVersionException $exception) {
+                    $errors = ['edit_token' => $exception->getMessage()];
+                }
+            }
             $confirmMove = isset($errors[RepairOrderWriter::CONFIRM_MOVE]);
             unset($errors[RepairOrderWriter::CONFIRM_MOVE]);
             if ($errors === []) {
@@ -329,7 +354,7 @@ final class RepairOrderController extends AbstractMaxemeController
             'errors' => $errors,
             'workOrderNumber' => $workOrderNumber,
             // The saved version this page shows: a refused save keeps the one it was opened with.
-            'editToken' => $repairOrder->getId() === null ? '' : ($request->isMethod('POST') ? (string) $request->request->get('edit_token', '') : self::editToken($repairOrder)),
+            'editToken' => $repairOrder->getId() === null ? '' : ($request->isMethod('POST') ? (string) $request->request->get('edit_token', '') : (string) $repairOrder->getVersion()),
             'client' => $client,
             'clientVehicles' => array_map(self::vehicleOption(...), array_values($client?->getVehicles()->toArray() ?? [])),
             'appointmentRows' => $this->appointmentRows($repairOrder, $form, $request->isMethod('POST')),
@@ -351,17 +376,6 @@ final class RepairOrderController extends AbstractMaxemeController
             'declinedWork' => $this->declinedWork->forRepairOrder($repairOrder),
             'timezone' => $this->schedule->timezone(),
         ], new Response('', $errors !== [] ? Response::HTTP_UNPROCESSABLE_ENTITY : Response::HTTP_OK));
-    }
-
-    /** A fingerprint of everything the page shows of the saved repair order: changes whenever any of it is saved. */
-    private static function editToken(RepairOrder $repairOrder): string
-    {
-        return hash('sha256', (string) json_encode([
-            RepairOrderForm::fromEntity($repairOrder),
-            $repairOrder->getStatus()->value,
-            $repairOrder->getWorkOrderNumber(),
-            $repairOrder->getTotal(),
-        ], JSON_PARTIAL_OUTPUT_ON_ERROR));
     }
 
     /** @return array{id: ?int, label: string} "1. Home — 2-2300 Simpson Rd, Richmond" */

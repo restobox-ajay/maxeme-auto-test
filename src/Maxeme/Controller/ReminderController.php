@@ -6,6 +6,8 @@ namespace App\Maxeme\Controller;
 
 use App\Maxeme\Accounting\ReportPeriod;
 use App\Maxeme\Audit\ActivityRecorder;
+use App\Maxeme\Concurrency\StaleVersionException;
+use App\Maxeme\Concurrency\VersionGuard;
 use App\Maxeme\Dto\ReminderRequest;
 use App\Maxeme\Entity\ServiceReminderQueueEntry;
 use App\Maxeme\Enum\PhoneStatus;
@@ -164,7 +166,7 @@ final class ReminderController extends AbstractMaxemeController
     /** Resolved, Declined or Delayed (with the reason, `note`), while the reminder is open. */
     #[Route('/admin/reminders/{id}/status', name: 'maxeme_reminder_status', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[RequiresPermission(Permission::REMINDER_EDIT)]
-    public function status(#[MapEntity] Reminder $reminder, Request $request, EntityManagerInterface $entityManager): Response
+    public function status(#[MapEntity] Reminder $reminder, Request $request, VersionGuard $versions): Response
     {
         $status = ReminderStatus::tryFrom((string) $request->request->get('status', ''));
         // "booked" is what the legacy Resolved button posted.
@@ -173,7 +175,22 @@ final class ReminderController extends AbstractMaxemeController
             return $this->json(['message' => 'Choose Resolved, Delayed or Declined.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
         try {
-            $reminder->changeStatus($status, trim((string) $request->request->get('note', '')) ?: null);
+            // #838: the status change is claimed by the reminder's version under one lock, so of two
+            // simultaneous terminal changes (resolved vs declined) one wins and the other is refused
+            // (409 / flash), never both told "saved".
+            $versions->run(
+                [[$reminder, VersionGuard::expected($request->request->get('version'), 'This reminder')]],
+                fn () => $reminder->changeStatus($status, trim((string) $request->request->get('note', '')) ?: null),
+                what: 'This reminder',
+            );
+        } catch (StaleVersionException $exception) {
+            if ($request->request->has(self::RETURN_FIELD)) {
+                $this->addFlash('error', $exception->getMessage());
+
+                return $this->redirectBack($request, 'maxeme_reminder_index');
+            }
+
+            return $this->json(['message' => $exception->getMessage()], Response::HTTP_CONFLICT);
         } catch (\DomainException $exception) {
             if ($request->request->has(self::RETURN_FIELD)) {
                 $this->addFlash('error', $exception->getMessage());
@@ -183,7 +200,6 @@ final class ReminderController extends AbstractMaxemeController
 
             return $this->json(['message' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
-        $entityManager->flush();
 
         $message = sprintf('Reminder for %s: %s.', $reminder->getClient()->getFullName(), $status->value);
         if ($request->request->has(self::RETURN_FIELD)) {

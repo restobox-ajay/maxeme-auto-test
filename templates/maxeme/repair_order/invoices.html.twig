@@ -39,6 +39,7 @@
                 {% elseif live is empty %}
                     <form method="post" action="{{ path('maxeme_repair_order_invoice_issue', { id: repairOrder.id }) }}" id="ro-invoice-issue">
                         {{ csrf_field() }}
+                        <input type="hidden" name="version" value="{{ repairOrder.version }}">
                         <button class="button mx-btn-sm mx-success" type="submit">+ Issue Invoice</button>
                     </form>
                 {% else %}
@@ -111,6 +112,7 @@
                     <div class="admin-modal-header"><h2 id="issue-another-title">Issue another invoice</h2></div>
                     <form method="post" action="{{ path('maxeme_repair_order_invoice_issue', { id: repairOrder.id }) }}" id="ro-invoice-issue">
                         {{ csrf_field() }}
+                        <input type="hidden" name="version" value="{{ repairOrder.version }}">
                         <input type="hidden" name="confirmed" value="1">
                         {# Already confirmed in this dialog, before approval too (QA #3). #}
                         <input type="hidden" name="unapproved_ok" value="1">
@@ -152,6 +154,7 @@
                 <div class="admin-modal-header"><h2 id="issue-unapproved-title">Issue an invoice before approval?</h2></div>
                 <form method="post" action="{{ path('maxeme_repair_order_invoice_issue', { id: repairOrder.id }) }}">
                     {{ csrf_field() }}
+                    <input type="hidden" name="version" value="{{ repairOrder.version }}">
                     <input type="hidden" name="unapproved_ok" value="1">
                     <input type="hidden" name="confirmed" value="1">
                     <div class="admin-modal-body">

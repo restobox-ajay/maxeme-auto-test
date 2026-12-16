@@ -38,7 +38,7 @@ use Twig\Attribute\AsTwigFunction;
 final class HistorySentence
 {
     /** Bookkeeping that changes with every save and says nothing to the reader. */
-    private const QUIET = ['lastUpdated', 'position', 'subtotal', 'chargeTotal', 'gst', 'pst', 'repairOrder', 'job', 'client', 'vehicle', 'statusBeforeInvoiced', 'lastModified', 'gstAmount', 'salesTax', 'updatedAt', 'sentBody', 'sentSubject'];
+    private const QUIET = ['lastUpdated', 'position', 'subtotal', 'chargeTotal', 'gst', 'pst', 'repairOrder', 'job', 'client', 'vehicle', 'statusBeforeInvoiced', 'lastModified', 'gstAmount', 'salesTax', 'updatedAt', 'sentBody', 'sentSubject', 'version'];
 
     /** Fields whose stored value is an enum with a label() the shop sees, per record type. */
     private const ENUMS = [

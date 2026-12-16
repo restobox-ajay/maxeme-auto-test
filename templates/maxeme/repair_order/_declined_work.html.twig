@@ -28,7 +28,7 @@
                                 <span class="badge success">Added back{{ item.carriedTo.id != repairOrder.id ? ' to ' ~ ro_number(item.carriedTo) }} {{ item.carriedAt|date('m/d/Y') }}</span>
                             {% elseif canAdd %}
                                 <button type="button" class="button mx-btn-sm mx-success js-post-action" data-reload
-                                        data-url="{{ path('maxeme_declined_work_add', { id: repairOrder.id, declinedId: item.id }) }}" data-token="{{ csrf_token_value() }}"
+                                        data-url="{{ path('maxeme_declined_work_add', { id: repairOrder.id, declinedId: item.id }) }}" data-token="{{ csrf_token_value() }}" data-params="{{ { version: item.version }|json_encode }}"
                                         data-confirm-title="Add declined work" data-confirm-before="Add " data-item="{{ item.name }}" data-confirm-after=" to this repair order as a service? Unsaved changes on this page are lost, so save first.">Add to this repair order</button>
                             {% else %}
                                 <span class="badge warn">Open</span>
