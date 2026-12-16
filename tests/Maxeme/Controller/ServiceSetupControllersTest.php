@@ -75,13 +75,19 @@ final class ServiceSetupControllersTest extends DoctrineIntegrationTestCase
 
     public function testAZeroWidthOrNewlineVariantOfACategoryNameIsADuplicate(): void
     {
+        // A control case: a genuinely new name through the same request shape IS created (so the refusals below are the duplicate rule's).
+        $this->em->clear();
+        $request = $this->requestWithSession('POST', '/admin/service-categories/new', ['name' => 'Tires', 'status' => 'Visible']);
+        self::getContainer()->get(ServiceCategoryController::class)->new($request);
+        self::assertSame(1, $this->em->getRepository(ServiceCategory::class)->count(['name' => 'Tires']), 'the request shape is valid');
+
         foreach (["Brakes\u{200B}", "Bra\u{200B}kes", "Brakes\n", "brakes"] as $variant) {
-            $request = $this->requestWithSession('POST', '/admin/service-categories/new', ['name' => $variant, 'status' => 'visible']);
+            $request = $this->requestWithSession('POST', '/admin/service-categories/new', ['name' => $variant, 'status' => 'Visible']);
             self::getContainer()->get(ServiceCategoryController::class)->new($request);
         }
 
         $this->em->clear();
         self::assertSame(1, $this->em->getRepository(ServiceCategory::class)->count(['name' => 'Brakes']));
-        self::assertSame(1, $this->em->getRepository(ServiceCategory::class)->count([]), json_encode(array_map(static fn ($c) => $c->getName(), $this->em->getRepository(ServiceCategory::class)->findAll())));
+        self::assertSame(2, $this->em->getRepository(ServiceCategory::class)->count([]), json_encode(array_map(static fn ($c) => $c->getName(), $this->em->getRepository(ServiceCategory::class)->findAll())));
     }
 }
