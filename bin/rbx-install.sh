@@ -324,7 +324,14 @@ finalize_app() { # finalize_app <dir>
         exit((new Symfony\Component\Dotenv\Command\DotenvDumpCommand(getcwd()))->run(new Symfony\Component\Console\Input\ArrayInput(["env" => "prod"]), new Symfony\Component\Console\Output\NullOutput()));' ) \
         || die "Compiling .env.local.php failed."
     chmod 600 "$dir/.env.local.php"   # holds APP_SECRET and MAILER_DSN
-    console "$dir" app:verify-prod-env || die "The production environment check failed (app:verify-prod-env)."
+    local envout envrc=0 envline
+    envout="$(console "$dir" app:verify-prod-env 2>&1)" || envrc=$?
+    printf '%s\n' "$envout"
+    if [ "$envrc" -ne 0 ]; then
+        # The reasons go into var/update.log too: it is what the System Update page's "Last run" box shows (stdout/stderr never reach it).
+        while IFS= read -r envline; do [ -n "$envline" ] && log_line "     $envline"; done <<< "$envout"
+        die "The production environment check failed (app:verify-prod-env). The reasons are listed above (fix them in .env.local)."
+    fi
     console "$dir" assets:install public >/dev/null || die "assets:install failed."
     info "Running database migrations"
     console "$dir" doctrine:migrations:migrate --allow-no-migration >/dev/null || die "Database migrations failed."
