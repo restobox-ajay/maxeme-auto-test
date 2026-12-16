@@ -68,5 +68,6 @@ final class TextTest extends TestCase
     {
         self::assertSame(Text::fold('Credit Card'), Text::fold("credit\u{00A0}CARD "));
         self::assertSame(Text::fold('Cash'), Text::fold('Ｃａｓｈ'), 'full-width');
+        self::assertSame(Text::fold('Cash'), Text::fold("Ca\u{200B}sh\u{0007}"), 'zero-width / control chars (an older stored name) still collide');
     }
 }
