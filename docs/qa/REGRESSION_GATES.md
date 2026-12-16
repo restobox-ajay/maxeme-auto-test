@@ -13,7 +13,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #802 | edit_token race: lost update | `tests/EventSubscriber/ConcurrentEditRefusedSubscriberTest.php`<br>`tests/Maxeme/Concurrency/RepairOrderEditTokenTest.php`<br>`tests/Maxeme/Concurrency/VersionGuardTest.php` |
 | #804 | Blank edit_token skipped the stale-tab check | `tests/EventSubscriber/ConcurrentEditRefusedSubscriberTest.php`<br>`tests/Maxeme/Concurrency/RepairOrderEditTokenTest.php`<br>`tests/Maxeme/Concurrency/VersionGuardTest.php` |
 | #806 | Absurd line/fee/total amounts accepted | `tests/Maxeme/Service/RepairOrderWriterLimitsTest.php`<br>`tests/Maxeme/Validation/AmountTierTest.php`<br>`tests/Maxeme/Validation/RowLimitsTest.php`<br>`tests/Maxeme/Validation/TextTest.php` |
-| #808 | max_input_vars silently drops services | `tests/Maxeme/Service/RepairOrderWriterLimitsTest.php`<br>`tests/Maxeme/Validation/AmountTierTest.php`<br>`tests/Maxeme/Validation/RowLimitsTest.php`<br>`tests/Maxeme/Validation/TextTest.php` |
+| #808 | max_input_vars silently drops services | `tests/Asset/HtaccessRaisesMaxInputVarsTest.php`<br>`tests/Maxeme/Service/RepairOrderWriterLimitsTest.php`<br>`tests/Maxeme/Validation/AmountTierTest.php`<br>`tests/Maxeme/Validation/RowLimitsTest.php`<br>`tests/Maxeme/Validation/TextTest.php` |
 | #810 | X-HTTP-Method-Override skips CSRF | `tests/Security/MethodOverrideIsOffTest.php` |
 | #812 | RO locks on a partial payment | `tests/Maxeme/Service/RepairOrderLockRuleTest.php` |
 | #814 | Percent-encoded path bypasses hidden pages | `tests/EventSubscriber/HiddenAdminPageSubscriberTest.php` |

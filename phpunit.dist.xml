@@ -28,6 +28,7 @@
         <!-- Regression gates for fixed bugs: tests/Regression/gates.php is the source; RegressionGatesTest keeps this list in step. Run: bin/regression-gate -->
         <testsuite name="regression">
             <file>tests/Asset/BrowserCsvFormulaCellsJsTest.php</file>
+            <file>tests/Asset/HtaccessRaisesMaxInputVarsTest.php</file>
             <file>tests/Asset/PublicFoldersHaveABlankIndexTest.php</file>
             <file>tests/Doctrine/TolerantDateTimeImmutableTypeTest.php</file>
             <file>tests/EventSubscriber/BundleScreenGateSubscriberTest.php</file>

@@ -1,6 +1,19 @@
 # index.html too: a static folder served beside the app (the dev server's /mockup/) opens on its index.
 DirectoryIndex index.php index.html
 
+# #808: a big repair order (25 services x 5 lines is ~1,100 fields) passes PHP's default 1,000-variable
+# limit, and PHP silently drops the rest. The app now refuses a truncated save loudly (RowLimits), and
+# this raises the limit so a real one is never truncated. It must be set per directory: max_input_vars
+# is PHP_INI_PERDIR (ini_set() cannot change it), and the dev server's LiteSpeed LSAPI ignores the
+# docroot's .user.ini (see src/Kernel.php). Wrapped so a server running PHP-FPM, where php_value in
+# .htaccess is a 500 for every request, simply skips it (set it in that pool's php.ini instead).
+<IfModule LiteSpeed>
+    php_value max_input_vars 5000
+</IfModule>
+<IfModule mod_php.c>
+    php_value max_input_vars 5000
+</IfModule>
+
 <IfModule mod_negotiation.c>
     Options -MultiViews
 </IfModule>

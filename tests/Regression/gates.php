@@ -52,6 +52,7 @@ return [
         'tests/Maxeme/Validation/TextTest.php',
     ]],
     808 => ['title' => "max_input_vars silently drops services", 'tests' => [
+        'tests/Asset/HtaccessRaisesMaxInputVarsTest.php',
         'tests/Maxeme/Service/RepairOrderWriterLimitsTest.php',
         'tests/Maxeme/Validation/AmountTierTest.php',
         'tests/Maxeme/Validation/RowLimitsTest.php',
