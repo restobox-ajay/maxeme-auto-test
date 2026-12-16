@@ -38,9 +38,9 @@ final class ReminderControllerTest extends DoctrineIntegrationTestCase
 
     private function delay(mixed $note): Response
     {
-        $request = $this->requestWithSession('POST', '/admin/reminders/1/status', ['status' => 'delayed', 'note' => $note]);
+        $request = $this->requestWithSession('POST', '/admin/reminders/1/status', ['status' => 'delayed', 'note' => $note, 'version' => (string) $this->reminder->getVersion()]);
 
-        return self::getContainer()->get(ReminderController::class)->status($this->reminder, $request, self::getContainer()->get(EntityManagerInterface::class));
+        return self::getContainer()->get(ReminderController::class)->status($this->reminder, $request, self::getContainer()->get(\App\Maxeme\Concurrency\VersionGuard::class));
     }
 
     public function testANineHundredThousandCharacterDelayReasonIsRefusedAndNotStored(): void
