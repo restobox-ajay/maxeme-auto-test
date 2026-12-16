@@ -47,11 +47,11 @@ write_json() { # write_json <file name in var/> <json>
     { printf '%s\n' "$2" > "$f.tmp" && mv "$f.tmp" "$f"; } 2>/dev/null || true
 }
 status() { # status <state> <message>
-    [ "$RECORD" = 1 ] || return 0
+    [ "${RECORD:-0}" = 1 ] || return 0
     write_json update-status.json "$(printf '{"state":"%s","message":"%s","time":"%s","epoch":%s}' "$1" "$(json_text "$2")" "$(date -u +%FT%TZ)" "$(date +%s)")"
 }
 log_line() { # log_line <text>: append to var/update.log
-    [ "$RECORD" = 1 ] || return 0
+    [ "${RECORD:-0}" = 1 ] || return 0
     local f; f="$(run_file update.log)" || return 0
     { printf '%s\n' "$1" >> "$f"; } 2>/dev/null || true
 }
