@@ -40,14 +40,20 @@ final class ReportController extends AbstractMaxemeController
         $picked = self::pickedMethods($request, $all);
         $latest = $report->latestPayment()?->setTimezone($this->appSettings->timezone());
 
-        $result = $report->run($period, $picked, $all);
+        // QA 882: the database is read in chunks and only this page's rows are kept.
+        $result = $report->run($period, $picked, $all, self::pageOffset($request), self::PER_PAGE);
+        $pager = self::pager($result['count'], $result['rows'], $request);
+        if ($pager['page'] !== max(1, $request->query->getInt('page', 1))) {
+            $result = $report->run($period, $picked, $all, ($pager['page'] - 1) * self::PER_PAGE, self::PER_PAGE);
+            $pager = self::pager($result['count'], $result['rows'], $request);
+        }
 
         return $this->render('maxeme/report/payment.html.twig', [
             'period' => $period,
             'picked' => $picked,
             'methods' => $all,
             'result' => $result,
-            'pager' => self::paged($result['rows'], $request),
+            'pager' => $pager,
             'amounts' => PaymentReport::AMOUNTS,
             'latestDay' => $latest?->format('Y-m-d'),
         ]);
@@ -82,6 +88,35 @@ final class ReportController extends AbstractMaxemeController
         ];
     }
 
+    private static function pageOffset(Request $request): int
+    {
+        return (max(1, $request->query->getInt('page', 1)) - 1) * self::PER_PAGE;
+    }
+
+    /**
+     * The pager of a report whose database query already returned just one page of rows.
+     *
+     * @template T
+     *
+     * @param list<T> $pageRows the rows of the requested page
+     *
+     * @return array{rows: list<T>, page: int, pages: int, total: int, from: int, to: int}
+     */
+    public static function pager(int $total, array $pageRows, Request $request): array
+    {
+        $pages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = min($pages, max(1, $request->query->getInt('page', 1)));
+
+        return [
+            'rows' => $pageRows,
+            'page' => $page,
+            'pages' => $pages,
+            'total' => $total,
+            'from' => $total === 0 ? 0 : ($page - 1) * self::PER_PAGE + 1,
+            'to' => ($page - 1) * self::PER_PAGE + count($pageRows),
+        ];
+    }
+
     /** Reports open on the last 30 days (or the newest record's month, ReportPeriod::withFallback). */
     private const DEFAULT_FROM = '-29 days';
 
@@ -107,20 +142,30 @@ final class ReportController extends AbstractMaxemeController
         $period = ReportPeriod::withFallback($request, $this->appSettings->timezone(), self::DEFAULT_FROM, $report->latestPayment());
         $all = $paymentTypes->findAllOrdered();
         $picked = self::pickedMethods($request, $all);
-        $result = $report->run($period, $picked, $all);
         $filename = sprintf('payment-report-%s.csv', $period->slug());
-        $activity->exported('accounting', 'Invoice', $filename, count($result['rows']), sprintf('%s to %s%s', $period->from->format('Y-m-d'), $period->to->format('Y-m-d'), $picked !== [] ? ', ' . implode(', ', array_map(static fn ($method): string => $method->getName(), $picked)) : ''));
+        $view = sprintf('%s to %s%s', $period->from->format('Y-m-d'), $period->to->format('Y-m-d'), $picked !== [] ? ', ' . implode(', ', array_map(static fn ($method): string => $method->getName(), $picked)) : '');
 
         $numbers = $this->numbers;
         $timezone = $this->appSettings->timezone();
 
-        return CsvExport::response($filename, ['Invoice #', 'Date', 'Time', 'Payment method', ...array_values(PaymentReport::AMOUNTS), 'Remark'], (static function () use ($result, $numbers, $timezone): \Generator {
-            foreach ($result['rows'] as $row) {
-                $date = $row['date']->setTimezone($timezone);
-                yield [$numbers->number($row['invoice']), $date->format('m/d/Y'), $date->format('h:i:s A'), $row['method'], ...array_values($row['amounts']), $row['invoice']->getAdminNote()];
-            }
-            if ($result['rows'] !== []) {
-                yield ['Overall', '', '', '', ...array_values($result['totals']), ''];
+        // QA 882: streamed from the database in chunks, so any period (all time) downloads in flat memory.
+        return CsvExport::response($filename, ['Invoice #', 'Date', 'Time', 'Payment method', ...array_values(PaymentReport::AMOUNTS), 'Remark'], (static function () use ($report, $period, $picked, $numbers, $timezone, $activity, $filename, $view): \Generator {
+            $count = 0;
+            $totals = array_fill_keys(array_keys(PaymentReport::AMOUNTS), 0);
+            try {
+                foreach ($report->stream($period, $picked) as $row) {
+                    $date = $row['date']->setTimezone($timezone);
+                    foreach ($totals as $key => $sum) {
+                        $totals[$key] = $sum + $row['cents'][$key];
+                    }
+                    ++$count;
+                    yield [$numbers->number($row['invoice']), $date->format('m/d/Y'), $date->format('h:i:s A'), $row['method'], ...array_values($row['amounts']), $row['invoice']->getAdminNote()];
+                }
+                if ($count > 0) {
+                    yield ['Overall', '', '', '', ...array_values(array_map(\App\Maxeme\Accounting\Money::fromCents(...), $totals)), ''];
+                }
+            } finally {
+                $activity->exported('accounting', 'Invoice', $filename, $count, $view);
             }
         })());
     }
@@ -131,12 +176,18 @@ final class ReportController extends AbstractMaxemeController
     {
         $period = ReportPeriod::withFallback($request, $this->appSettings->timezone(), self::DEFAULT_FROM, $report->latestFinished());
 
-        $result = $report->run($period);
+        // QA 882: the database is read in chunks and only this page's rows are kept.
+        $result = $report->run($period, self::pageOffset($request), self::PER_PAGE);
+        $pager = self::pager($result['count'], $result['rows'], $request);
+        if ($pager['page'] !== max(1, $request->query->getInt('page', 1))) {
+            $result = $report->run($period, ($pager['page'] - 1) * self::PER_PAGE, self::PER_PAGE);
+            $pager = self::pager($result['count'], $result['rows'], $request);
+        }
 
         return $this->render('maxeme/report/service.html.twig', [
             'period' => $period,
             'result' => $result,
-            'pager' => self::paged($result['rows'], $request),
+            'pager' => $pager,
             'amounts' => ServiceReport::AMOUNTS,
         ]);
     }
@@ -146,19 +197,29 @@ final class ReportController extends AbstractMaxemeController
     public function serviceExport(Request $request, ServiceReport $report, ActivityRecorder $activity): Response
     {
         $period = ReportPeriod::withFallback($request, $this->appSettings->timezone(), self::DEFAULT_FROM, $report->latestFinished());
-        $result = $report->run($period);
         $filename = sprintf('service-report-%s.csv', $period->slug());
-        $activity->exported('accounting', 'RepairOrder', $filename, count($result['rows']), sprintf('%s to %s', $period->from->format('Y-m-d'), $period->to->format('Y-m-d')));
+        $view = sprintf('%s to %s', $period->from->format('Y-m-d'), $period->to->format('Y-m-d'));
 
         $numbers = $this->numbers;
         $timezone = $this->appSettings->timezone();
 
-        return CsvExport::response($filename, ['Repair Order Date', 'Repair Order #', 'Service Name', 'Customer', ...array_values(ServiceReport::AMOUNTS)], (static function () use ($result, $numbers, $timezone): \Generator {
-            foreach ($result['rows'] as $row) {
-                $repairOrder = $row['repairOrder'];
-                yield [$repairOrder->getCreatedOn()->setTimezone($timezone)->format('m/d/Y'), $numbers->repairOrderNumber($repairOrder), $row['name'], $repairOrder->getClient()?->getFullName(), ...array_values($row['amounts'])];
+        // QA 882: streamed from the database in chunks, so any period (all time) downloads in flat memory.
+        return CsvExport::response($filename, ['Repair Order Date', 'Repair Order #', 'Service Name', 'Customer', ...array_values(ServiceReport::AMOUNTS)], (static function () use ($report, $period, $numbers, $timezone, $activity, $filename, $view): \Generator {
+            $count = 0;
+            $totals = array_fill_keys(array_keys(ServiceReport::AMOUNTS), 0);
+            try {
+                foreach ($report->stream($period) as $row) {
+                    $repairOrder = $row['repairOrder'];
+                    foreach ($totals as $key => $sum) {
+                        $totals[$key] = $sum + $row['cents'][$key];
+                    }
+                    ++$count;
+                    yield [$repairOrder->getCreatedOn()->setTimezone($timezone)->format('m/d/Y'), $numbers->repairOrderNumber($repairOrder), $row['name'], $repairOrder->getClient()?->getFullName(), ...array_values(array_map(\App\Maxeme\Accounting\Money::fromCents(...), $row['cents']))];
+                }
+                yield ['Overall', '', '', '', ...array_values(array_map(\App\Maxeme\Accounting\Money::fromCents(...), $totals))];
+            } finally {
+                $activity->exported('accounting', 'RepairOrder', $filename, $count, $view);
             }
-            yield ['Overall', '', '', '', ...array_values($result['totals'])];
         })());
     }
 }
