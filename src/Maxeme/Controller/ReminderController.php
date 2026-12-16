@@ -27,6 +27,8 @@ use App\Maxeme\Service\ReminderGenerator;
 use App\Service\BusinessDate;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
+use App\Maxeme\Validation\Text;
+use App\Maxeme\Validation\TextTier;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -172,8 +174,14 @@ final class ReminderController extends AbstractMaxemeController
         if (!in_array($status, [ReminderStatus::Resolved, ReminderStatus::Declined, ReminderStatus::Delayed], true)) {
             return $this->json(['message' => 'Choose Resolved, Delayed or Declined.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
+        // #840: the delay reason is held to the same tier as Add Reminder's note (65,535 characters) and cleaned
+        // the same way as any text: control characters out, invalid UTF-8 or an array refused.
+        [$note, $noteProblem] = Text::clean($request->request->all()['note'] ?? null, TextTier::Long);
+        if ($noteProblem !== null) {
+            return $this->json(['message' => ucfirst('the reason ' . $noteProblem)], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
         try {
-            $reminder->changeStatus($status, trim((string) $request->request->get('note', '')) ?: null);
+            $reminder->changeStatus($status, $note);
         } catch (\DomainException $exception) {
             if ($request->request->has(self::RETURN_FIELD)) {
                 $this->addFlash('error', $exception->getMessage());
