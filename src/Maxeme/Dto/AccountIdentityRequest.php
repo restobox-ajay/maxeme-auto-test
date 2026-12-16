@@ -6,6 +6,7 @@ namespace App\Maxeme\Dto;
 
 use App\Entity\AdminUser;
 use App\Maxeme\Validation\Formatted;
+use App\Maxeme\Validation\MailerAddress;
 use App\Maxeme\Validation\InputRule;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -19,6 +20,7 @@ abstract class AccountIdentityRequest
 {
     #[Assert\NotBlank(message: 'Email is required.')]
     #[Assert\Email(message: 'Enter a valid email address.')]
+    #[MailerAddress]
     #[Assert\Length(max: 180)]
     public string $email = '';
 
