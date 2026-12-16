@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Maxeme\Entity;
 
 use App\Entity\ProductCore;
+use App\Maxeme\Accounting\LineTax;
 use App\Maxeme\Enum\ServiceLineType;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -36,6 +37,13 @@ class RepairOrderJobLine extends AbstractServiceLine
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $itemName = null;
 
+    /** The taxes it carries, frozen when it was added (its Tax Class then; LineTax), so a later change to the catalogue never re-taxes an issued repair order. */
+    #[ORM\Column(name: 'charges_gst', options: ['default' => true])]
+    private bool $chargesGst = true;
+
+    #[ORM\Column(name: 'charges_pst', options: ['default' => true])]
+    private bool $chargesPst = true;
+
     public function __construct(RepairOrderJob $job, ServiceLineType $type)
     {
         parent::__construct($type);
@@ -45,6 +53,18 @@ class RepairOrderJobLine extends AbstractServiceLine
 
     public function getJob(): RepairOrderJob { return $this->job; }
     public function getRepairOrder(): RepairOrder { return $this->repairOrder; }
+
+    public function chargesGst(): bool { return $this->chargesGst; }
+    public function chargesPst(): bool { return $this->chargesPst; }
+    public function getTax(): LineTax { return new LineTax($this->chargesGst, $this->chargesPst); }
+
+    public function setTax(LineTax $tax): static
+    {
+        $this->chargesGst = $tax->gst;
+        $this->chargesPst = $tax->pst;
+
+        return $this;
+    }
 
     public function setItem(Labour|ProductCore|GovtFee|null $item): static
     {

@@ -81,8 +81,11 @@ final class InvoiceService
         $this->replaceLines($invoice, $data->items);
 
         $discount = $data->negativeDiscount();
-        $gst = $this->settings->gst($data->gstRate);
-        $pst = $this->settings->pst($data->pstRate);
+        // An invoice is like paper: a saved one keeps its own rates through a change of Settings > Tax Rates.
+        $saved = $invoice->getId() !== null;
+        $repairOrder = $invoice->getRepairOrder();
+        $gst = $this->settings->gst($data->gstRate, $saved ? $invoice->getGstRate() : null, $repairOrder?->getGstRate());
+        $pst = $this->settings->pst($data->pstRate, $saved ? $invoice->getPstRate() : null, $repairOrder?->getPstRate());
         $totals = $this->calculator->calculate($invoice, $discount, $gst, $pst);
         // A discount is never more than the items plus fees: it would take the total below zero (mockup 8b30420).
         if (Money::toCents($totals->subtotal) < 0) {

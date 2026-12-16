@@ -126,7 +126,7 @@ final class PrintedDocuments
             }
             $rows[] = $row;
             foreach ($job->getChargeThroughLines() as $line) {
-                $rows[] = self::row($line->getItemLabel(), $line->getQuantity(), $line->getUnitPrice(), $line->getExtendedCents(), true, LineTax::ofLine($line, $serviceTax, $this->partTaxes));
+                $rows[] = self::row($line->getItemLabel(), $line->getQuantity(), $line->getUnitPrice(), $line->getExtendedCents(), true, $line->getTax());
             }
         }
         $client = $repairOrder->getClient();

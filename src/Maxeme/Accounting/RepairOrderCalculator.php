@@ -15,7 +15,7 @@ use App\Maxeme\Entity\RepairOrderJob;
  *   charge total = Σ custom fees − Σ custom discounts (under the subtotal, above tax); the discounts
  *                  never more than subtotal + fees (mockup 8b30420: the total is never below zero)
  *   GST, PST     = their rate (the repair order's own, editable in its Totals box) of what carries
- *                  that tax: each service and charge-through line by its Tax Class (LineTax), plus the
+ *                  that tax: each service and charge-through line by the Tax Class it was frozen with (LineTax), plus the
  *                  fees, less the discounts, never below zero (a GST-only order never gets negative PST)
  *   total        = subtotal + charge total + GST + PST
  *
@@ -24,11 +24,6 @@ use App\Maxeme\Entity\RepairOrderJob;
  */
 final class RepairOrderCalculator
 {
-    public function __construct(
-        private readonly PartTaxes $partTaxes,
-    ) {
-    }
-
     /** @return bool false when its discounts are more than subtotal + fees, or its subtotal is below zero (the save is refused) */
     public function apply(RepairOrder $repairOrder): bool
     {
@@ -44,7 +39,7 @@ final class RepairOrderCalculator
             $serviceTax = self::serviceTax($job);
             $add($job->getAmountCents(), $serviceTax);
             foreach ($job->getChargeThroughLines() as $line) {
-                $add($line->getExtendedCents(), LineTax::ofLine($line, $serviceTax, $this->partTaxes));
+                $add($line->getExtendedCents(), $line->getTax());
             }
         }
         $fees = 0;
@@ -70,6 +65,6 @@ final class RepairOrderCalculator
 
     public static function serviceTax(RepairOrderJob $job): LineTax
     {
-        return LineTax::of($job->getService()?->getTaxClass());
+        return $job->getTax();
     }
 }

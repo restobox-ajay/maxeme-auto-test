@@ -53,6 +53,7 @@ final class RepairOrderWriter
         private readonly ServiceLineBuilder $lineBuilder,
         private readonly RepairOrderCalculator $calculator,
         private readonly InvoiceSettings $taxRates,
+        private readonly \App\Maxeme\Accounting\RepairOrderTaxFreezer $taxFreezer,
         private readonly ScheduleSettings $schedule,
         private readonly Technicians $technicians,
         private readonly RepairOrderStatusChange $statusChange,
@@ -452,6 +453,7 @@ final class RepairOrderWriter
             }
 
             $job = $existing[(string) $row->id] ?? new RepairOrderJob($repairOrder);
+            $before = $job->getId() !== null ? \App\Maxeme\Accounting\RepairOrderTaxFreezer::snapshot($job) : null;
             // MA-022: a service has no technician of its own any more; it is always the repair order's
             // Assigned Technician (set above), so the work order names them on every item.
             $jobTechnician = $technician;
@@ -474,6 +476,8 @@ final class RepairOrderWriter
                 // the one it has (a new one Not started); completing the repair order marks it Done.
                 ->setWorkStatus(WorkStatus::tryFrom((string) $row->workStatus) ?? $job->getWorkStatus());
             $job->replaceLines($built['lines']);
+            // Taxability is frozen when a service or line is added (or pointed elsewhere), not read live.
+            $this->taxFreezer->freeze($job, $before);
             if ($row->declined) {
                 $declined[] = $job;
                 continue;
