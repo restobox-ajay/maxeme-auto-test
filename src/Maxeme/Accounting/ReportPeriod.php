@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Accounting;
 
+use App\Maxeme\Validation\Param;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -31,8 +32,9 @@ final class ReportPeriod
     public static function fromRequest(Request $request, \DateTimeZone $timezone, string $defaultFrom = 'today'): self
     {
         $today = new \DateTimeImmutable('today', $timezone);
-        $fromText = trim((string) $request->query->get('from', ''));
-        $toText = trim((string) $request->query->get('to', ''));
+        // Param::string(): `from[]=x` is ignored (the default period), not a 400 (#826).
+        $fromText = trim(Param::string($request->query, 'from'));
+        $toText = trim(Param::string($request->query, 'to'));
         $from = self::date($fromText, $timezone);
         $to = self::date($toText, $timezone);
         $notices = [];
@@ -60,7 +62,7 @@ final class ReportPeriod
     public static function withFallback(Request $request, \DateTimeZone $timezone, string $defaultFrom, ?\DateTimeImmutable $latestUtc): self
     {
         $period = self::fromRequest($request, $timezone, $defaultFrom);
-        if ($latestUtc === null || $request->query->get('from', '') !== '' || $request->query->get('to', '') !== '') {
+        if ($latestUtc === null || Param::string($request->query, 'from') !== '' || Param::string($request->query, 'to') !== '') {
             return $period;
         }
         $latest = $latestUtc->setTimezone($timezone)->setTime(0, 0);
