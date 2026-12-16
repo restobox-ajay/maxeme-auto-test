@@ -71,7 +71,26 @@ final class DocumentNumberEditor
             $other = $other?->getCustomNumber() === null ? $other : null;
         }
 
-        return $other !== null ? sprintf('%s is already the number of another invoice.', $number) : null;
+        if ($other !== null) {
+            return sprintf('%s is already the number of another invoice.', $number);
+        }
+
+        // Task 870: a number the automatic sequence has not reached yet would be given out again later
+        // (the sequence is the invoice id), so a number ahead of the newest invoice is refused.
+        $id = self::automaticId($number, $this->numbers->prefix(DocumentKind::Invoice->prefixKey()));
+        if ($id !== null && $id !== $invoice->getId()) {
+            $newest = (int) $this->entityManager->createQueryBuilder()->select('MAX(i.id)')->from(Invoice::class, 'i')->getQuery()->getSingleScalarResult();
+            if ($id > $newest) {
+                return sprintf('%s is ahead of the automatic invoice numbers (the newest is %s), so it could be given out again later. Use a number up to the newest, or one with letters in it.', $number, self::pad($newest, $this->numbers->prefix(DocumentKind::Invoice->prefixKey())));
+            }
+        }
+
+        return null;
+    }
+
+    private static function pad(int $id, string $prefix): string
+    {
+        return $prefix . str_pad((string) $id, 6, '0', STR_PAD_LEFT);
     }
 
     private function workOrderClash(RepairOrder $repairOrder, string $number): ?string

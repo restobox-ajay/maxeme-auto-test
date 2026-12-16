@@ -43,8 +43,9 @@ final class DocumentChargeData
             $charge->id = $value('id');
             $charge->kind = $value('kind');
             $charge->label = $value('label');
-            // An amount is positive; Fee or Discount says which way it goes.
-            $charge->amount = $value('amount') !== null ? ltrim((string) \App\Maxeme\Validation\FormattedInput::money((string) $value('amount')), '-') : null;
+            // An amount is positive; Fee or Discount says which way it goes. Task 872: a typed minus is
+            // kept (not stripped), so the Money rule refuses it instead of flipping a fee into a charge.
+            $charge->amount = $value('amount') !== null ? \App\Maxeme\Validation\FormattedInput::money((string) $value('amount')) : null;
             if ($charge->label === null && $charge->amount === null) {
                 continue;
             }

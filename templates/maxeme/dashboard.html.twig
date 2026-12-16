@@ -1,5 +1,5 @@
 {# The Dashboard (mockup 345c037), the admin landing page. Vars: today, appointments, inShop,
-   ready ({repairOrder, invoice}), unpaid, unpaidCount, owed, attention ({label, count, route, params,
+   ready ({repairOrder, invoice}), unpaid, unpaidCount, owed, balances (invoice id => balance due), attention ({label, count, route, params,
    note}), canSeeInvoices. #}
 {% extends 'admin/_main/layout.html.twig' %}
 {% import 'maxeme/_macros.html.twig' as mx %}
@@ -109,14 +109,14 @@
                         <p class="muted-line mx-dash-empty">No unpaid invoices in the last 30 days.</p>
                     {% else %}
                         <div class="wide-table-wrap"><table>
-                            <thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th class="num">$</th></tr></thead>
+                            <thead><tr><th>Invoice</th><th>Customer</th><th>Date</th><th class="num">Owed</th></tr></thead>
                             <tbody>
                                 {% for invoice in unpaid %}
                                     <tr>
                                         <td data-label="Invoice" class="mx-nowrap"><a href="{{ path('maxeme_invoice_show', { invoiceKey: invoice.invoiceKey }) }}">{{ doc_number(invoice) }}</a></td>
                                         <td data-label="Customer">{{ _self.customer(invoice.client) }}</td>
                                         <td data-label="Date" class="mx-nowrap">{{ (invoice.lastModified ?: invoice.createdOn)|date('m/d/Y') }}</td>
-                                        <td data-label="$" class="num">{{ mx.money(invoice.totalPrice) }}</td>
+                                        <td data-label="$" class="num">{{ mx.money(balances[invoice.id] ?? invoice.totalPrice) }}</td>
                                     </tr>
                                 {% endfor %}
                             </tbody>

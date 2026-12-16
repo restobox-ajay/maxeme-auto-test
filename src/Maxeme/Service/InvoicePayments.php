@@ -118,6 +118,25 @@ final class InvoicePayments
         return max(0, Money::toCents($invoice->getTotalPrice()) - $this->paidCents($invoice));
     }
 
+    /** What was paid above the invoice's total, in cents (0 when not overpaid): possible only after the total was lowered. */
+    public function overpaymentCents(Invoice $invoice): int
+    {
+        return max(0, $this->paidCents($invoice) - max(0, Money::toCents($invoice->getTotalPrice())));
+    }
+
+    /**
+     * Task 860: lowering an invoice below what was already paid is allowed (the admin has a reason), but
+     * never silently: the warning to show, or null when the payments do not exceed the total.
+     */
+    public function overpaymentWarning(Invoice $invoice): ?string
+    {
+        $over = $this->overpaymentCents($invoice);
+
+        return $over > 0
+            ? sprintf('Warning: the payments recorded ($%s) are $%s more than this invoice now totals ($%s), so it counts as Paid. Refund or adjust the payments if that is not intended.', Money::fromCents($this->paidCents($invoice)), Money::fromCents($over), Money::fromCents(Money::toCents($invoice->getTotalPrice())))
+            : null;
+    }
+
     /**
      * @param ?InvoicePayment $editing the payment being changed (its own amount is room too)
      *

@@ -14,13 +14,25 @@
                         <tr id="row_{{ type.id }}">
                             <td data-label="Order" class="num">{{ type.position }}</td>
                             <td data-label="Name"><strong>{{ type.name }}</strong></td>
-                            <td data-label="Active"><span class="badge {{ type.active ? 'success' : 'danger-soft' }}">{{ type.active ? 'Active' : 'Inactive' }}</span></td>
+                            <td data-label="Active"><span class="badge {{ type.active ? 'success' : 'danger-soft' }}">{{ type.active ? 'Active' : 'Archived' }}</span></td>
                             <td data-label="Actions">
                                 <div class="mx-actions">
                                     <button type="button" class="button mx-btn-sm mx-success" data-modal-open="#manageEditModal"
                                             data-form-action="{{ path('maxeme_settings_payment_type_update', { id: type.id }) }}"
                                             data-form-values="{{ form_values(type)|json_encode }}">Edit</button>
-                                    {{ mx.delete_button(path('maxeme_settings_payment_type_delete', { id: type.id }), '#row_' ~ type.id, type.name) }}
+                                    {% if type.active %}
+                                        <button type="button" class="button mx-btn-sm danger js-post-action" data-reload
+                                                data-url="{{ path('maxeme_settings_payment_type_archive', { id: type.id }) }}"
+                                                data-token="{{ csrf_token_value() }}"
+                                                data-confirm-title="Archive Confirmation"
+                                                data-confirm-before="Archive "
+                                                data-item="{{ type.name }}"
+                                                data-confirm-after=" ? It is no longer offered on new payments; payments already made with it keep it.">Archive</button>
+                                    {% else %}
+                                        <button type="button" class="button mx-btn-sm outline js-post-action" data-reload
+                                                data-url="{{ path('maxeme_settings_payment_type_restore', { id: type.id }) }}"
+                                                data-token="{{ csrf_token_value() }}">Restore</button>
+                                    {% endif %}
                                     {{ mx.logs_link(type) }}
                                 </div>
                             </td>
@@ -31,7 +43,7 @@
                 </tbody>
             </table>
         </div>
-        <p class="muted-line">The invoice builder offers the active ones, in this order. The Payment Report can be filtered by each.</p>
+        <p class="muted-line">The invoice builder offers the active ones, in this order. A payment type is archived, never deleted: payments already made with it keep it and the Payment Report still lists it. The Payment Report can be filtered by each.</p>
     </section>
 
     {% include 'maxeme/settings/_modals.html.twig' with { noun: 'Payment Type', createUrl: path('maxeme_settings_payment_type_create'), fields: 'maxeme/settings/_payment_type_fields.html.twig' } only %}
