@@ -14,6 +14,7 @@ use App\Maxeme\Dto\DocumentEmailData;
 use App\Maxeme\Entity\Invoice;
 use App\Maxeme\Service\FieldErrors;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,13 +30,36 @@ abstract class AbstractMaxemeController extends AbstractController
     /** Back to the form's `_return` page when it is an admin path; otherwise to the fallback route. */
     protected function redirectBack(Request $request, string $fallbackRoute, array $fallbackParams = []): RedirectResponse
     {
-        $return = (string) $request->request->get(self::RETURN_FIELD, '');
+        $return = $request->request->all()[self::RETURN_FIELD] ?? '';
 
-        if (preg_match('#^/admin(/|\?|$)#', $return) === 1 && !str_starts_with($return, '//')) {
+        if (is_string($return) && self::isSafeAdminPath($return)) {
             return $this->redirect($return);
         }
 
         return $this->redirectToRoute($fallbackRoute, $fallbackParams);
+    }
+
+    /**
+     * #856: a `_return` is followed only when it is a plain path inside /admin: no control character (a line
+     * break made a broken redirect), no backslash, no second leading slash, no scheme or host. `\z`, not `$`,
+     * so a trailing newline does not slip through.
+     */
+    public static function isSafeAdminPath(string $path): bool
+    {
+        return preg_match('#^/admin(?:[/?][^\x00-\x20\x7F\\\\]*)?\z#', $path) === 1 && !str_starts_with($path, '//');
+    }
+
+    /**
+     * A download's Content-Disposition, built by HeaderUtils (#854): a prefix such as "PO/" (a slash is allowed in
+     * one, #615) made a filename that makeDisposition() refuses and that browsers read as a path, so path separators
+     * become a dash and an ASCII fallback is sent beside the UTF-8 name.
+     */
+    public static function attachment(string $filename): string
+    {
+        $filename = str_replace(['/', '\\'], '-', $filename);
+        $fallback = preg_replace('/[^\x20-\x7E]|[%"]/', '_', $filename) ?? 'document.pdf';
+
+        return HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $filename, $fallback);
     }
 
     /** An optional id in the query or form ("" or anything else not a whole number: null), without getInt()'s 400 on "". */
@@ -59,7 +83,7 @@ abstract class AbstractMaxemeController extends AbstractController
     {
         $response = new Response($pdf->render($invoice, $kind), Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => sprintf('attachment; filename="%s"', $numbers->filename($invoice, $kind)),
+            'Content-Disposition' => self::attachment($numbers->filename($invoice, $kind)),
         ]);
         $activity->downloaded($invoice, $kind);
 
@@ -86,7 +110,7 @@ abstract class AbstractMaxemeController extends AbstractController
     {
         $response = new Response($pdf->renderDocument($document), Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => sprintf('attachment; filename="%s"', $document->filename()),
+            'Content-Disposition' => self::attachment($document->filename()),
         ]);
         $activity->downloadedDocument($document, $entityType, $entityId);
 

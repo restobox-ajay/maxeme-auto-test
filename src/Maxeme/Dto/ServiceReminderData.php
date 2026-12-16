@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Dto;
 
+use App\Maxeme\Validation\TextField;
+use App\Maxeme\Validation\TextTier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /** The service reminder form. The controller turns the two ids into the service and the template. */
@@ -28,6 +30,7 @@ final class ServiceReminderData extends FormData
     #[Assert\Regex('/^\d+$/', message: 'Choose the template from the list.')]
     public ?string $templateId = null;
 
+    #[TextField(TextTier::Long, 'message')]
     #[Assert\Length(max: 5000)]
     public ?string $message = null;
 

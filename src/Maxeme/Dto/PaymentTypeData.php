@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Dto;
 
+use App\Maxeme\Validation\TextField;
+use App\Maxeme\Validation\TextTier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /** The payment type form: name, list order (blank = last) and Active. */
@@ -17,9 +19,10 @@ final class PaymentTypeData extends FormData
 
     #[Assert\NotBlank(message: 'Name is required.')]
     #[Assert\Length(max: 60)]
+    #[TextField(TextTier::Name, 'name')]
     public ?string $name = null;
 
-    #[Assert\Regex('/^\d{1,4}$/', message: 'Order must be a whole number.')]
+    #[Assert\Regex('/^\d{1,4}$/', message: 'Order must be a whole number from 0 to 9999.')]
     public ?string $position = null;
 
     /** The Active checkbox: "1" when ticked. */

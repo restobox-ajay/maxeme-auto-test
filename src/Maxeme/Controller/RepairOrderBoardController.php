@@ -19,6 +19,7 @@ use App\Maxeme\Security\Permission;
 use App\Maxeme\Service\RepairOrderInvoicing;
 use App\Maxeme\Service\RepairOrderStatusChange;
 use App\Service\AppSettings;
+use App\Maxeme\Validation\Param;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -53,8 +54,8 @@ final class RepairOrderBoardController extends AbstractMaxemeController
     public function index(Request $request, AppointmentRepository $appointments): Response
     {
         $period = ReportPeriod::fromRequest($request, $this->appSettings->timezone());
-        $openAll = $request->query->get('open') === '1';
-        $stage = RepairOrderStatus::tryFrom((string) $request->query->get('stage', ''));
+        $openAll = Param::string($request->query, 'open') === '1';
+        $stage = RepairOrderStatus::tryFrom(Param::string($request->query, 'stage'));
         $board = $this->board($period, $openAll);
         $empty = array_sum(array_map(static fn (array $column): int => $column['count'], $board)) === 0;
         $latest = $empty && !$openAll ? $appointments->latestRepairOrderStartUpTo(new \DateTimeImmutable()) : null;
@@ -77,12 +78,13 @@ final class RepairOrderBoardController extends AbstractMaxemeController
     #[RequiresPermission(Permission::WORK_ORDER_EDIT)]
     public function move(#[MapEntity] RepairOrder $repairOrder, Request $request, RepairOrderStatusChange $statusChange, DocumentNumbers $numbers, RepairOrderInvoicing $invoicing): JsonResponse
     {
-        $to = RepairOrderStatus::tryFrom((string) $request->request->get('status', ''));
+        // #826: `status[]=x` is not a status: the JSON 422 the board's script reads, not a 400 HTML page.
+        $to = RepairOrderStatus::tryFrom(Param::string($request, 'status'));
         if ($to === null) {
             return $this->json(['message' => 'Choose a status.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
         try {
-            $question = $statusChange->move($repairOrder, $to, $request->request->get('confirmed') === '1');
+            $question = $statusChange->move($repairOrder, $to, Param::string($request, 'confirmed') === '1');
         } catch (\DomainException $exception) {
             return $this->json(['message' => $exception->getMessage()], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
@@ -108,8 +110,8 @@ final class RepairOrderBoardController extends AbstractMaxemeController
     public function export(Request $request, ActivityRecorder $activity, DocumentNumbers $numbers): Response
     {
         $period = ReportPeriod::fromRequest($request, $this->appSettings->timezone());
-        $openAll = $request->query->get('open') === '1';
-        $stage = RepairOrderStatus::tryFrom((string) $request->query->get('stage', ''));
+        $openAll = Param::string($request->query, 'open') === '1';
+        $stage = RepairOrderStatus::tryFrom(Param::string($request->query, 'stage'));
         $rows = [];
         foreach ($this->board($period, $openAll) as $key => $column) {
             if ($stage === null || $stage->value === $key) {

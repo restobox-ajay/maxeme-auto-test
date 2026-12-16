@@ -75,7 +75,8 @@ final class ReportController extends AbstractMaxemeController
     {
         $total = count($rows);
         $pages = max(1, (int) ceil($total / self::PER_PAGE));
-        $page = min($pages, max(1, $request->query->getInt('page', 1)));
+        // Param::int(): a non-numeric ?page= is page 1 (getInt() answered it with a 400, #822).
+        $page = min($pages, max(1, \App\Maxeme\Validation\Param::int($request->query, 'page', 1)));
         $slice = array_slice($rows, ($page - 1) * self::PER_PAGE, self::PER_PAGE);
 
         return [

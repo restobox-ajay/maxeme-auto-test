@@ -12,6 +12,7 @@ use App\Maxeme\Repository\TaxRateRepository;
 use App\Maxeme\Security\Attribute\RequiresPermission;
 use App\Maxeme\Security\Permission;
 use App\Maxeme\Service\RecordWriter;
+use App\Service\SalesTaxCode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -76,6 +77,13 @@ final class TaxClassController extends AbstractSettingsListController
     /** @param TaxClassData $data */
     protected function check(object $record, FormData $data): array
     {
+        // #852: the legacy product tax-code mapping reads 0, 5, L, GST, PST and EXEMPT as other codes (SalesTaxCode),
+        // so a class coded so would be stored under a different one (a product coded 0 saved as Exempt).
+        $code = (string) $data->code;
+        if (strcasecmp(SalesTaxCode::normalize($code), $code) !== 0) {
+            return ['code' => sprintf('The code %s is read as %s by the product tax codes, so it cannot be used. Pick another code.', strtoupper($code), SalesTaxCode::normalize($code))];
+        }
+
         $taken = $this->taxClasses->findOneByCode((string) $data->code);
         if ($taken !== null && $taken !== $record) {
             return ['code' => sprintf('The code %s is already used by %s.', strtoupper((string) $data->code), $taken->getName())];

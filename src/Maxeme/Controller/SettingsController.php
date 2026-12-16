@@ -13,6 +13,7 @@ use App\Maxeme\Repository\TaxRateRepository;
 use App\Maxeme\Security\Attribute\RequiresPermission;
 use App\Maxeme\Security\Permission;
 use App\Maxeme\Service\RecordWriter;
+use App\Maxeme\Validation\Text;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -54,6 +55,30 @@ final class SettingsController extends AbstractMaxemeController
             $rows[] = [$rate, $data];
         }
 
+        // #852: no two taxes with the same name, and a tax is never named after another tax's code (the
+        // PST row called "GST" while its read-only Code column says PST makes every invoice line ambiguous).
+        $seen = [];
+        $codes = [];
+        foreach ($rows as [$rate]) {
+            $codes[$rate->getId()] = Text::fold($rate->getCode());
+        }
+        foreach ($rows as [$rate, $data]) {
+            $folded = Text::fold((string) $data->name);
+            if (isset($seen[$folded])) {
+                $this->addFlash('error', sprintf('Two taxes are named "%s". Each tax needs its own name.', $data->name));
+
+                return $this->redirectToRoute('maxeme_settings');
+            }
+            $seen[$folded] = true;
+            foreach ($codes as $id => $code) {
+                if ($id !== $rate->getId() && $code === $folded) {
+                    $this->addFlash('error', sprintf('"%s" is the code of another tax, so this tax (code %s) cannot be named that.', $data->name, $rate->getCode()));
+
+                    return $this->redirectToRoute('maxeme_settings');
+                }
+            }
+        }
+
         foreach ($rows as [$rate, $data]) {
             $data->applyTo($rate);
         }
@@ -79,7 +104,8 @@ final class SettingsController extends AbstractMaxemeController
     #[RequiresPermission(Permission::SETTINGS)]
     public function saveNextNumbers(Request $request, NextNumbers $nextNumbers): RedirectResponse
     {
-        $error = $nextNumbers->save(array_map('strval', $request->request->all('next')));
+        $next = $request->request->all('next');
+        $error = $this->allScalar($next) ? $nextNumbers->save(array_map('strval', $next)) : 'The next numbers were not sent as plain numbers. Nothing was saved.';
         $this->addFlash($error === null ? 'success' : 'error', $error ?? 'Next numbers saved.');
 
         return $this->redirectToRoute('maxeme_settings_prefixes');
@@ -89,10 +115,17 @@ final class SettingsController extends AbstractMaxemeController
     #[RequiresPermission(Permission::SETTINGS)]
     public function saveDocPrefixes(Request $request, DocPrefixSettings $prefixes): RedirectResponse
     {
-        $error = $prefixes->save(array_map('strval', $request->request->all('prefixes')));
+        $posted = $request->request->all('prefixes');
+        $error = $this->allScalar($posted) ? $prefixes->save(array_map('strval', $posted)) : 'The prefixes were not sent as plain text. Nothing was saved.';
         $this->addFlash($error === null ? 'success' : 'error', $error ?? 'Document prefixes saved.');
 
         return $this->redirectToRoute('maxeme_settings_prefixes');
+    }
+
+    /** #854: a hand-tampered `prefixes[x][]=…` used to pass array_map('strval') as "Array" (and a warning). */
+    private function allScalar(array $values): bool
+    {
+        return array_filter($values, static fn (mixed $value): bool => !is_scalar($value)) === [];
     }
 
     #[Route('/reminder-emails', name: '_reminder_emails', methods: ['GET'])]

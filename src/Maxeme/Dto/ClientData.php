@@ -38,6 +38,7 @@ final class ClientData extends FormData
 
     #[Assert\Length(max: 255)]
     #[Assert\Email(message: 'Enter a valid email address, e.g. name@example.com.')]
+    #[\App\Maxeme\Validation\MailerAddress(message: 'Enter a valid email address, e.g. name@example.com.')]
     public ?string $email = null;
 
     /*

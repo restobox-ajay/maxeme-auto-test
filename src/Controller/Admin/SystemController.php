@@ -10,6 +10,7 @@ use App\Service\BusinessDate;
 use App\Service\Onboarding\OnboardingChecklistService;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Maxeme\Validation\Param;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -40,11 +41,11 @@ final class SystemController extends AbstractAdminController
             return $this->render('admin/system/email_log.html.twig', ['logs' => [], 'total' => 0, 'page' => 1, 'limit' => 10]);
         }
 
-        $page   = max(1, $request->query->getInt('page', 1));
-        $limit  = $request->query->getInt('limit', 100);
-        $search = $request->query->get('q', '');
-        $sort = trim((string) $request->query->get('sort', 'id'));
-        $dir = strtolower(trim((string) $request->query->get('dir', 'desc'))) === 'asc' ? 'ASC' : 'DESC';
+        $page   = Param::page($request->query);
+        $limit  = Param::limit($request->query);
+        $search = Param::string($request->query, 'q', '');
+        $sort = trim((string) Param::string($request->query, 'sort', 'id'));
+        $dir = strtolower(trim((string) Param::string($request->query, 'dir', 'desc'))) === 'asc' ? 'ASC' : 'DESC';
         $filters = $request->query->all('filters');
         if (!is_array($filters)) {
             $filters = [];
@@ -115,6 +116,7 @@ final class SystemController extends AbstractAdminController
         }
 
         $total = (int) (clone $qb)->select('COUNT(e.id)')->getQuery()->getSingleScalarResult();
+        $page = Param::clampPage($page, $total, $limit);
 
         $sortMap = [
             'id' => 'e.id',
@@ -183,11 +185,11 @@ final class SystemController extends AbstractAdminController
             return $this->render('admin/system/error_log.html.twig', ['errors' => [], 'total' => 0, 'page' => 1, 'limit' => 10]);
         }
 
-        $page = max(1, $request->query->getInt('page', 1));
-        $limit = $request->query->getInt('limit', 100);
-        $search = $request->query->get('q', '');
-        $sort = trim((string) $request->query->get('sort', 'id'));
-        $dir = strtolower(trim((string) $request->query->get('dir', 'desc'))) === 'asc' ? 'ASC' : 'DESC';
+        $page = Param::page($request->query);
+        $limit = Param::limit($request->query);
+        $search = Param::string($request->query, 'q', '');
+        $sort = trim((string) Param::string($request->query, 'sort', 'id'));
+        $dir = strtolower(trim((string) Param::string($request->query, 'dir', 'desc'))) === 'asc' ? 'ASC' : 'DESC';
 
         $repo = $entityManager->getRepository(ErrorLog::class);
         $qb = $repo->createQueryBuilder('e');
@@ -241,6 +243,7 @@ final class SystemController extends AbstractAdminController
 
         $totalQuery = clone $qb;
         $total = $totalQuery->select('COUNT(e.id)')->getQuery()->getSingleScalarResult();
+        $page = Param::clampPage($page, (int) $total, $limit);
 
         $sortMap = [
             'id' => 'e.id',
@@ -308,7 +311,7 @@ final class SystemController extends AbstractAdminController
         ]);
     }
 
-    #[Route('/error-log/{id}', name: 'admin_error_detail', methods: ['GET'])]
+    #[Route('/error-log/{id}', name: 'admin_error_detail', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function errorDetail(int $id, EntityManagerInterface $entityManager): Response
     {
         $this->denyAccessUnlessGranted('ROLE_SUPER_ADMIN');
@@ -353,11 +356,11 @@ final class SystemController extends AbstractAdminController
             return $this->render('admin/system/audit_log.html.twig', ['logs' => [], 'total' => 0, 'page' => 1, 'limit' => 100]);
         }
 
-        $page = max(1, $request->query->getInt('page', 1));
-        $limit = $request->query->getInt('limit', 100);
-        $search = $request->query->get('q', '');
-        $sort = trim((string) $request->query->get('sort', 'id'));
-        $dir = strtolower(trim((string) $request->query->get('dir', 'desc'))) === 'asc' ? 'ASC' : 'DESC';
+        $page = Param::page($request->query);
+        $limit = Param::limit($request->query);
+        $search = Param::string($request->query, 'q', '');
+        $sort = trim((string) Param::string($request->query, 'sort', 'id'));
+        $dir = strtolower(trim((string) Param::string($request->query, 'dir', 'desc'))) === 'asc' ? 'ASC' : 'DESC';
         $filters = $request->query->all('filters');
         if (!is_array($filters)) {
             $filters = [];
@@ -412,6 +415,7 @@ final class SystemController extends AbstractAdminController
         }
 
         $total = (int) (clone $qb)->select('COUNT(a.id)')->getQuery()->getSingleScalarResult();
+        $page = Param::clampPage($page, $total, $limit);
 
         $sortMap = [
             'id' => 'a.id',

@@ -7,8 +7,10 @@ namespace App\Maxeme\Dto;
 use App\Maxeme\Accounting\Money;
 use App\Maxeme\Entity\RepairOrderJob;
 use App\Maxeme\Enum\WorkStatus;
+use App\Maxeme\Validation\AmountTier;
 use App\Maxeme\Validation\Formatted;
 use App\Maxeme\Validation\InputRule;
+use App\Maxeme\Validation\WithinTier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /** One service on the repair order page (jobs[n][id|service_id|name|price|lines][...]). */
@@ -28,11 +30,8 @@ final class RepairOrderJobData
     /** A blank price is 0.00, as its placeholder shows (QA #23); listFromRequest fills it in. */
     #[Assert\NotBlank(message: 'Enter the service price.')]
     #[Formatted(InputRule::SignedMoney)]
-    #[Assert\Range(min: -self::MAX_PRICE, max: self::MAX_PRICE, notInRangeMessage: 'A service price is at most $99,999.99 (either way). Check the amount.')]
+    #[WithinTier(AmountTier::LinePrice)]
     public ?string $price = null;
-
-    /** QA 670: the largest service price (99999999.99 made a $336M repair order). */
-    public const MAX_PRICE = 99999.99;
 
     /** QA 669: the price was left blank, so it is saved as 0.00 (QA #23) and the page says so. */
     public bool $priceWasBlank = false;
@@ -44,6 +43,7 @@ final class RepairOrderJobData
     #[Assert\NotBlank(message: 'Enter a quantity.')]
     #[Formatted(InputRule::Quantity)]
     #[Assert\Positive(message: 'The quantity must be more than 0.')]
+    #[WithinTier(AmountTier::Quantity)]
     public ?string $quantity = null;
 
     /** Who works on it: an active technician's user id, or the one already stored; blank for none (mockup 169b599). */

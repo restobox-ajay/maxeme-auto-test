@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Maxeme\Dto;
 
 use App\Entity\AdminUser;
+use App\Maxeme\Validation\Param;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Validator\Constraints\UserPassword;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -27,7 +28,7 @@ final class ProfileUpdateRequest extends AccountIdentityRequest
     {
         $dto = new self();
         $dto->fillIdentity($request);
-        $dto->currentPassword = (string) $request->request->get('current_password', '');
+        $dto->currentPassword = Param::string($request, 'current_password');
 
         return $dto;
     }

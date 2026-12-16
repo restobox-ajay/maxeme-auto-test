@@ -7,6 +7,7 @@ namespace App\Maxeme\Dto;
 use App\Entity\AdminUser;
 use App\Maxeme\Security\StaffRole;
 use App\Validation\Dto\NewPasswordRequest;
+use App\Maxeme\Validation\Param;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -43,8 +44,8 @@ final class StaffAccountUpdateRequest extends AccountIdentityRequest
             ? StaffRole::listFrom($request->request->all()['roles'] ?? [])
             : StaffRole::allOf($user);
 
-        $password = (string) $request->request->get('password', '');
-        $confirm = (string) $request->request->get('password_confirm', '');
+        $password = Param::string($request, 'password');
+        $confirm = Param::string($request, 'password_confirm');
         if ($password !== '' || $confirm !== '') {
             $dto->password = new NewPasswordRequest($password, $confirm);
         }

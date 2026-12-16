@@ -33,7 +33,10 @@ final class DocumentNumbers
     /** The prefix in force for an app_setting key: the saved one, else the registered default. */
     public function prefix(string $key): string
     {
-        return $this->appSettings->get($key) ?: (string) $this->prefixes->get($key)?->defaultPrefix;
+        $saved = $this->appSettings->get($key);
+
+        // '0' is a prefix too (#854): `?:` read it as blank and showed the default while "0" was stored.
+        return $saved !== null && $saved !== '' ? $saved : (string) $this->prefixes->get($key)?->defaultPrefix;
     }
 
     /**

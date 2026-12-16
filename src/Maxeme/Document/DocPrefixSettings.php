@@ -64,6 +64,21 @@ final class DocPrefixSettings
             }
         }
 
+        // #854: two document types with one prefix number their documents alike (RO-000042 and WO-000042 are
+        // different; "DOC-000042" for both is not). Checked against every type, the unsubmitted ones included.
+        $labels = [];
+        foreach ($this->definitions() as $definition) {
+            $labels[$definition->key] = $definition->label;
+        }
+        $owners = [];
+        foreach (($after + $before) as $key => $prefix) {
+            $folded = strtoupper(trim((string) $prefix));
+            if (isset($owners[$folded])) {
+                return sprintf('%s and %s cannot both use the prefix %s: each document type needs its own.', $labels[$owners[$folded]] ?? $owners[$folded], $labels[$key] ?? $key, $folded);
+            }
+            $owners[$folded] = $key;
+        }
+
         $violations = $this->validator->validate(new \ArrayObject($after), new ValidDocumentPrefixes());
         if (count($violations) > 0) {
             return (string) $violations[0]->getMessage();

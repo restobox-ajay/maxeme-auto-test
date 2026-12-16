@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Listing;
 
+use App\Maxeme\Validation\Param;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -17,6 +18,9 @@ final class ListQuery
 {
     /** app.js's PER_PAGE_OPTS: the per-page choices it draws in the table footer. */
     public const LIMITS = [20, 100, 200, 500];
+
+    /** The highest page number read: with the largest limit it keeps the offset a plain int. */
+    public const MAX_PAGE = 1_000_000_000;
 
     private function __construct(
         public readonly string $search,
@@ -34,8 +38,9 @@ final class ListQuery
     /** @param list<string> $sortKeys the first one is the default */
     public static function fromRequest(Request $request, array $sortKeys, string $defaultDir = 'asc'): self
     {
-        $sort = (string) $request->query->get('sort', '');
-        $dir = strtolower((string) $request->query->get('dir', $defaultDir));
+        // Param::string(): `?q[]=x` reads as blank here, where InputBag::get() answered it with a 400 (#822).
+        $sort = Param::string($request->query, 'sort');
+        $dir = strtolower(Param::string($request->query, 'dir', $defaultDir));
         $limit = self::intParam($request, 'limit', self::LIMITS[0]);
         $filters = [];
         $raw = $request->query->all()['filters'] ?? [];
@@ -46,10 +51,12 @@ final class ListQuery
         }
 
         return new self(
-            search: trim((string) $request->query->get('q', '')),
+            search: trim(Param::string($request->query, 'q')),
             sort: in_array($sort, $sortKeys, true) ? $sort : $sortKeys[0],
             dir: $dir === 'desc' ? 'desc' : 'asc',
-            page: max(1, self::intParam($request, 'page', 1)),
+            // Capped so (page - 1) * limit stays an int (?page=9223372036854775807 was a 500); ListPage then
+            // clamps it to the last page once the row count is known (#822).
+            page: min(self::MAX_PAGE, max(1, self::intParam($request, 'page', 1))),
             limit: in_array($limit, self::LIMITS, true) ? $limit : self::LIMITS[0],
             defaultSort: $sortKeys[0],
             defaultDir: $defaultDir,
@@ -81,6 +88,14 @@ final class ListQuery
             ...array_map(static fn (string $field, string $text): string => sprintf('%s "%s"', $field, $text), array_keys($this->filters), $this->filters),
             sprintf('sorted by %s %s', $this->sort, $this->dir),
         ]);
+    }
+
+    /** The same view on another page (ListPage clamps to the last page with it). */
+    public function withPage(int $page): self
+    {
+        $clone = clone $this;
+
+        return new self($clone->search, $clone->sort, $clone->dir, max(1, $page), $clone->limit, $clone->defaultSort, $clone->defaultDir, $clone->filters);
     }
 
     public function offset(): int

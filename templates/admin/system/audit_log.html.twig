@@ -24,7 +24,7 @@
        only logs/total/page/limit when the audit_log table is missing: `filters` and `search` are
        simply absent there, so a control repopulated from them would silently render blank. #}
     {% set currentFilters = app.request.query.all('filters') %}
-    {% set currentSearch = app.request.query.get('q', '') %}
+    {% set currentSearch = search|default('') %}
     {% set currentSort = currentSort|default('id') %}
     {% set currentDir = currentDir|default('desc') %}
     {% set routeQuery = {q: currentSearch, sort: currentSort, dir: currentDir, limit: currentLimit, filters: currentFilters} %}

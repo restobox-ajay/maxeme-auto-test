@@ -36,6 +36,8 @@ final class ListPage
      */
     public static function fromArray(array $all, ListQuery $query): self
     {
+        $query = self::clamped($query, count($all));
+
         return new self(array_slice($all, $query->offset(), $query->limit), count($all), $query);
     }
 
@@ -56,8 +58,23 @@ final class ListPage
             ->setMaxResults($query->limit);
 
         $paginator = new Paginator($queryBuilder, fetchJoinCollection: false);
+        $total = count($paginator);
+        // #822: a page past the end is the last page (it used to be an empty one that read "Showing 19981 to 19753").
+        $clamped = self::clamped($query, $total);
+        if ($clamped->page !== $query->page) {
+            $queryBuilder->setFirstResult($clamped->offset());
+            $paginator = new Paginator($queryBuilder, fetchJoinCollection: false);
+        }
 
-        return new self(iterator_to_array($paginator, false), count($paginator), $query);
+        return new self(iterator_to_array($paginator, false), $total, $clamped);
+    }
+
+    /** $query on a page that exists: 1 to the last page of $total rows. */
+    private static function clamped(ListQuery $query, int $total): ListQuery
+    {
+        $last = max(1, (int) ceil($total / $query->limit));
+
+        return $query->page > $last ? $query->withPage($last) : $query;
     }
 
     /**

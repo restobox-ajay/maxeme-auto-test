@@ -32,6 +32,7 @@ use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Enum\ServiceLineType;
 use App\Maxeme\Schedule\ScheduleSettings;
 use App\Maxeme\Security\Permission;
+use App\Maxeme\Validation\AmountTier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\SecurityBundle\Security;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
@@ -85,6 +86,10 @@ final class RepairOrderWriter
         // Paid, so locked (mockup ee7a843): only notes, which are saved elsewhere.
         if ($repairOrder->isLocked()) {
             return ['status' => sprintf('%s is paid, so it is locked. Mark its invoice unpaid or cancelled first (a refund) and it unlocks.', $this->numbers->repairOrderNumber($repairOrder))];
+        }
+        // #808: too many rows, or a form PHP cut short: nothing is saved, and the page says why.
+        if ($form->overflow !== null) {
+            return ['rows' => $form->overflow];
         }
         $errors = FieldErrors::from($this->validator->validate($data));
         // QA 668: Odometer in / out as on the vehicle form (a whole number, not negative, at most
@@ -178,6 +183,12 @@ final class RepairOrderWriter
             $hasDiscount = array_filter($charges, static fn (RepairOrderCharge $charge): bool => $charge->getKind() === \App\Maxeme\Enum\DocumentChargeKind::Discount) !== [];
 
             return ['charges' => \App\Maxeme\Accounting\BelowZero::message($hasDiscount)];
+        }
+        // #806: the totals must fit the DECIMAL(10,2) columns they are stored in.
+        foreach ([$repairOrder->getSubtotal(), $repairOrder->getTotal()] as $sum) {
+            if (AmountTier::DocumentTotal->exceeds($sum)) {
+                return ['total' => AmountTier::DocumentTotal->message()];
+            }
         }
         // Finished work saved without touching its services, fees or rates keeps the money it was saved
         // with (audit fix 34181b0): a later change in a tax class or price never re-prices it.
@@ -432,6 +443,9 @@ final class RepairOrderWriter
                 if ($service === null) {
                     $rowErrors['serviceId'] = 'Choose a service from the list.';
                 }
+            }
+            if (!isset($rowErrors['quantity']) && !isset($rowErrors['price']) && ($totalError = ServiceLineBuilder::lineTotalError($row->quantity, $row->price)) !== null) {
+                $rowErrors['price'] = $totalError;
             }
             foreach ($rowErrors as $property => $message) {
                 $errors[sprintf('jobs.%d.%s', $n, $property)] = sprintf('Service %d: %s', $n + 1, $message);

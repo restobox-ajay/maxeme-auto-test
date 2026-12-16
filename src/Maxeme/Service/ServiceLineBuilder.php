@@ -12,6 +12,7 @@ use App\Maxeme\Entity\AbstractServiceLine;
 use App\Maxeme\Entity\GovtFee;
 use App\Maxeme\Entity\Labour;
 use App\Maxeme\Enum\ServiceLineType;
+use App\Maxeme\Validation\AmountTier;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -67,6 +68,9 @@ final class ServiceLineBuilder
                     $rowErrors['itemId'] = sprintf('Choose a %s item from the list.', $type->label());
                 }
             }
+            if (!isset($rowErrors['quantity'], $rowErrors['unitPrice']) && ($totalError = self::lineTotalError($row->quantity, $row->unitPrice)) !== null) {
+                $rowErrors['unitPrice'] ??= $totalError;
+            }
             foreach ($rowErrors as $property => $message) {
                 $errors[sprintf('%s.%d.%s', $key, $n, $property)] = sprintf('%s %d: %s', $label, $n + 1, $message);
             }
@@ -82,6 +86,16 @@ final class ServiceLineBuilder
         }
 
         return ['lines' => $errors === [] ? $lines : [], 'errors' => $errors];
+    }
+
+    /** #806: what one line comes to (quantity times unit price) is held to AmountTier::LineTotal. */
+    public static function lineTotalError(?string $quantity, ?string $unitPrice): ?string
+    {
+        if (!is_numeric($quantity) || !is_numeric($unitPrice)) {
+            return null;
+        }
+
+        return AmountTier::LineTotal->exceeds((float) $quantity * (float) $unitPrice) ? AmountTier::LineTotal->message() : null;
     }
 
     /** The active record a line of $type may point at, or null. */

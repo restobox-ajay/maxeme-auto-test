@@ -8,6 +8,7 @@ use App\Entity\AppSetting;
 use App\Maxeme\Audit\ActivityRecorder;
 use App\Service\AppSettings;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Maxeme\Validation\MailerAddress;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Validator\ValidatorInterface;
 
@@ -42,7 +43,7 @@ final class AdminEmailSettings
             preg_split('/[,;\s]+/', $value) ?: [],
         ), static fn (string $a): bool => $a !== '')));
         foreach ($addresses as $address) {
-            if (count($this->validator->validate($address, [new Assert\Email(), new Assert\Length(max: 180)])) > 0) {
+            if (count($this->validator->validate($address, [new Assert\Email(), new Assert\Length(max: 180), new MailerAddress()])) > 0) {
                 return sprintf('"%s" is not a valid email address.', $address);
             }
         }

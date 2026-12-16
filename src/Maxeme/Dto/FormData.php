@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Dto;
 
+use App\Maxeme\Validation\Text;
+use App\Maxeme\Validation\TextField;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\PropertyAccess\PropertyAccess;
 use Symfony\Component\PropertyAccess\PropertyAccessorInterface;
@@ -30,12 +32,51 @@ abstract class FormData
     {
         $data = new static();
         foreach (static::FIELDS as $field => $property) {
-            $data->{$property} = \App\Service\TextInput::nullableString($values[$field] ?? null);
+            $raw = $values[$field] ?? null;
+            $label = ucfirst(str_replace('_', ' ', $field));
+            // A field that arrives as an array (`name[]=x`) is refused with a message instead of read as
+            // blank: read as blank, it silently wiped the stored value on an edit (#896).
+            if ($raw !== null && !is_scalar($raw)) {
+                $data->{$property} = null;
+                $data->inputProblems[$property] = sprintf('%s was not sent as text. Nothing was changed.', $label);
+                continue;
+            }
+            $tier = self::tierOf($property);
+            if ($tier === null) {
+                $data->{$property} = \App\Service\TextInput::nullableString($raw);
+                continue;
+            }
+            [$value, $problem] = Text::clean($raw, $tier->tier);
+            $data->{$property} = $value;
+            if ($problem !== null) {
+                $data->inputProblems[$property] = ucfirst($tier->label ?? strtolower($label)) . ' ' . $problem;
+            }
         }
         // QA #33: "1,250.00" / "$80" in a money field read as 1250.00 / 80.
         \App\Maxeme\Validation\FormattedInput::normalize($data);
 
         return $data;
+    }
+
+    /** @var array<string, string> property => why the posted value was refused (not text, invalid bytes, over its tier's cap) */
+    private array $inputProblems = [];
+
+    /** @return array<string, string> property => message, for what fromArray() refused */
+    public function inputProblems(): array
+    {
+        return $this->inputProblems;
+    }
+
+    private static function tierOf(string $property): ?TextField
+    {
+        static $cache = [];
+        $key = static::class . '::' . $property;
+        if (!array_key_exists($key, $cache)) {
+            $cache[$key] = (new \ReflectionProperty(static::class, $property))->getAttributes(TextField::class)[0] ?? null;
+            $cache[$key] = $cache[$key]?->newInstance();
+        }
+
+        return $cache[$key];
     }
 
     public static function fromEntity(object $entity): static

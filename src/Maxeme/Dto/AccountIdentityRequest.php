@@ -6,6 +6,8 @@ namespace App\Maxeme\Dto;
 
 use App\Entity\AdminUser;
 use App\Maxeme\Validation\Formatted;
+use App\Maxeme\Validation\MailerAddress;
+use App\Maxeme\Validation\Param;
 use App\Maxeme\Validation\InputRule;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -19,12 +21,15 @@ abstract class AccountIdentityRequest
 {
     #[Assert\NotBlank(message: 'Email is required.')]
     #[Assert\Email(message: 'Enter a valid email address.')]
+    #[MailerAddress]
     #[Assert\Length(max: 180)]
     public string $email = '';
 
     #[Assert\NotBlank(message: 'Username is required.')]
     #[Assert\Length(min: 2, max: 180)]
-    #[Assert\Regex(pattern: '/^\S+$/', message: 'Username cannot contain spaces.')]
+    #[Assert\Regex(pattern: '/^\S+$/u', message: 'Username cannot contain spaces.')]
+    // #890: and no control, zero-width or bidi character, or any other invisible one, in a name people type to log in.
+    #[Assert\Regex(pattern: '/^[^\p{C}\p{Z}]+$/u', message: 'Username can only have visible characters (no spaces, control or invisible characters).')]
     public string $username = '';
 
     #[Assert\NotBlank(message: 'First name is required.')]
@@ -43,11 +48,12 @@ abstract class AccountIdentityRequest
     /** The posted email, username, names and phone (a form without a phone box leaves it blank). */
     protected function fillIdentity(Request $request): void
     {
-        $this->email = trim((string) $request->request->get('email', ''));
-        $this->username = trim((string) $request->request->get('username', ''));
-        $this->firstName = trim((string) $request->request->get('first_name', ''));
-        $this->lastName = trim((string) $request->request->get('last_name', ''));
-        $this->phoneNumber = trim((string) $request->request->get('phone_number', ''));
+        // Param::string(): a field posted as an array reads as blank (and fails its rule), never a 400.
+        $this->email = trim(Param::string($request, 'email'));
+        $this->username = trim(Param::string($request, 'username'));
+        $this->firstName = trim(Param::string($request, 'first_name'));
+        $this->lastName = trim(Param::string($request, 'last_name'));
+        $this->phoneNumber = trim(Param::string($request, 'phone_number'));
     }
 
     /** The account's current values, for the form's first display. */

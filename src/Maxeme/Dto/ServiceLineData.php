@@ -7,8 +7,10 @@ namespace App\Maxeme\Dto;
 use App\Maxeme\Accounting\Money;
 use App\Maxeme\Entity\AbstractServiceLine;
 use App\Maxeme\Enum\ServiceLineType;
+use App\Maxeme\Validation\AmountTier;
 use App\Maxeme\Validation\Formatted;
 use App\Maxeme\Validation\InputRule;
+use App\Maxeme\Validation\WithinTier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /** One row of the service page's lines (lines[n][type|item_id|item_label|quantity|unit_price|charge_through|id]). */
@@ -31,10 +33,12 @@ final class ServiceLineData
     #[Assert\NotBlank(message: 'Enter a quantity.')]
     #[Formatted(InputRule::Quantity)]
     #[Assert\Positive(message: 'The quantity must be more than 0.')]
+    #[WithinTier(AmountTier::Quantity)]
     public ?string $quantity = null;
 
     #[Assert\NotBlank(message: 'Enter the price per unit.')]
     #[Formatted(InputRule::SignedMoney)]
+    #[WithinTier(AmountTier::LinePrice)]
     public ?string $unitPrice = null;
 
     public bool $chargeThrough = false;

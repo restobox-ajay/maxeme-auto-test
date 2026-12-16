@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Dto;
 
+use App\Maxeme\Validation\AmountTier;
 use App\Maxeme\Validation\Formatted;
 use App\Maxeme\Validation\InputRule;
+use App\Maxeme\Validation\WithinTier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /** The service form (legacy cns_services_info_form). */
@@ -28,6 +30,7 @@ final class ServiceItemData extends FormData
     public ?string $preferredName = null;
 
     #[Formatted(InputRule::Money)]
+    #[WithinTier(AmountTier::LinePrice)]
     public ?string $price = null;
 
     /** A ServiceCategory id; the controller turns it into the category. */

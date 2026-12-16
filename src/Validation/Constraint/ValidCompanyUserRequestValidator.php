@@ -61,8 +61,8 @@ final class ValidCompanyUserRequestValidator extends ConstraintValidator
             $this->context->buildViolation('Password and confirm password are required.')->atPath('password')->addViolation();
         } elseif ($password !== $confirmPassword) {
             $this->context->buildViolation('Passwords do not match.')->atPath('password')->addViolation();
-        } elseif (\App\Validation\PasswordPolicy::isTooShort($password)) {
-            $this->context->buildViolation(\App\Validation\PasswordPolicy::tooShortMessage())->atPath('password')->addViolation();
+        } elseif (($passwordProblem = \App\Validation\PasswordPolicy::violation($password)) !== null) {
+            $this->context->buildViolation($passwordProblem)->atPath('password')->addViolation();
         }
     }
 
