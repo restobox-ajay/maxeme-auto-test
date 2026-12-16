@@ -14,6 +14,7 @@ use App\Maxeme\Dto\DocumentEmailData;
 use App\Maxeme\Entity\Invoice;
 use App\Maxeme\Service\FieldErrors;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\InputBag;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -48,6 +49,19 @@ abstract class AbstractMaxemeController extends AbstractController
         return preg_match('#^/admin(?:[/?][^\x00-\x20\x7F\\\\]*)?\z#', $path) === 1 && !str_starts_with($path, '//');
     }
 
+    /**
+     * A download's Content-Disposition, built by HeaderUtils (#854): a prefix such as "PO/" (a slash is allowed in
+     * one, #615) made a filename that makeDisposition() refuses and that browsers read as a path, so path separators
+     * become a dash and an ASCII fallback is sent beside the UTF-8 name.
+     */
+    public static function attachment(string $filename): string
+    {
+        $filename = str_replace(['/', '\\'], '-', $filename);
+        $fallback = preg_replace('/[^\x20-\x7E]|[%"]/', '_', $filename) ?? 'document.pdf';
+
+        return HeaderUtils::makeDisposition(HeaderUtils::DISPOSITION_ATTACHMENT, $filename, $fallback);
+    }
+
     /** An optional id in the query or form ("" or anything else not a whole number: null), without getInt()'s 400 on "". */
     protected static function idParam(InputBag $bag, string $name): ?int
     {
@@ -69,7 +83,7 @@ abstract class AbstractMaxemeController extends AbstractController
     {
         $response = new Response($pdf->render($invoice, $kind), Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => sprintf('attachment; filename="%s"', $numbers->filename($invoice, $kind)),
+            'Content-Disposition' => self::attachment($numbers->filename($invoice, $kind)),
         ]);
         $activity->downloaded($invoice, $kind);
 
@@ -96,7 +110,7 @@ abstract class AbstractMaxemeController extends AbstractController
     {
         $response = new Response($pdf->renderDocument($document), Response::HTTP_OK, [
             'Content-Type' => 'application/pdf',
-            'Content-Disposition' => sprintf('attachment; filename="%s"', $document->filename()),
+            'Content-Disposition' => self::attachment($document->filename()),
         ]);
         $activity->downloadedDocument($document, $entityType, $entityId);
 

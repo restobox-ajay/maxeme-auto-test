@@ -104,7 +104,8 @@ final class SettingsController extends AbstractMaxemeController
     #[RequiresPermission(Permission::SETTINGS)]
     public function saveNextNumbers(Request $request, NextNumbers $nextNumbers): RedirectResponse
     {
-        $error = $nextNumbers->save(array_map('strval', $request->request->all('next')));
+        $next = $request->request->all('next');
+        $error = $this->allScalar($next) ? $nextNumbers->save(array_map('strval', $next)) : 'The next numbers were not sent as plain numbers. Nothing was saved.';
         $this->addFlash($error === null ? 'success' : 'error', $error ?? 'Next numbers saved.');
 
         return $this->redirectToRoute('maxeme_settings_prefixes');
@@ -114,10 +115,17 @@ final class SettingsController extends AbstractMaxemeController
     #[RequiresPermission(Permission::SETTINGS)]
     public function saveDocPrefixes(Request $request, DocPrefixSettings $prefixes): RedirectResponse
     {
-        $error = $prefixes->save(array_map('strval', $request->request->all('prefixes')));
+        $posted = $request->request->all('prefixes');
+        $error = $this->allScalar($posted) ? $prefixes->save(array_map('strval', $posted)) : 'The prefixes were not sent as plain text. Nothing was saved.';
         $this->addFlash($error === null ? 'success' : 'error', $error ?? 'Document prefixes saved.');
 
         return $this->redirectToRoute('maxeme_settings_prefixes');
+    }
+
+    /** #854: a hand-tampered `prefixes[x][]=…` used to pass array_map('strval') as "Array" (and a warning). */
+    private function allScalar(array $values): bool
+    {
+        return array_filter($values, static fn (mixed $value): bool => !is_scalar($value)) === [];
     }
 
     #[Route('/reminder-emails', name: '_reminder_emails', methods: ['GET'])]
