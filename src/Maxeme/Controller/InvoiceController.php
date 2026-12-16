@@ -37,6 +37,8 @@ use App\Maxeme\Document\PrintedDocuments;
 use App\Maxeme\Service\InvoiceService;
 use App\Maxeme\Service\RecordWriter;
 use Doctrine\ORM\EntityManagerInterface;
+use App\Maxeme\Validation\Text;
+use App\Maxeme\Validation\TextTier;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RedirectResponse;
@@ -308,11 +310,23 @@ final class InvoiceController extends AbstractMaxemeController
     #[RequiresPermission(Permission::ACCOUNTING_EDIT)]
     public function remark(#[MapEntity(mapping: ['invoiceKey' => 'invoiceKey'])] Invoice $invoice, Request $request, EntityManagerInterface $entityManager): Response
     {
-        $note = mb_substr(trim((string) $request->request->get('admin_note', '')), 0, 1000);
+        // #884: checked and cleaned BEFORE anything is stored: invalid UTF-8 used to be flushed and only then
+        // failed json() (a 500 that had already kept the bad bytes), and a NUL byte was kept as it was.
+        $wantsJson = str_contains((string) $request->headers->get('Accept'), 'application/json');
+        [$note, $problem] = Text::clean($request->request->all()['admin_note'] ?? null, TextTier::Note);
+        if ($problem !== null) {
+            $error = ucfirst('the remark ' . $problem) . ' Nothing was saved.';
+            if ($wantsJson) {
+                return $this->json(['message' => $error], Response::HTTP_UNPROCESSABLE_ENTITY);
+            }
+            $this->addFlash('error', $error);
+
+            return $this->redirectToRoute('maxeme_invoice_show', ['invoiceKey' => $invoice->getInvoiceKey()]);
+        }
         $invoice->setAdminNote($note);
         $entityManager->flush();
-        $message = sprintf('Remark %s for %s.', $note !== '' ? 'saved' : 'removed', $this->numbers->number($invoice));
-        if (str_contains((string) $request->headers->get('Accept'), 'application/json')) {
+        $message = sprintf('Remark %s for %s.', $note !== null ? 'saved' : 'removed', $this->numbers->number($invoice));
+        if ($wantsJson) {
             return $this->json(['message' => $message, 'remark' => $invoice->getAdminNote()]);
         }
         $this->addFlash('success', $message);
