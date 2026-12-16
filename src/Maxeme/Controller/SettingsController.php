@@ -13,6 +13,7 @@ use App\Maxeme\Repository\TaxRateRepository;
 use App\Maxeme\Security\Attribute\RequiresPermission;
 use App\Maxeme\Security\Permission;
 use App\Maxeme\Service\RecordWriter;
+use App\Maxeme\Validation\Text;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -52,6 +53,30 @@ final class SettingsController extends AbstractMaxemeController
                 return $this->redirectToRoute('maxeme_settings');
             }
             $rows[] = [$rate, $data];
+        }
+
+        // #852: no two taxes with the same name, and a tax is never named after another tax's code (the
+        // PST row called "GST" while its read-only Code column says PST makes every invoice line ambiguous).
+        $seen = [];
+        $codes = [];
+        foreach ($rows as [$rate]) {
+            $codes[$rate->getId()] = Text::fold($rate->getCode());
+        }
+        foreach ($rows as [$rate, $data]) {
+            $folded = Text::fold((string) $data->name);
+            if (isset($seen[$folded])) {
+                $this->addFlash('error', sprintf('Two taxes are named "%s". Each tax needs its own name.', $data->name));
+
+                return $this->redirectToRoute('maxeme_settings');
+            }
+            $seen[$folded] = true;
+            foreach ($codes as $id => $code) {
+                if ($id !== $rate->getId() && $code === $folded) {
+                    $this->addFlash('error', sprintf('"%s" is the code of another tax, so this tax (code %s) cannot be named that.', $data->name, $rate->getCode()));
+
+                    return $this->redirectToRoute('maxeme_settings');
+                }
+            }
         }
 
         foreach ($rows as [$rate, $data]) {

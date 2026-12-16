@@ -6,6 +6,8 @@ namespace App\Maxeme\Dto;
 
 use App\Maxeme\Entity\TaxClass;
 use App\Maxeme\Entity\TaxRate;
+use App\Maxeme\Validation\TextField;
+use App\Maxeme\Validation\TextTier;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -22,6 +24,7 @@ final class TaxClassData extends FormData
     #[Assert\Regex('/^[A-Za-z0-9]+$/', message: 'Code can have letters and digits only.')]
     public ?string $code = null;
 
+    #[TextField(TextTier::Name, 'name')]
     #[Assert\NotBlank(message: 'Name is required.')]
     #[Assert\Length(max: 120)]
     public ?string $name = null;

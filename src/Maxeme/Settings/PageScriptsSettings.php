@@ -37,7 +37,8 @@ final class PageScriptsSettings
     public function save(string $value): ?string
     {
         $value = trim(str_replace("\r\n", "\n", $value));
-        if (strlen($value) > self::MAX_LENGTH) {
+        // Characters, as the message says (#852): strlen() counted bytes and refused multibyte content early.
+        if (mb_strlen($value) > self::MAX_LENGTH) {
             return sprintf('Page scripts can be at most %d characters.', self::MAX_LENGTH);
         }
 
