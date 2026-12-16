@@ -558,7 +558,7 @@ final class InstallerSourceTest extends TestCase
 
     public function testTheDirtyCheckListsRealChangesIgnoresPerServerFilesAndYieldsToForceDirty(): void
     {
-        $check = self::functions('check_clean', 'load_carry', 'is_carried');
+        $check = self::functions('check_clean', 'load_carry', 'is_carried', 'log_line');
         $setup = static fn (string $site): string => 'git init -q ' . $site . ' && (cd ' . $site . ' && echo a > tracked.txt && git add tracked.txt && git commit -qm one) && DIR="$WORK/' . $site . '" && cd "$DIR"; ';
 
         [$out, $code] = $this->bash($check . $setup('a') . 'mkdir -p public/uploads var/log && echo x > public/uploads/photo.jpg && echo y > php.ini && echo z > .env.prod.local && echo e > public/error_log && echo v > var/log/messenger.log && FORCE_DIRTY=0 check_clean && echo CLEAN');
@@ -570,6 +570,12 @@ final class InstallerSourceTest extends TestCase
         self::assertStringContainsString('M tracked.txt', $out);
         self::assertStringContainsString('?? new.txt', $out);
         self::assertStringContainsString('--force-dirty', $out);
+
+        // The page's "Last run" box shows var/update.log, so the dirty files must be written there too, not only to stderr.
+        [$out, $code] = $this->bash($check . $setup('d') . 'echo b >> tracked.txt && echo n > new.txt && run_file() { echo "$WORK/update-d.log"; } && RECORD=1 && FORCE_DIRTY=0; check_clean 2>/dev/null; cat "$WORK/update-d.log"');
+        self::assertStringContainsString('Uncommitted changes in', $out);
+        self::assertStringContainsString(' M tracked.txt', $out);
+        self::assertStringContainsString('?? new.txt', $out);
 
         [$out, $code] = $this->bash($check . $setup('c') . 'echo b >> tracked.txt && FORCE_DIRTY=1 check_clean && echo WENT_ON');
         self::assertSame(0, $code, $out);

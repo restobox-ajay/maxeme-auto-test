@@ -60,7 +60,7 @@ final class SystemUpdateController extends AbstractAdminController
 
         $mode = $request->request->get('action') === 'rollback' ? 'rollback' : 'update';
         try {
-            $this->updater->start($mode);
+            $this->updater->start($mode, $request->request->getBoolean('force_dirty'));
         } catch (\RuntimeException $e) {
             $this->addFlash('error', $e->getMessage());
 

@@ -12,7 +12,7 @@
 # --php pins the PHP binary (cPanel's default `php` is often older); it is recorded as RBX_PHP in .env.local, and later runs and the
 # cron line reuse it. --dev installs Composer's dev packages too (recorded as RBX_DEV=1). --force-dirty updates over uncommitted changes.
 # With no terminal (the admin page starts it detached, cron, ssh without a tty) it never prompts: it takes the defaults. The dirty
-# override is --force-dirty on the command line only; nothing else ever turns it on.
+# override is --force-dirty: on the command line, or the Override checkbox on the admin System Update page; nothing else turns it on.
 # `check` asks GitHub for the latest commit and writes the answer to <dir>/var/update-check.json; it changes nothing else.
 # update/rollback write what the admin page shows by themselves (stdout may go to /dev/null): <dir>/var/update-status.json,
 # <dir>/var/update.log and, when they finish, <dir>/var/update-last.json (epoch seconds).
@@ -586,7 +586,7 @@ require_installed() {
     [ -f "$DIR/$(db_relpath "$DIR")" ] || die "$DIR has no database: an earlier install did not finish. Empty the folder and install again."
 }
 
-# Uncommitted changes would be discarded by the swap: list them and stop, unless --force-dirty (the admin page never passes it).
+# Uncommitted changes would be discarded by the swap: list them and stop, unless --force-dirty (the admin page passes it only when its Override box is ticked).
 check_clean() {
     if [ ! -d "$DIR/.git" ]; then
         warn "$DIR is not a git checkout, so local changes cannot be checked; its code is replaced as a whole."
@@ -604,6 +604,9 @@ check_clean() {
     done <<< "$changes"
     [ -n "$keep" ] || return 0
     printf '%s' "$keep" | sed 's/^/     /' >&2
+    # Also into var/update.log, which is what System Update's "Last run" box shows (stderr alone never reaches the page).
+    log_line "Uncommitted changes in $DIR (M = modified, D = deleted, ?? = new file):"
+    while IFS= read -r line; do [ -n "$line" ] && log_line "     $line"; done <<< "$keep"
     if [ "$FORCE_DIRTY" = 1 ]; then
         warn "Updating anyway (--force-dirty): the changes above are not carried over; they stay in $DIR.previous."
         return 0
