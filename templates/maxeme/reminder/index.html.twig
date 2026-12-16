@@ -125,13 +125,13 @@
                                         {% endif %}
                                     {% elseif canManage and reminder.status.isOpen %}
                                         <button type="button" class="button mx-btn-sm primary js-post-action" data-reload
-                                                data-url="{{ path('maxeme_reminder_status', { id: reminder.id }) }}" data-token="{{ csrf_token_value() }}" data-params="{{ { status: 'resolved' }|json_encode }}">Resolved</button>
+                                                data-url="{{ path('maxeme_reminder_status', { id: reminder.id }) }}" data-token="{{ csrf_token_value() }}" data-params="{{ { status: 'resolved', version: reminder.version }|json_encode }}">Resolved</button>
                                         {% if reminder.status.value != 'delayed' %}
                                             <button type="button" class="button mx-btn-sm mx-warning" data-modal-open="#reminder-modal"
-                                                    data-form-action="{{ path('maxeme_reminder_status', { id: reminder.id }) }}" data-form-values="{{ { note: '' }|json_encode }}">Delayed</button>
+                                                    data-form-action="{{ path('maxeme_reminder_status', { id: reminder.id }) }}" data-form-values="{{ { note: '', version: reminder.version }|json_encode }}">Delayed</button>
                                         {% endif %}
                                         <button type="button" class="button mx-btn-sm danger js-post-action" data-reload
-                                                data-url="{{ path('maxeme_reminder_status', { id: reminder.id }) }}" data-token="{{ csrf_token_value() }}" data-params="{{ { status: 'declined' }|json_encode }}"
+                                                data-url="{{ path('maxeme_reminder_status', { id: reminder.id }) }}" data-token="{{ csrf_token_value() }}" data-params="{{ { status: 'declined', version: reminder.version }|json_encode }}"
                                                 data-confirm-title="Decline Confirmation" data-confirm-before="Mark the reminder for " data-item="{{ client.fullName }}" data-confirm-after=" as declined?">Declined</button>
                                     {% endif %}
                                     {{ mx.logs_link(source) }}
@@ -156,6 +156,7 @@
                 <form method="post" action="">
                     {{ csrf_field() }}{{ mx.return_field() }}
                     <input type="hidden" name="status" value="delayed">
+                    <input type="hidden" name="version" value="">
                     <div class="admin-modal-body">
                         <textarea name="note" placeholder="Enter note" rows="7" required></textarea>
                         <p class="muted-line">A reason is required. The reminder's own note is kept as it is.</p>
