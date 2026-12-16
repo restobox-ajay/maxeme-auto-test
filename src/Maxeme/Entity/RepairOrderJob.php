@@ -7,6 +7,7 @@ namespace App\Maxeme\Entity;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
 use App\Entity\AdminUser;
+use App\Maxeme\Accounting\LineTax;
 use App\Maxeme\Enum\WorkStatus;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -66,6 +67,13 @@ class RepairOrderJob
     #[ORM\Column(name: 'approved_via', length: 20, nullable: true, enumType: \App\Maxeme\Enum\QuoteApproval::class)]
     private ?\App\Maxeme\Enum\QuoteApproval $approvedVia = null;
 
+    /** The taxes it carries, frozen when it was added (its Tax Class then; LineTax), so a later change to the catalogue never re-taxes an issued repair order. */
+    #[ORM\Column(name: 'charges_gst', options: ['default' => true])]
+    private bool $chargesGst = true;
+
+    #[ORM\Column(name: 'charges_pst', options: ['default' => true])]
+    private bool $chargesPst = true;
+
     /** @var Collection<int, RepairOrderJobLine> */
     #[ORM\OneToMany(targetEntity: RepairOrderJobLine::class, mappedBy: 'job', cascade: ['persist'], orphanRemoval: true)]
     #[ORM\OrderBy(['position' => 'ASC'])]
@@ -78,6 +86,18 @@ class RepairOrderJob
     }
 
     public function getId(): ?int { return $this->id; }
+
+    public function chargesGst(): bool { return $this->chargesGst; }
+    public function chargesPst(): bool { return $this->chargesPst; }
+    public function getTax(): LineTax { return new LineTax($this->chargesGst, $this->chargesPst); }
+
+    public function setTax(LineTax $tax): self
+    {
+        $this->chargesGst = $tax->gst;
+        $this->chargesPst = $tax->pst;
+
+        return $this;
+    }
     public function getRepairOrder(): RepairOrder { return $this->repairOrder; }
 
     /**

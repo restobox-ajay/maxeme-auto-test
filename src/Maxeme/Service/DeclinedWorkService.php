@@ -25,6 +25,7 @@ final class DeclinedWorkService
         private readonly EntityManagerInterface $entityManager,
         private readonly ServiceLineBuilder $lineBuilder,
         private readonly RepairOrderCalculator $calculator,
+        private readonly \App\Maxeme\Accounting\RepairOrderTaxFreezer $taxFreezer,
     ) {
     }
 
@@ -88,6 +89,7 @@ final class DeclinedWorkService
             $lines = [...$lines, ...$built['lines']];
         }
         $job->replaceLines($lines);
+        $this->taxFreezer->freeze($job, null);
         $repairOrder->replaceJobs([...$repairOrder->getJobs(), $job]);
         $this->calculator->apply($repairOrder);
         $repairOrder->touch();

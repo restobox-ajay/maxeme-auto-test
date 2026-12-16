@@ -98,7 +98,7 @@ final class ServiceReport
             $gst = $serviceTax->gst ? $job->getAmountCents() : 0;
             $pst = $serviceTax->pst ? $job->getAmountCents() : 0;
             foreach ($job->getChargeThroughLines() as $line) {
-                $tax = LineTax::ofLine($line, $serviceTax, $this->partTaxes);
+                $tax = $line->getTax();
                 $gst += $tax->gst ? $line->getExtendedCents() : 0;
                 $pst += $tax->pst ? $line->getExtendedCents() : 0;
             }

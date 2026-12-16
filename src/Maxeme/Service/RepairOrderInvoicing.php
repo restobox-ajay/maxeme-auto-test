@@ -225,7 +225,7 @@ final class RepairOrderInvoicing
             }
             $invoice->addServiceLine($service);
             foreach ($children as [$line, $label, $quantity]) {
-                $invoice->addServiceLine((new InvoiceServiceLine($invoice, $label, Quantity::normalize($quantity), $line->getUnitPrice(), null, $service))->setTax(LineTax::ofLine($line, $serviceTax, $this->partTaxes)));
+                $invoice->addServiceLine((new InvoiceServiceLine($invoice, $label, Quantity::normalize($quantity), $line->getUnitPrice(), null, $service))->setTax($line->getTax()));
             }
             $wrote = true;
         }
