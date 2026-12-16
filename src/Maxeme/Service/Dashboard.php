@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace App\Maxeme\Service;
 
 use App\Maxeme\Entity\Appointment;
+use App\Maxeme\Accounting\Money;
 use App\Maxeme\Entity\Invoice;
+use App\Maxeme\Entity\InvoicePayment;
 use App\Maxeme\Entity\Reminder;
 use App\Maxeme\Entity\RepairOrder;
 use App\Maxeme\Entity\ServiceReminderQueueEntry;
@@ -44,7 +46,7 @@ final class Dashboard
      *     appointments: list<Appointment>,
      *     inShop: list<RepairOrder>,
      *     ready: list<array{repairOrder: RepairOrder, invoice: ?Invoice}>,
-     *     unpaid: list<Invoice>, unpaidCount: int, owed: float,
+     *     unpaid: list<Invoice>, unpaidCount: int, owed: float, balances: array<int, string>,
      *     attention: list<array{label: string, count: int, route: string, params: array<string, string>, note: ?string}>
      * }
      */
@@ -87,6 +89,7 @@ final class Dashboard
         $unpaid = [];
         $unpaidCount = 0;
         $owed = 0.0;
+        $balances = [];
         if ($withInvoices) {
             /** @var list<Invoice> $all */
             $all = $this->entityManager->createQueryBuilder()
@@ -96,7 +99,16 @@ final class Dashboard
                 ->orderBy('touched', 'DESC')
                 ->getQuery()->getResult();
             $unpaidCount = count($all);
-            $owed = array_sum(array_map(static fn (Invoice $invoice): float => (float) $invoice->getTotalPrice(), $all));
+            // Task 820: what is owed is the balance due (total less its payments), not the invoice total:
+            // a part-paid invoice is still Unpaid.
+            $paid = $this->paidCents($all);
+            $owedCents = 0;
+            foreach ($all as $invoice) {
+                $cents = max(0, Money::toCents($invoice->getTotalPrice()) - ($paid[$invoice->getId()] ?? 0));
+                $balances[(int) $invoice->getId()] = Money::fromCents($cents);
+                $owedCents += $cents;
+            }
+            $owed = $owedCents / 100.0;
             $unpaid = array_slice($all, 0, self::UNPAID_SHOWN);
         }
 
@@ -137,6 +149,7 @@ final class Dashboard
             'unpaid' => $unpaid,
             'unpaidCount' => $unpaidCount,
             'owed' => $owed,
+            'balances' => $balances,
             'attention' => $attention,
         ];
     }
@@ -163,5 +176,23 @@ final class Dashboard
         }
 
         return $byOrder;
+    }
+
+    /**
+     * @param list<Invoice> $invoices
+     *
+     * @return array<int, int> invoice id => cents paid so far
+     */
+    private function paidCents(array $invoices): array
+    {
+        $paid = [];
+        foreach (array_chunk(array_map(static fn (Invoice $invoice): int => (int) $invoice->getId(), $invoices), 500) as $ids) {
+            foreach ($this->entityManager->createQueryBuilder()->select('IDENTITY(p.invoice) AS id', 'p.amount')->from(InvoicePayment::class, 'p')
+                ->andWhere('IDENTITY(p.invoice) IN (:ids)')->setParameter('ids', $ids)->getQuery()->getArrayResult() as $row) {
+                $paid[(int) $row['id']] = ($paid[(int) $row['id']] ?? 0) + Money::toCents((string) $row['amount']);
+            }
+        }
+
+        return $paid;
     }
 }
