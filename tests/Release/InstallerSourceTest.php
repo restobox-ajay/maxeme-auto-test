@@ -572,7 +572,7 @@ final class InstallerSourceTest extends TestCase
         self::assertStringContainsString('--force-dirty', $out);
 
         // The page's "Last run" box shows var/update.log, so the dirty files must be written there too, not only to stderr.
-        [$out, $code] = $this->bash($check . $setup('d') . 'echo b >> tracked.txt && echo n > new.txt && run_file() { echo "$WORK/update-d.log"; } && RECORD=1 && FORCE_DIRTY=0; check_clean 2>/dev/null; cat "$WORK/update-d.log"');
+        [$out, $code] = $this->bash($check . $setup('d') . 'echo b >> tracked.txt && echo n > new.txt && run_file() { echo "$WORK/update-d.log"; } && RECORD=1 && FORCE_DIRTY=0; (check_clean) >/dev/null 2>&1 || true; cat "$WORK/update-d.log"');
         self::assertStringContainsString('Uncommitted changes in', $out);
         self::assertStringContainsString(' M tracked.txt', $out);
         self::assertStringContainsString('?? new.txt', $out);
