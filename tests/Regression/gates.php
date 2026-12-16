@@ -68,6 +68,7 @@ return [
     ]],
     816 => ['title' => "Unused module screens reachable", 'tests' => [
         'tests/EventSubscriber/BundleScreenGateSubscriberTest.php',
+        'tests/Functional/AdminMenuBuilderCest.php',
     ]],
     818 => ['title' => "Issued invoice far-future date 500s pages", 'tests' => [
         'tests/Doctrine/TolerantDateTimeImmutableTypeTest.php',

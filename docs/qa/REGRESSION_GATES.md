@@ -17,7 +17,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #810 | X-HTTP-Method-Override skips CSRF | `tests/Security/MethodOverrideIsOffTest.php` |
 | #812 | RO locks on a partial payment | `tests/Maxeme/Service/RepairOrderLockRuleTest.php` |
 | #814 | Percent-encoded path bypasses hidden pages | `tests/EventSubscriber/HiddenAdminPageSubscriberTest.php` |
-| #816 | Unused module screens reachable | `tests/EventSubscriber/BundleScreenGateSubscriberTest.php` |
+| #816 | Unused module screens reachable | `tests/EventSubscriber/BundleScreenGateSubscriberTest.php`<br>`tests/Functional/AdminMenuBuilderCest.php` |
 | #818 | Issued invoice far-future date 500s pages | `tests/Doctrine/TolerantDateTimeImmutableTypeTest.php`<br>`tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Functional/AppointmentDateGateCest.php`<br>`tests/Functional/AppointmentTimeAndReminderDateCest.php`<br>`tests/Functional/UnreadableDateRowDoesNotTakeThePageDownCest.php`<br>`tests/Validation/DateBoundsTest.php`<br>`tests/Validation/DateRangeOnDtosTest.php` |
 | #820 | Dashboard owed ignores payments | `tests/Maxeme/Service/DashboardOwedTest.php` |
 | #822 | Page/id overflow 500s; pager label start>end | `tests/EventSubscriber/NumericRouteIdSubscriberTest.php`<br>`tests/Maxeme/Controller/ListFamilyParamsTest.php`<br>`tests/Maxeme/Listing/ListPageClampTest.php`<br>`tests/Maxeme/Listing/ListQueryTest.php` |

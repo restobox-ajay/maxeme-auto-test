@@ -113,11 +113,13 @@ final class AdminMenuBuilderCest
     {
         $this->actAsPlainAdmin($I);
 
+        // #816: a module screen outside maxeme.enabled_bundles is Tech Support only and is HIDDEN (404)
+        // from everyone else, not merely refused (403): the screen's existence is not disclosed.
         $I->amOnPage('/admin/bundles/admin-menu');
-        $I->seeResponseCodeIs(403);
+        $I->seeResponseCodeIs(404);
 
         $I->sendAjaxPostRequest('/admin/bundles/admin-menu/help/toggle', []);
-        $I->seeResponseCodeIs(403);
+        $I->seeResponseCodeIs(404);
     }
 
     public function hidingACoreEntryStoresItAndHidesItFromTheSidebar(FunctionalTester $I): void
