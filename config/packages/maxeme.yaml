@@ -80,6 +80,10 @@ parameters:
         - admin_password_reset
         - admin_forgot_password
         - admin_account_setup
+        # #880: core's own profile page (/admin/profile): the signed-in user's OWN name, phone and
+        # password (the current password is required to change it); it never reads another account.
+        # Listed so every staff role reaches it, not only Super Admin.
+        - admin_profile
 
     # Core and module pages the shop uses for its parts (the product catalogue and its stock), and the
     # shop permission each needs, instead of Super Admin. Permission => route names (exact). Any core
