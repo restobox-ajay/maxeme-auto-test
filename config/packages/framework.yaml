@@ -16,6 +16,12 @@ framework:
         # every open form with them, after 24 minutes regardless of this config.
         save_path: '%kernel.project_dir%/var/sessions'
 
+    # #810: no method override at all. Symfony honours X-HTTP-Method-Override on a POST even with
+    # http_method_override off; "GET" there made the CSRF check (which skips safe methods) pass.
+    # An empty allow-list makes Request::getMethod() always return the real HTTP method.
+    http_method_override: false
+    allowed_http_method_override: []
+
     #esi: true
     #fragments: true
 
