@@ -42,6 +42,7 @@ final class InputGateSubscriberTest extends TestCase
         yield 'promised beyond tight' => [[], ['appointments' => [['start' => '2026-12-20T10:00', 'promised' => '9999-01-01T00:00']]]];
         yield 'year 10000 on an unknown param (loose still bounds it)' => [['date_from' => '10000-01-01'], []];
         yield 'before 1900 on an unknown param' => [['invoice_date' => '1899-12-31'], []];
+        yield 'year 10000 in a query start is still refused (loose)' => [['start' => '10000-01-01'], []];
         yield 'appointment duration over a day' => [[], ['appointments' => [['start' => '2026-12-20T10:00', 'duration' => '25']]]];
     }
 
@@ -66,6 +67,8 @@ final class InputGateSubscriberTest extends TestCase
         yield 'a duration elsewhere is not an appointment length' => [[], ['duration' => '99999', 'cart' => ['duration' => '31536000']]];
         yield 'text that is not date shaped' => [[], ['start' => 'whenever', 'note' => '10000-01-01 is a long way off']];
         yield 'nothing posted' => [[], []];
+        yield 'a list filter reading pre-2000 history (query is loose)' => [['filters' => ['start' => '1998-06-01']], []];
+        yield 'the calendar feed browsing past today + 7 years (query is loose)' => [['start' => '2040-01-01', 'end' => '2040-02-01'], []];
     }
 
     /** @param array<string, mixed> $query @param array<string, mixed> $post */

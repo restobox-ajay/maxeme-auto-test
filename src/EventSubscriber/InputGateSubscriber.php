@@ -57,8 +57,11 @@ final class InputGateSubscriber implements EventSubscriberInterface
 
         $request = $event->getRequest();
         $messages = [];
-        $this->scan($request->query->all(), [], $messages);
-        $this->scan($request->request->all(), [], $messages);
+        // A query string only reads (a list filter, the calendar feed, a report range): it can look at
+        // any storable date, so it is held to the loose range only. The tight scheduling range is for
+        // what is being WRITTEN, the posted body.
+        $this->scan($request->query->all(), [], $messages, false);
+        $this->scan($request->request->all(), [], $messages, true);
         if ($messages === []) {
             return;
         }
@@ -70,13 +73,14 @@ final class InputGateSubscriber implements EventSubscriberInterface
      * @param array<array-key, mixed> $values
      * @param list<string>            $path   the field names above these values
      * @param list<string>            $messages
+     * @param bool                    $writes   the posted body (scheduling fields get the tight range) or the query string (loose only)
      */
-    private function scan(array $values, array $path, array &$messages): void
+    private function scan(array $values, array $path, array &$messages, bool $writes): void
     {
         foreach ($values as $name => $value) {
             $here = [...$path, (string) $name];
             if (is_array($value)) {
-                $this->scan($value, $here, $messages);
+                $this->scan($value, $here, $messages, $writes);
                 continue;
             }
             if (!is_string($value)) {
@@ -93,7 +97,7 @@ final class InputGateSubscriber implements EventSubscriberInterface
             if (!DateBounds::looksLikeDate($value)) {
                 continue;
             }
-            $bounds = in_array(strtolower($here[array_key_last($here)]), $this->schedulingFields, true) ? DateBounds::tight() : DateBounds::loose();
+            $bounds = $writes && in_array(strtolower($here[array_key_last($here)]), $this->schedulingFields, true) ? DateBounds::tight() : DateBounds::loose();
             if (!$bounds->containsString($value)) {
                 $messages[] = sprintf('The %s "%s" is out of range. %s', $here[array_key_last($here)], mb_substr($value, 0, 40), $bounds->message());
             }
