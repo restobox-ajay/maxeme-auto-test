@@ -584,7 +584,7 @@ final class InstallerSourceTest extends TestCase
 
     public function testAFailedProdEnvCheckWritesItsReasonsToTheUpdateLog(): void
     {
-        $fns = self::functions('finalize_app', 'log_line', 'info', 'warn', 'die');
+        $fns = self::functions('finalize_app', 'log_line', 'log_output', 'step', 'soft_step', 'info', 'warn', 'die');
         $body = 'run_file() { echo "$WORK/update-e.log"; }; RECORD=1; PHP=true; mkdir -p "$WORK/app" && touch "$WORK/app/.env.local.php"; '
             . 'console() { echo "ADMIN_HOST is not set."; echo "APP_SECRET is shorter than 32 characters."; return 1; }; '
             . '(finalize_app "$WORK/app") >/dev/null 2>&1 || true; cat "$WORK/update-e.log"';
