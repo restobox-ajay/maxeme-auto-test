@@ -34,6 +34,7 @@ use App\Service\Uom\ProductAvailableUnitService;
 use App\Service\Uom\ProductBaseUnitService;
 use App\Service\Uom\UnitOfMeasureRefusal;
 use App\Service\SuggestedPriceCalculator;
+use App\Service\Upload\BlankIndexDirectory;
 use App\Service\WarehouseFulfillmentRegionService;
 use App\Validation\Constraint\ValidProductRequest;
 use Doctrine\DBAL\Exception\ForeignKeyConstraintViolationException;
@@ -2225,7 +2226,7 @@ final class ProductController extends AbstractAdminController
 
         foreach ($this->uploadedImageFiles($request) as $imageFile) {
             $filename = bin2hex(random_bytes(10)) . '.' . ($imageFile->guessExtension() ?? 'jpg');
-            $imageFile->move($this->uploadDir(), $filename);
+            $imageFile->move(BlankIndexDirectory::ensure($this->uploadDir()), $filename);
 
             $productImage = (new ProductImage())
                 ->setFilename($filename)

@@ -6,6 +6,7 @@ namespace Number1RimImportBundle\Service;
 
 use App\Entity\ProductCore;
 use App\Entity\ProductImage;
+use App\Service\Upload\BlankIndexDirectory;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpClient\NoPrivateNetworkHttpClient;
@@ -44,7 +45,9 @@ final class RimImageSyncService
     public function sync(ProductCore $product, array $urls, EntityManagerInterface $entityManager): void
     {
         $dir = $this->imagesDirectory();
-        if (!is_dir($dir) && !@mkdir($dir, 0777, true) && !is_dir($dir)) {
+        try {
+            BlankIndexDirectory::ensure($dir);
+        } catch (\RuntimeException) {
             return;
         }
 
