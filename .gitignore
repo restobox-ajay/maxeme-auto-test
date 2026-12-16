@@ -109,3 +109,6 @@ API_MANAGER_REVIEW.md
 /public/.well-known/
 /public/mockup
 /public/pull-*.php
+
+# PHP writes background errors here on the server; System Update refuses to run on untracked files.
+error_log
