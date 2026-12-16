@@ -91,12 +91,13 @@ final class PaymentReport
             ->orderBy('p.paidAt', 'ASC')->addOrderBy('p.id', 'ASC')
             ->getQuery()->getResult();
         $paymentCount = $this->paymentCounts($taken);
+        $taxShares = $this->taxShares($taken);
         foreach ($taken as $payment) {
             $invoice = $payment->getInvoice();
             $invoiceSplit = RevenueBreakdown::ofInvoice($invoice);
             $cents = Money::toCents($payment->getAmount());
             $whole = $invoice->isPaid() && ($paymentCount[$invoice->getId()] ?? 0) === 1;
-            $taxes = $whole ? $invoiceSplit['taxes'] : ($invoiceSplit['total'] !== 0 ? (int) round($invoiceSplit['taxes'] * $cents / $invoiceSplit['total']) : 0);
+            $taxes = $whole ? $invoiceSplit['taxes'] : ($taxShares[$payment->getId()] ?? 0);
             $total = $whole ? $invoiceSplit['total'] : $cents;
             // An entry with no method is a written-off small balance (QA #2).
             $add($invoice, $payment->getPaidAt(), ['subtotal' => $total - $taxes, 'taxes' => $taxes, 'total' => $total], $payment->getPaymentType(),
@@ -137,6 +138,44 @@ final class PaymentReport
             // Nothing paid yet: only shown when no method is picked (they have none yet).
             'unpaid' => $picked === [] ? $unpaid : [],
         ];
+    }
+
+    /**
+     * Task 872: each payment's share of its invoice's tax, as a running rounding over ALL the invoice's
+     * payments in the order they were taken (the way ServiceReport shares a repair order's tax over its
+     * rows): the shares of a fully paid invoice add up to the invoice's tax to the cent, where rounding
+     * each payment's share on its own drifted by a cent.
+     *
+     * @param list<InvoicePayment> $payments
+     *
+     * @return array<int, int> payment id => cents of the invoice's tax
+     */
+    private function taxShares(array $payments): array
+    {
+        $invoices = [];
+        foreach ($payments as $payment) {
+            $invoices[(int) $payment->getInvoice()->getId()] = $payment->getInvoice();
+        }
+        $shares = [];
+        foreach (array_chunk(array_keys($invoices), 500) as $chunk) {
+            /** @var list<InvoicePayment> $all */
+            $all = $this->entityManager->getRepository(InvoicePayment::class)->createQueryBuilder('p')
+                ->andWhere('IDENTITY(p.invoice) IN (:ids)')->setParameter('ids', $chunk)
+                ->orderBy('p.paidAt', 'ASC')->addOrderBy('p.id', 'ASC')
+                ->getQuery()->getResult();
+            $running = [];
+            $shared = [];
+            foreach ($all as $payment) {
+                $invoiceId = (int) $payment->getInvoice()->getId();
+                $split = RevenueBreakdown::ofInvoice($invoices[$invoiceId]);
+                $running[$invoiceId] = ($running[$invoiceId] ?? 0) + Money::toCents($payment->getAmount());
+                $upTo = $split['total'] > 0 ? (int) round($split['taxes'] * min($running[$invoiceId], $split['total']) / $split['total']) : 0;
+                $shares[(int) $payment->getId()] = $upTo - ($shared[$invoiceId] ?? 0);
+                $shared[$invoiceId] = $upTo;
+            }
+        }
+
+        return $shares;
     }
 
     /**

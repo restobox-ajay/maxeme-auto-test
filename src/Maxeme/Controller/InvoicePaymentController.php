@@ -230,11 +230,25 @@ final class InvoicePaymentController extends AbstractMaxemeController
         return [$earliest, $latest];
     }
 
+    /** "2026-12-08", "2026-12-08 14:30" or "2026-12-08T14:30[:59]" naming a day and time that exist. */
+    public static function isRealDateTime(string $posted): bool
+    {
+        if (preg_match('/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2}))?)?$/', $posted, $m) !== 1) {
+            return false;
+        }
+
+        return checkdate((int) $m[2], (int) $m[3], (int) $m[1]) && (int) ($m[4] ?? 0) < 24 && (int) ($m[5] ?? 0) < 60 && (int) ($m[6] ?? 0) < 60;
+    }
+
     /** The posted date and time (shop time) in UTC, now when blank; refused outside paidAtWindow(). */
     private function paidAt(Invoice $invoice, ?InvoicePayment $editing, string $posted): \DateTimeImmutable
     {
         if ($posted === '') {
             return new \DateTimeImmutable();
+        }
+        // Task 872: an impossible calendar date (2026-02-30, 2026-13-01, 25:00) is refused, not rolled forward.
+        if (!self::isRealDateTime($posted)) {
+            throw new \DomainException('Enter the payment date and time, e.g. 2026-12-08 14:30.');
         }
         try {
             $paidAt = $this->schedule->toUtc(str_replace('T', ' ', $posted) . (strlen($posted) === 16 ? ':00' : ''));

@@ -264,6 +264,12 @@ final class RepairOrderInvoicing
             return ['status' => 'This invoice is paid, so it is locked. To change it, edit or remove its payments first.'];
         }
         $errors = FieldErrors::from($this->validator->validate($form));
+        // Task 872: an invoice with money recorded against it is not cancelled (that would drop the
+        // cash from the Payment Report with no reversal): remove its payments first.
+        if ($form->status === InvoiceStatus::Cancelled->value && $invoice->getStatus() !== InvoiceStatus::Cancelled
+            && $this->entityManager->getRepository(\App\Maxeme\Entity\InvoicePayment::class)->count(['invoice' => $invoice]) > 0) {
+            $errors['status'] = 'This invoice has payments recorded, so it cannot be cancelled. Remove its payments first (refund the customer), then cancel it.';
+        }
 
         $lines = [];
         foreach ($invoice->getServiceLines() as $line) {
