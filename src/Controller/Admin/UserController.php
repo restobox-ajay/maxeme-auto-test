@@ -1327,8 +1327,8 @@ final class UserController extends AbstractAdminController
         $password = $generate ? $this->generatePassword() : (string) $request->request->get('password', '');
 
         if (!$generate) {
-            if (\App\Validation\PasswordPolicy::isTooShort($password)) {
-                $this->addFlash('error', \App\Validation\PasswordPolicy::tooShortMessage());
+            if (($passwordProblem = \App\Validation\PasswordPolicy::violation($password)) !== null) {
+                $this->addFlash('error', $passwordProblem);
 
                 return $this->redirectToRoute('admin_user_set_password', $back);
             }

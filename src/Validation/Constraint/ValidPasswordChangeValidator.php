@@ -47,8 +47,8 @@ final class ValidPasswordChangeValidator extends ConstraintValidator
         if ($value->newPassword === '') {
             $this->context->buildViolation('New password is required.')
                 ->atPath('newPassword')->addViolation();
-        } elseif (\App\Validation\PasswordPolicy::isTooShort($value->newPassword)) {
-            $this->context->buildViolation(\App\Validation\PasswordPolicy::tooShortMessage('New password'))
+        } elseif (($passwordProblem = \App\Validation\PasswordPolicy::violation($value->newPassword, 'New password')) !== null) {
+            $this->context->buildViolation($passwordProblem)
                 ->atPath('newPassword')->addViolation();
         }
 
