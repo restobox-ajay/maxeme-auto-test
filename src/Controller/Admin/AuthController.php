@@ -30,7 +30,8 @@ final class AuthController extends AbstractAdminController
     {
         $user = $this->getUser();
         if ($user instanceof AdminUser) {
-            return $this->redirectToRoute('admin_dashboard');
+            // MA-002: the same page a fresh login lands on.
+            return $this->redirectToRoute('maxeme_appointment_calendar');
         }
 
         return $this->render('admin/auth/login.html.twig', [

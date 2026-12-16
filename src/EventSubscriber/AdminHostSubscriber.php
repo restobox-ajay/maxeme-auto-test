@@ -13,6 +13,8 @@ final class AdminHostSubscriber implements EventSubscriberInterface
 {
     public function __construct(
         private readonly string $adminHost,
+        /** Where the bare admin host goes. */
+        private readonly string $landingPath = '/admin',
     ) {
     }
 
@@ -37,7 +39,7 @@ final class AdminHostSubscriber implements EventSubscriberInterface
         $path = $request->getPathInfo();
 
         if ($this->isAdminHost($host) && ($path === '' || $path === '/')) {
-            $event->setResponse(new RedirectResponse('/admin'));
+            $event->setResponse(new RedirectResponse($this->landingPath));
             return;
         }
 

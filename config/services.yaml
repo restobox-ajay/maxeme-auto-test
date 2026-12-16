@@ -93,6 +93,8 @@ services:
     App\EventSubscriber\AdminHostSubscriber:
         arguments:
             $adminHost: '%app.admin_host%'
+            # MA-002: the site address opens the appointments, also for staff already signed in.
+            $landingPath: '/admin/appointments'
 
     App\EventSubscriber\ForceHttpsSubscriber:
         arguments:
