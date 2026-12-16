@@ -30,7 +30,7 @@ use Doctrine\ORM\EntityManagerInterface;
  * A repair order's financial documents: issuing an invoice (a frozen copy of the repair order's
  * services, their charge-through lines and its custom fees and discounts, so later changes to the
  * repair order do not alter it), deleting one, the quote being sent, and the repair order's status
- * following them (Invoiced while a paid invoice is there; Pending on Estimate once the quote is sent).
+ * following them (Invoiced once its invoices cover it and are all paid, isSettled(); Pending on Estimate once the quote is sent).
  */
 final class RepairOrderInvoicing
 {
@@ -380,21 +380,21 @@ final class RepairOrderInvoicing
 
     /**
      * The repair order follows its invoices (RepairOrder::followPaidInvoice, mockup 8b30420): Invoiced
-     * while it has a paid invoice and its work is done; back to Completed (or Picked Up) when none is
-     * left. A paid invoice on a repair order still open (paid ahead of time) does not close it: the
+     * while it is settled (isSettled(), Task 812) and its work is done; back to Completed (or Picked Up)
+     * when it is not. A settled repair order still open (paid ahead of time) is not closed: the
      * operator is asked (paidWhileOpen()).
      */
     public function followInvoices(RepairOrder $repairOrder): void
     {
-        if ($repairOrder->followPaidInvoice($this->hasPaidInvoice($repairOrder))) {
+        if ($repairOrder->followPaidInvoice($this->isSettled($repairOrder))) {
             $this->entityManager->flush();
         }
     }
 
-    /** It has a paid invoice but is still open (before Completed): ask whether to complete and lock it (mockup 84d136d). */
+    /** It is settled (invoiced in full and paid) but is still open (before Completed): ask whether to complete and lock it (mockup 84d136d). */
     public function paidWhileOpen(RepairOrder $repairOrder): bool
     {
-        return $repairOrder->getStatus()->isOpen() && $this->hasPaidInvoice($repairOrder);
+        return $repairOrder->getStatus()->isOpen() && $this->isSettled($repairOrder);
     }
 
     /** "Complete and lock": the work is done and paid, so it is Completed, then Invoiced (its appointments completed). */
@@ -414,9 +414,25 @@ final class RepairOrderInvoicing
         return array_filter($this->invoices->findForRepairOrder($repairOrder), static fn (Invoice $invoice): bool => $invoice->getStatus() !== InvoiceStatus::Cancelled) !== [];
     }
 
-    private function hasPaidInvoice(RepairOrder $repairOrder): bool
+    /**
+     * Task 812, the lock rule: the repair order is settled (and locks) only when its live (not
+     * cancelled) invoices add up to its total AND every one of them has a $0.00 balance (a write-off
+     * counts as paid). One paid while another owes, everything invoiced with one still owing, or all
+     * paid with part of the order not yet invoiced, leaves it open. A $0 order whose $0 invoice was
+     * paid on issue is settled at once.
+     */
+    private function isSettled(RepairOrder $repairOrder): bool
     {
-        return array_filter($this->invoices->findForRepairOrder($repairOrder), static fn (Invoice $invoice): bool => $invoice->isPaid()) !== [];
+        $live = array_values(array_filter($this->invoices->findForRepairOrder($repairOrder), static fn (Invoice $invoice): bool => $invoice->getStatus() !== InvoiceStatus::Cancelled));
+        if ($live === []) {
+            return false;
+        }
+        $invoiced = array_sum(array_map(static fn (Invoice $invoice): int => Money::toCents($invoice->getTotalPrice()), $live));
+        if ($invoiced < Money::toCents($repairOrder->getTotal())) {
+            return false;
+        }
+
+        return array_filter($live, static fn (Invoice $invoice): bool => !$invoice->isPaid()) === [];
     }
 
     /** The quote was emailed: an estimate still being built now waits on the customer. */
