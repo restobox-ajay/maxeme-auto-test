@@ -55,6 +55,35 @@ log_line() { # log_line <text>: append to var/update.log
     local f; f="$(run_file update.log)" || return 0
     { printf '%s\n' "$1" >> "$f"; } 2>/dev/null || true
 }
+# The System Update page's "Last run" box shows var/update.log and nothing else, so output a failing step prints only to the terminal
+# is invisible there. log_output copies ALL of a command's output into the log, indented under the step that produced it.
+log_output() { # log_output <text>
+    local line
+    while IFS= read -r line; do [ -n "$line" ] && log_line "     $line"; done < <(printf '%s\n' "$1")
+    return 0
+}
+# step <failure message> <command...>: runs it with stdout and stderr captured; everything it printed goes to the log, success or not.
+# On failure it also prints the output and dies with the message.
+step() {
+    local msg="$1" out rc=0
+    shift
+    out="$("$@" 2>&1)" || rc=$?
+    log_output "$out"
+    if [ "$rc" -ne 0 ]; then
+        printf '%s\n' "$out" >&2
+        die "$msg"
+    fi
+    return 0
+}
+# soft_step <warning> <command...>: same capture and logging, but a failure only warns (best-effort steps). Always returns 0.
+soft_step() {
+    local msg="$1" out rc=0
+    shift
+    out="$("$@" 2>&1)" || rc=$?
+    log_output "$out"
+    [ "$rc" -eq 0 ] || warn "$msg"
+    return 0
+}
 # The last finished update/rollback/install: epoch seconds, shown on the page in the app timezone.
 write_last() { # write_last <mode> <label>
     write_json update-last.json "$(printf '{"mode":"%s","label":"%s","epoch":%s}' "$1" "$(json_text "$2")" "$(date +%s)")"
@@ -238,7 +267,7 @@ fetch_latest() { # fetch_latest <dest, must not exist>
             && git -C "$dest" remote add origin "$REPO_URL" \
             && git -C "$dest" fetch -q --depth 1 origin "$BRANCH" \
             && git -C "$dest" checkout -q -f -B "$BRANCH" FETCH_HEAD
-    } 2>"$WORK/git.err" || die "git fetch failed: $(tail -n1 "$WORK/git.err")"
+    } 2>"$WORK/git.err" || { log_output "$(cat "$WORK/git.err")"; die "git fetch failed: $(tail -n1 "$WORK/git.err")"; }
     LATEST_SHA="$(git -C "$dest" rev-parse HEAD)"   # the branch may have moved since ls-remote
 }
 
@@ -291,8 +320,10 @@ composer_install() { # composer_install <dir>
     [ "$DEV" = 1 ] || args+=(--no-dev)
     info "Installing dependencies (composer${DEV:+, with dev packages})"
     # shellcheck disable=SC2086 # RBX_COMPOSER_ARGS is a list of extra flags
-    ( cd "$1" && COMPOSER_MEMORY_LIMIT=-1 "$PHP" "$COMPOSER" "${args[@]}" ${RBX_COMPOSER_ARGS:-} ) >"$WORK/composer.log" 2>&1 \
-        || { tail -n 20 "$WORK/composer.log" >&2; die "composer install failed."; }
+    local composer_rc=0
+    ( cd "$1" && COMPOSER_MEMORY_LIMIT=-1 "$PHP" "$COMPOSER" "${args[@]}" ${RBX_COMPOSER_ARGS:-} ) >"$WORK/composer.log" 2>&1 || composer_rc=$?
+    log_output "$(cat "$WORK/composer.log")"
+    [ "$composer_rc" -eq 0 ] || { tail -n 20 "$WORK/composer.log" >&2; die "composer install failed."; }
     # Composer plugins (symfony/runtime) are skipped as root without COMPOSER_ALLOW_SUPERUSER, which leaves the front controller unbootable.
     [ -f "$1/vendor/autoload_runtime.php" ] || die "composer install did not write vendor/autoload_runtime.php (as root, set COMPOSER_ALLOW_SUPERUSER=1)."
     ( cd "$1" && "$PHP" -r 'require "vendor/composer/platform_check.php";' ) >/dev/null 2>&1 \
@@ -324,22 +355,28 @@ finalize_app() { # finalize_app <dir>
         exit((new Symfony\Component\Dotenv\Command\DotenvDumpCommand(getcwd()))->run(new Symfony\Component\Console\Input\ArrayInput(["env" => "prod"]), new Symfony\Component\Console\Output\NullOutput()));' ) \
         || die "Compiling .env.local.php failed."
     chmod 600 "$dir/.env.local.php"   # holds APP_SECRET and MAILER_DSN
-    console "$dir" app:verify-prod-env || die "The production environment check failed (app:verify-prod-env)."
-    console "$dir" assets:install public >/dev/null || die "assets:install failed."
+    local envout envrc=0
+    envout="$(console "$dir" app:verify-prod-env 2>&1)" || envrc=$?
+    printf '%s\n' "$envout"
+    log_output "$envout"   # var/update.log is what the System Update page's "Last run" box shows (stdout/stderr never reach it)
+    if [ "$envrc" -ne 0 ]; then
+        die "The production environment check failed (app:verify-prod-env). The reasons are listed above (fix them in .env.local)."
+    fi
+    step "assets:install failed." console "$dir" assets:install public
     info "Running database migrations"
-    console "$dir" doctrine:migrations:migrate --allow-no-migration >/dev/null || die "Database migrations failed."
-    console "$dir" cache:clear >/dev/null || die "cache:clear failed."
-    console "$dir" cache:warmup >/dev/null || die "cache:warmup failed."
+    step "Database migrations failed." console "$dir" doctrine:migrations:migrate --allow-no-migration
+    step "cache:clear failed." console "$dir" cache:clear
+    step "cache:warmup failed." console "$dir" cache:warmup
 }
 
 # The migrations ran, the app boots in prod (container, routes, Doctrine mapping), and the SQLite file is sound. (`doctrine:migrations:up-to-date`
 # and `lint:container` are not used: this app has a migration that skips itself on a shipped database and so stays "new" for good, and a
 # service that takes an optional null parameter, which lint:container rejects. Both are normal here, neither stops the app.)
 health_check() { # health_check <dir>
-    local dir="$1" db
-    console "$dir" doctrine:migrations:status >/dev/null || return 1
-    console "$dir" doctrine:schema:validate --skip-sync >/dev/null 2>&1 || return 1
-    console "$dir" debug:router >/dev/null 2>&1 || return 1
+    local dir="$1" db out
+    out="$(console "$dir" doctrine:migrations:status 2>&1)" && log_output "$out" || { log_output "$out"; return 1; }
+    out="$(console "$dir" doctrine:schema:validate --skip-sync 2>&1)" && log_output "$out" || { log_output "$out"; return 1; }
+    out="$(console "$dir" debug:router 2>&1)" && log_output "$out" || { log_output "$out"; return 1; }
     db="$dir/$(db_relpath "$dir")"
     "$PHP" -r '$p = new PDO("sqlite:" . $argv[1]); $p->exec("PRAGMA busy_timeout = 5000");
         exit($p->query("PRAGMA quick_check")->fetchColumn() === "ok" && $p->query("PRAGMA foreign_key_check")->fetch() === false ? 0 : 1);' "$db"
@@ -677,7 +714,7 @@ maintenance_off() { MAINT=0; rm -f "${DIR:?}/var/maintenance.json"; }
 # The maintenance flag already stops cron from starting a worker; this ends the running one and waits for it (its flock) to let go.
 stop_worker() {
     info "Stopping the background worker"
-    console "$DIR" messenger:stop-workers >/dev/null 2>&1 || true
+    soft_step "messenger:stop-workers failed (continuing)." console "$DIR" messenger:stop-workers
     if command -v flock >/dev/null && [ -f "$DIR/var/cron.lock" ]; then
         flock -w 30 "$DIR/var/cron.lock" true || warn "The worker did not stop within 30 s; continuing (it stops at its next check)."
     else
@@ -703,8 +740,8 @@ rollback_swap() {
     undo_swap || true
     restore_inflight
     rm -rf "${DIR:?}/var/cache"
-    console "$DIR" cache:clear >/dev/null 2>&1 || true
-    console "$DIR" cache:warmup >/dev/null 2>&1 || true
+    soft_step "cache:clear failed (continuing)." console "$DIR" cache:clear
+    soft_step "cache:warmup failed (continuing)." console "$DIR" cache:warmup
 }
 
 # A kill mid-swap leaves a swap marker; the next run puts everything back before doing anything else.
@@ -826,8 +863,8 @@ do_rollback() {
     content_swap "$DIR.previous" "$bad"
     restore_dbs "$backup"; rm -rf "${DIR:?}/var/cache"
     # The restored code keeps its own compiled env, so only its cache is cleared.
-    console "$DIR" cache:clear >/dev/null 2>&1 || warn "cache:clear failed on the restored code; clear var/cache by hand."
-    console "$DIR" cache:warmup >/dev/null 2>&1 || warn "cache:warmup failed on the restored code (the first request warms it)."
+    soft_step "cache:clear failed on the restored code; clear var/cache by hand." console "$DIR" cache:clear
+    soft_step "cache:warmup failed on the restored code (the first request warms it)." console "$DIR" cache:warmup
     COMMITTED=1; swap_done; rm -f "${DIR:?}/var/backups/.inflight"
     rm -rf "${bad:?}"; rm -rf "${DIR:?}.previous"
     maintenance_off
