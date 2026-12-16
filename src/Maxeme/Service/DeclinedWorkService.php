@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Maxeme\Service;
 
 use App\Maxeme\Accounting\RepairOrderCalculator;
+use App\Maxeme\Concurrency\StaleVersionException;
+use App\Maxeme\Concurrency\VersionGuard;
 use App\Maxeme\Entity\DeclinedWork;
 use App\Maxeme\Entity\RepairOrder;
 use App\Maxeme\Entity\RepairOrderJob;
@@ -25,6 +27,7 @@ final class DeclinedWorkService
         private readonly EntityManagerInterface $entityManager,
         private readonly ServiceLineBuilder $lineBuilder,
         private readonly RepairOrderCalculator $calculator,
+        private readonly VersionGuard $versions,
     ) {
     }
 
@@ -63,8 +66,31 @@ final class DeclinedWorkService
         return array_map(static fn (RepairOrderJob $job): string => $job->getName(), $added);
     }
 
-    /** Puts $declined back on $repairOrder as a service; flushed. */
-    public function addBack(DeclinedWork $declined, RepairOrder $repairOrder): RepairOrderJob
+    /**
+     * Puts $declined back on $repairOrder as a service; flushed.
+     *
+     * #828: the declined item is claimed by its version under one lock (VersionGuard), together with the
+     * repair order it lands on, so the same item cannot be added twice (to one repair order or to two of
+     * the vehicle): the second request is refused as stale. The repair order is re-read once the lock is
+     * held and its totals are recalculated from its lines after the add.
+     *
+     * @param mixed $expectedVersion the declined work's version the request read (a blank or missing one is refused)
+     *
+     * @throws \DomainException        when it cannot be added to this repair order
+     * @throws StaleVersionException when the declined work changed (was added back) since the request read it
+     */
+    public function addBack(DeclinedWork $declined, RepairOrder $repairOrder, mixed $expectedVersion): RepairOrderJob
+    {
+        $version = VersionGuard::expected($expectedVersion, sprintf('"%s"', $declined->getName()));
+
+        return $this->versions->run(
+            [[$declined, $version], [$repairOrder, null]],
+            fn (): RepairOrderJob => $this->putBack($declined, $repairOrder),
+            what: sprintf('"%s"', $declined->getName()),
+        );
+    }
+
+    private function putBack(DeclinedWork $declined, RepairOrder $repairOrder): RepairOrderJob
     {
         if ($repairOrder->isLocked() || $repairOrder->getStatus() === RepairOrderStatus::Cancelled) {
             throw new \DomainException(sprintf('This repair order is %s: declined work is added to an open one.', $repairOrder->getStatus()->label()));
@@ -91,7 +117,6 @@ final class DeclinedWorkService
         $repairOrder->replaceJobs([...$repairOrder->getJobs(), $job]);
         $this->calculator->apply($repairOrder);
         $repairOrder->touch();
-        $this->entityManager->flush();
 
         return $job;
     }

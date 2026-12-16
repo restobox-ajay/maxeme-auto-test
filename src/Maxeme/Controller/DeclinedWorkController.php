@@ -82,10 +82,10 @@ final class DeclinedWorkController extends AbstractMaxemeController
 
     #[Route('/admin/repair-orders/{id}/declined-work/{declinedId}/add', name: 'maxeme_declined_work_add', requirements: ['id' => '\d+', 'declinedId' => '\d+'], methods: ['POST'])]
     #[RequiresPermission(Permission::WORK_ORDER_EDIT)]
-    public function add(#[MapEntity(id: 'id')] RepairOrder $repairOrder, #[MapEntity(id: 'declinedId')] DeclinedWork $declined, DeclinedWorkService $service): JsonResponse
+    public function add(#[MapEntity(id: 'id')] RepairOrder $repairOrder, #[MapEntity(id: 'declinedId')] DeclinedWork $declined, DeclinedWorkService $service, Request $request): JsonResponse
     {
         try {
-            $service->addBack($declined, $repairOrder);
+            $service->addBack($declined, $repairOrder, $request->request->get('version'));
         } catch (\DomainException $exception) {
             return $this->json(['message' => $exception->getMessage()], Response::HTTP_CONFLICT);
         }
