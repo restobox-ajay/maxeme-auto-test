@@ -613,7 +613,19 @@
     'use strict';
 
     function text(cell) { return (cell.innerText || cell.textContent || '').replace(/\s+/g, ' ').trim(); }
-    function quote(value) { return /[",\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value; }
+    // csv-cell:begin
+    // A cell that starts like a spreadsheet formula (= + - @, or a tab / CR) is written as text with a
+    // leading apostrophe, as the server's CsvExport does, so =cmd|... in a name cannot run when the file
+    // is opened (#850). A real number, even a negative or currency one (-12.50, -$12.50), stays as it is.
+    function safeCell(value) {
+        if (/^[=+\-@\t\r]/.test(value) && !/^-?\$?\d[\d,]*(\.\d+)?%?$/.test(value)) { return "'" + value; }
+        return value;
+    }
+    function quote(value) {
+        value = safeCell(value);
+        return /[",\r\n]/.test(value) ? '"' + value.replace(/"/g, '""') + '"' : value;
+    }
+    // csv-cell:end
 
     document.addEventListener('click', function (event) {
         var link = event.target.closest('[data-csv-of]');

@@ -22,6 +22,7 @@ final class ServiceItemData extends FormData
     /** The legacy column is NOT NULL, and a blank name was a 500 error there. */
     #[Assert\NotBlank(message: 'Name is required.')]
     #[Assert\Length(max: 255)]
+    #[Assert\Regex(FormData::NOT_A_FORMULA, message: FormData::NOT_A_FORMULA_MESSAGE)]
     public ?string $name = null;
 
     #[Assert\Length(max: 255)]

@@ -17,6 +17,7 @@ final class ServiceReminderTemplateData extends FormData
 
     #[Assert\NotBlank(message: 'Name is required.')]
     #[Assert\Length(max: 120)]
+    #[Assert\Regex(FormData::NOT_A_FORMULA, message: FormData::NOT_A_FORMULA_MESSAGE)]
     public ?string $name = null;
 
     #[Assert\NotBlank(message: 'Subject is required.')]

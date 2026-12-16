@@ -19,6 +19,7 @@ final class ServiceCategoryData extends FormData
 
     #[Assert\NotBlank(message: 'Name is required.')]
     #[Assert\Length(max: 160)]
+    #[Assert\Regex(FormData::NOT_A_FORMULA, message: FormData::NOT_A_FORMULA_MESSAGE)]
     public ?string $name = null;
 
     #[Assert\Regex('/^\d+$/', message: 'Choose a parent category from the list.')]

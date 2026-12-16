@@ -18,6 +18,7 @@ final class TaxRateData extends FormData
     #[Assert\Length(max: 60)]
     // QA #51: a rate typed into the name box ("6") renamed GST on every new quote and invoice.
     #[Assert\Regex('/\p{L}/u', message: 'A tax name needs letters, e.g. GST or PST (the rate goes in the % box).')]
+    #[Assert\Regex(FormData::NOT_A_FORMULA, message: FormData::NOT_A_FORMULA_MESSAGE)]
     public ?string $name = null;
 
     #[Assert\NotBlank(message: 'Enter each tax rate.')]

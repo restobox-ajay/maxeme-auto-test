@@ -26,6 +26,7 @@ abstract class AbstractChargeData extends FormData
 
     #[Assert\NotBlank(message: 'Name is required.')]
     #[Assert\Length(max: 255)]
+    #[Assert\Regex(FormData::NOT_A_FORMULA, message: FormData::NOT_A_FORMULA_MESSAGE)]
     public ?string $name = null;
 
     #[Assert\NotBlank(message: 'Enter the price.')]

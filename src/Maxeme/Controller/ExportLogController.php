@@ -18,6 +18,15 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 final class ExportLogController extends AbstractMaxemeController
 {
+    /**
+     * The entity and filename the browser reports. The D modifier matters: without it `$` also
+     * matches before a trailing newline, which then went into the Activity Log (#850).
+     */
+    public static function isWellFormed(string $entity, string $filename): bool
+    {
+        return preg_match('/^[A-Za-z]{1,60}$/D', $entity) === 1 && preg_match('/^[a-z0-9._-]{1,120}\.csv$/D', $filename) === 1;
+    }
+
     /** Any signed-in staff member (every role manages its own account); the list's area must be one they can view. */
     #[Route('/admin/exports/logged', name: 'maxeme_export_logged', methods: ['POST'])]
     #[RequiresPermission(Permission::ACCOUNT)]
@@ -27,7 +36,7 @@ final class ExportLogController extends AbstractMaxemeController
         $entity = (string) $request->request->get('entity', '');
         $filename = (string) $request->request->get('filename', '');
         $rows = $request->request->getInt('rows');
-        if (!isset(Permission::AREAS[$area]) || preg_match('/^[A-Za-z]{1,60}$/', $entity) !== 1 || preg_match('/^[a-z0-9._-]{1,120}\.csv$/', $filename) !== 1 || $rows < 0) {
+        if (!isset(Permission::AREAS[$area]) || !self::isWellFormed($entity, $filename) || $rows < 0) {
             return $this->json(['message' => 'Not an export.'], Response::HTTP_UNPROCESSABLE_ENTITY);
         }
         if (!$this->isGranted('/' . $area . '/view') && !$this->isGranted('/' . $area . '/manage')) {
