@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Dto;
 
+use App\Validation\Constraint\ValidDateRange;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
@@ -20,6 +21,7 @@ final class RepairOrderAppointmentData
 
     #[Assert\NotBlank(message: 'Enter the appointment time.')]
     #[Assert\Regex(self::LOCAL_TIME, message: 'Enter the appointment time as a date and time.')]
+    #[ValidDateRange(range: 'tight')]
     public ?string $start = null;
 
     /** Hours, 0.5 to 24; blank keeps a booked appointment's length (2 hours for a new one). */
@@ -28,6 +30,7 @@ final class RepairOrderAppointmentData
     public ?string $duration = null;
 
     #[Assert\Regex(self::LOCAL_TIME, message: 'Enter the promised time as a date and time.')]
+    #[ValidDateRange(range: 'tight')]
     public ?string $promised = null;
 
     /**

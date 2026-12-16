@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Service;
 
+use App\Validation\DateBounds;
+use App\Validation\MaxInterval;
 use App\Maxeme\Security\Permission;
 use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\AdminUser;
@@ -128,7 +130,17 @@ final class AppointmentService
         if ($appointment->isFixedOnCalendar()) {
             throw new \DomainException(sprintf('A %s appointment stays where it is: it can not be moved.', strtolower($appointment->getStatus()->label())));
         }
-        $appointment->reschedule(...$this->times($start, $end));
+        [$from, $to] = $this->times($start, $end);
+        // The same rules as the edit form (AppointmentData): half an hour to a day, inside the scheduling range.
+        if (!MaxInterval::appointment()->allows($to->getTimestamp() - $from->getTimestamp())) {
+            throw new \DomainException('The duration must be between 0.5 and 24 hours.');
+        }
+        foreach ([$from, $to] as $time) {
+            if (!DateBounds::tight()->contains($time)) {
+                throw new \DomainException(DateBounds::tight()->message());
+            }
+        }
+        $appointment->reschedule($from, $to);
         $this->entityManager->flush();
     }
 
@@ -256,6 +268,15 @@ final class AppointmentService
     /** @return array{\DateTimeImmutable, \DateTimeImmutable} UTC */
     private function times(string $start, string $end): array
     {
+        // Strict "Y-m-d H:i:s" only: no free-form text ("tomorrow", "@1900000000"), no rollover (2028-02-30),
+        // and an empty or missing time is refused, never read as "now".
+        foreach (['start' => $start, 'end' => $end] as $name => $text) {
+            $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $text);
+            $errors = \DateTimeImmutable::getLastErrors();
+            if ($parsed === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) || $parsed->format('Y-m-d H:i:s') !== $text) {
+                throw new \DomainException(sprintf('Enter the %s time as a date and time (Y-m-d H:i:s).', $name));
+            }
+        }
         try {
             return [$this->settings->toUtc($start), $this->settings->toUtc($end)];
         } catch (\InvalidArgumentException $exception) {

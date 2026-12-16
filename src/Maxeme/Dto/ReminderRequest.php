@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Dto;
 
+use App\Validation\Constraint\ValidDateRange;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -15,6 +16,7 @@ final class ReminderRequest
 
     #[Assert\NotBlank(message: 'Choose the day to call.')]
     #[Assert\Date(message: 'Enter a valid date.')]
+    #[ValidDateRange(range: 'tight')]
     public string $reminderDate = '';
 
     #[Assert\Length(max: 65535)]

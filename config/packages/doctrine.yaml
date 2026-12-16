@@ -10,6 +10,9 @@ doctrine:
             # A quantity of goods: NUMERIC(14, 4) in the column, still a PHP int above it (#601,
             # #645). See App\Doctrine\Type\QuantityType for why the two halves are separated.
             quantity: App\Doctrine\Type\QuantityType
+            # Overrides the built-in type: an unreadable stored datetime ("10000-01-01 ...") is
+            # clamped and reported instead of 500ing every page that loads the row (#796 read side).
+            datetime_immutable: App\Doctrine\Type\TolerantDateTimeImmutableType
     orm:
         auto_generate_proxy_classes: true
         enable_lazy_ghost_objects: true

@@ -8,6 +8,8 @@ use App\Maxeme\Entity\Appointment;
 use App\Maxeme\Enum\AppointmentStatus;
 use App\Maxeme\Enum\AppointmentType;
 use App\Maxeme\Schedule\ScheduleSettings;
+use App\Validation\Constraint\ValidDateRange;
+use App\Validation\MaxInterval;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -29,10 +31,12 @@ final class AppointmentData
 
     #[Assert\NotBlank(message: 'Pick a start time from the calendar.')]
     #[Assert\DateTime(format: 'Y-m-d H:i:s', message: 'Pick a start time from the calendar.')]
+    #[ValidDateRange(range: 'tight')]
     public ?string $start = null;
 
     #[Assert\NotBlank(message: 'The duration is missing.')]
     #[Assert\DateTime(format: 'Y-m-d H:i:s', message: 'The duration is missing.')]
+    #[ValidDateRange(range: 'tight')]
     public ?string $end = null;
 
     #[Assert\Length(max: 65535)]
@@ -96,7 +100,7 @@ final class AppointmentData
         $end = $this->end !== null ? \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $this->end) : false;
         if ($start !== false && $end !== false) {
             $seconds = $end->getTimestamp() - $start->getTimestamp();
-            if ($seconds < 1800 || $seconds > 86400) {
+            if (!MaxInterval::appointment()->allows($seconds)) {
                 $context->buildViolation('The duration must be between 0.5 and 24 hours.')->atPath('end')->addViolation();
             }
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Service;
 
+use App\Validation\DateBounds;
 use App\Entity\AdminUser;
 use App\Maxeme\Accounting\InvoiceSettings;
 use App\Maxeme\Accounting\Money;
@@ -605,6 +606,8 @@ final class RepairOrderWriter
                 ? (int) round((float) $row->duration * 3600)
                 : ($appointment !== null ? $appointment->getEndTime()->getTimestamp() - $appointment->getStartTime()->getTimestamp() : (int) (self::APPOINTMENT_HOURS * 3600));
             $end = $start->add(new \DateInterval(sprintf('PT%dS', $seconds)));
+            // Backstop for the front gate (InputGateSubscriber), which a non-HTTP write never passes: a derived end outside the range is never stored.
+            DateBounds::tight()->assertWithin($end, 'appointment end');
             $moved = true;
             if ($appointment === null) {
                 $appointment = new Appointment($vehicle->getClient(), $vehicle, $start, $end);

@@ -9,6 +9,7 @@ use App\Maxeme\Entity\InvoiceServiceLine;
 use App\Maxeme\Enum\InvoiceStatus;
 use App\Maxeme\Validation\Formatted;
 use App\Maxeme\Validation\InputRule;
+use App\Validation\Constraint\ValidDateRange;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
 
@@ -25,6 +26,7 @@ final class IssuedInvoiceForm
 
     /** The invoice date, as a datetime-local input posts it (shop time). */
     #[Assert\Regex('/^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2})?$/', message: 'Enter the invoice date as a date and time.')]
+    #[ValidDateRange(range: 'tight')]
     public ?string $date = null;
 
     #[Assert\Regex('/^\d+$/', message: 'Choose a payment type from the list.')]
