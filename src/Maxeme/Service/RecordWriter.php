@@ -21,7 +21,9 @@ final class RecordWriter
     /** @return array<string, string> property => message */
     public function validate(object $data): array
     {
-        return FieldErrors::from($this->validator->validate($data));
+        $problems = $data instanceof FormData ? $data->inputProblems() : [];
+
+        return $problems + FieldErrors::from($this->validator->validate($data));
     }
 
     /** Applies $data (already validated) to $entity and saves it, new or not. */

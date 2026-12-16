@@ -16,6 +16,9 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_maxeme_payment_type_name', columns: ['name'])]
 class PaymentType
 {
+    /** The list order's ceiling: the form's rule (1 to 4 digits) and its max=9999. */
+    public const MAX_POSITION = 9999;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]

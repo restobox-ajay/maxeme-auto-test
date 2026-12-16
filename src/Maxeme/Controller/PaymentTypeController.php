@@ -70,7 +70,7 @@ final class PaymentTypeController extends AbstractSettingsListController
     /** @param PaymentTypeData $data */
     protected function check(object $record, FormData $data): array
     {
-        $taken = $this->paymentTypes->findOneByName((string) $data->name);
+        $taken = $this->paymentTypes->findOneByFoldedName((string) $data->name, $record);
         if ($taken !== null && $taken !== $record) {
             return ['name' => sprintf('There is already a payment type named %s.', $taken->getName())];
         }

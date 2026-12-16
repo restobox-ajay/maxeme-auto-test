@@ -29,13 +29,23 @@ abstract class AbstractMaxemeController extends AbstractController
     /** Back to the form's `_return` page when it is an admin path; otherwise to the fallback route. */
     protected function redirectBack(Request $request, string $fallbackRoute, array $fallbackParams = []): RedirectResponse
     {
-        $return = (string) $request->request->get(self::RETURN_FIELD, '');
+        $return = $request->request->all()[self::RETURN_FIELD] ?? '';
 
-        if (preg_match('#^/admin(/|\?|$)#', $return) === 1 && !str_starts_with($return, '//')) {
+        if (is_string($return) && self::isSafeAdminPath($return)) {
             return $this->redirect($return);
         }
 
         return $this->redirectToRoute($fallbackRoute, $fallbackParams);
+    }
+
+    /**
+     * #856: a `_return` is followed only when it is a plain path inside /admin: no control character (a line
+     * break made a broken redirect), no backslash, no second leading slash, no scheme or host. `\z`, not `$`,
+     * so a trailing newline does not slip through.
+     */
+    public static function isSafeAdminPath(string $path): bool
+    {
+        return preg_match('#^/admin(?:[/?][^\x00-\x20\x7F\\\\]*)?\z#', $path) === 1 && !str_starts_with($path, '//');
     }
 
     /** An optional id in the query or form ("" or anything else not a whole number: null), without getInt()'s 400 on "". */

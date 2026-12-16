@@ -6,6 +6,7 @@ namespace App\Maxeme\Repository;
 
 use App\Maxeme\Entity\Invoice;
 use App\Maxeme\Entity\PaymentType;
+use App\Maxeme\Validation\Text;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -47,10 +48,23 @@ final class PaymentTypeRepository extends ServiceEntityRepository
         return $this->findOneBy(['name' => trim($name)]);
     }
 
-    /** The position a new one takes: after the last. */
+    /** #856: the payment type whose name is the same as $name once case, width and odd spaces are folded away, other than $except. */
+    public function findOneByFoldedName(string $name, ?PaymentType $except = null): ?PaymentType
+    {
+        $wanted = Text::fold($name);
+        foreach ($this->findAll() as $type) {
+            if ($type !== $except && Text::fold($type->getName()) === $wanted) {
+                return $type;
+            }
+        }
+
+        return null;
+    }
+
+    /** The position a new one takes: after the last, never past the 9999 the Order box and rule allow (#856). */
     public function nextPosition(): int
     {
-        return (int) $this->createQueryBuilder('p')->select('MAX(p.position)')->getQuery()->getSingleScalarResult() + 1;
+        return min(PaymentType::MAX_POSITION, (int) $this->createQueryBuilder('p')->select('MAX(p.position)')->getQuery()->getSingleScalarResult() + 1);
     }
 
     public function countInvoices(PaymentType $type): int

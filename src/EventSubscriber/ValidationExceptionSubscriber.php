@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\EventSubscriber;
 
+use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\HttpFoundation\Exception\SessionNotFoundException;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -32,6 +33,8 @@ final class ValidationExceptionSubscriber implements EventSubscriberInterface
 {
     use RefusedRequestResponseTrait;
 
+    public const DUPLICATE_MESSAGE = 'That already exists (it may have just been saved by a double click or by someone else). Reload the page and check the list; nothing was changed.';
+
     public static function getSubscribedEvents(): array
     {
         return [
@@ -42,6 +45,13 @@ final class ValidationExceptionSubscriber implements EventSubscriberInterface
     public function onKernelException(ExceptionEvent $event): void
     {
         $exception = $event->getThrowable();
+        // #856 / #892: two creates that race past the "is it taken?" check (a double submit) meet the
+        // database's unique key. The data is right (the index held); only the answer was a 500.
+        if ($exception instanceof UniqueConstraintViolationException && !$event->getRequest()->isMethodSafe()) {
+            $event->setResponse($this->response($event->getRequest(), [self::DUPLICATE_MESSAGE]));
+
+            return;
+        }
         if (!$exception instanceof ValidationFailedException) {
             return;
         }
