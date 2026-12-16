@@ -25,8 +25,8 @@
             <input type="hidden" name="_csrf_token" value="{{ csrf_token('authenticate') }}">
 
             <label class="span-2" for="username">
-                Username
-                <input type="text" id="username" name="_username" value="{{ last_username }}" required placeholder="Username" autocomplete="username" autofocus>
+                Email
+                <input type="email" id="username" name="_username" value="{{ last_username }}" required placeholder="Email" autocomplete="email" autofocus>
             </label>
             <label class="span-2" for="password">
                 Password

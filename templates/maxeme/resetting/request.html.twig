@@ -1,13 +1,13 @@
 {% extends 'maxeme/resetting/_layout.html.twig' %}
 {% set card_title = 'Reset password' %}
 {% block card %}
-    <p class="admin-login-sub">Enter your username or email address and we will email you a reset link.</p>
+    <p class="admin-login-sub">Enter your email address and we will email you a reset link.</p>
 
     <form class="form-grid admin-login-form" method="post" action="{{ path('maxeme_resetting_request') }}" role="form">
         {{ csrf_field() }}
         <label class="span-2" for="username">
-            Username or email address
-            <input type="text" id="username" name="username" required placeholder="username or email">
+            Email address
+            <input type="email" id="username" name="username" required placeholder="email">
         </label>
         <div class="span-2 auth-actions">
             <button class="button primary" type="submit">Reset password</button>
