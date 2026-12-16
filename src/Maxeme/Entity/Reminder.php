@@ -22,6 +22,14 @@ class Reminder
     #[ORM\Column]
     private ?int $id = null;
 
+    /**
+     * Optimistic-lock version: bumped by every save, and by the claim of {@see \App\Maxeme\Concurrency\VersionGuard}.
+     * A request carries the one it read; if the stored one moved on, the request is refused (#802).
+     */
+    #[ORM\Version]
+    #[ORM\Column(type: 'integer', options: ['default' => 1])]
+    private int $version = 1;
+
     #[ORM\Column(length: 20, enumType: ReminderStatus::class)]
     private ReminderStatus $status = ReminderStatus::New;
 
@@ -70,6 +78,7 @@ class Reminder
     }
 
     public function getId(): ?int { return $this->id; }
+    public function getVersion(): int { return $this->version; }
     public function getClient(): Client { return $this->client; }
     public function getVehicle(): Vehicle { return $this->vehicle; }
     public function getInvoice(): ?Invoice { return $this->invoice; }

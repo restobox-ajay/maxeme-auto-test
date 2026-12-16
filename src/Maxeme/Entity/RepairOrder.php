@@ -36,6 +36,14 @@ class RepairOrder implements HasNotes
     #[ORM\Column]
     private ?int $id = null;
 
+    /**
+     * Optimistic-lock version: bumped by every save, and by the claim of {@see \App\Maxeme\Concurrency\VersionGuard}.
+     * A request carries the one it read; if the stored one moved on, the request is refused (#802).
+     */
+    #[ORM\Version]
+    #[ORM\Column(type: 'integer', options: ['default' => 1])]
+    private int $version = 1;
+
     #[ORM\Column(length: 24, enumType: RepairOrderStatus::class)]
     private RepairOrderStatus $status = RepairOrderStatus::EstimateBeingBuilt;
 
@@ -185,6 +193,7 @@ class RepairOrder implements HasNotes
     }
 
     public function getId(): ?int { return $this->id; }
+    public function getVersion(): int { return $this->version; }
 
     public function getStatus(): RepairOrderStatus { return $this->status; }
     /** Once the work is done, every appointment of it that was not called off is completed, and every service's work is Done. */

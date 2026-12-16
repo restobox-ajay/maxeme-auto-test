@@ -27,6 +27,14 @@ class DeclinedWork
     #[ORM\Column]
     private ?int $id = null;
 
+    /**
+     * Optimistic-lock version: bumped by every save, and by the claim of {@see \App\Maxeme\Concurrency\VersionGuard}.
+     * A request carries the one it read; if the stored one moved on, the request is refused (#802).
+     */
+    #[ORM\Version]
+    #[ORM\Column(type: 'integer', options: ['default' => 1])]
+    private int $version = 1;
+
     /** The repair order it was declined on. */
     #[ORM\ManyToOne(targetEntity: RepairOrder::class)]
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
@@ -104,6 +112,7 @@ class DeclinedWork
     }
 
     public function getId(): ?int { return $this->id; }
+    public function getVersion(): int { return $this->version; }
     public function getRepairOrder(): RepairOrder { return $this->repairOrder; }
     public function getService(): ?ServiceItem { return $this->service; }
     public function getName(): string { return $this->name; }
