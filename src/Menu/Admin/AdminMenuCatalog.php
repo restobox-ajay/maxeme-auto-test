@@ -348,6 +348,7 @@ final class AdminMenuCatalog
      */
     private const REQUIRES_ROLE = [
         'apps.all_apps' => 'ROLE_TECH_SUPPORT',
+        'system.onboarding' => 'ROLE_TECH_SUPPORT',
         'system.error_log' => 'ROLE_TECH_SUPPORT',
         'system.database_console' => 'ROLE_SUPER_ADMIN',
         'system.system_update' => 'ROLE_TECH_SUPPORT',
