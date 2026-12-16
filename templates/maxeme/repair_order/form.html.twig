@@ -56,7 +56,7 @@
                 <p class="muted-line">{{ ro_number(repairOrder) }} is Completed and has no invoice yet. The car cannot be marked Picked Up until it has one.</p></div>
             <div class="mx-alert-actions">
                 <a class="button outline" href="{{ path('maxeme_repair_order_edit', { id: repairOrder.id }) }}">Not yet</a>
-                <form method="post" action="{{ path('maxeme_repair_order_invoice_issue', { id: repairOrder.id }) }}">{{ csrf_field() }}<button class="button mx-success" type="submit">Issue invoice</button></form>
+                <form method="post" action="{{ path('maxeme_repair_order_invoice_issue', { id: repairOrder.id }) }}">{{ csrf_field() }}<input type="hidden" name="version" value="{{ repairOrder.version }}"><button class="button mx-success" type="submit">Issue invoice</button></form>
             </div>
         </div>
     {% endif %}

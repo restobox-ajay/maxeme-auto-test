@@ -179,6 +179,7 @@
                     <form method="post" action="{{ decision.url }}">
                         {{ csrf_field() }}
                         <input type="hidden" name="decision" value="{{ mode }}">
+                        <input type="hidden" name="version" value="{{ decision.version }}">
                         <div class="admin-modal-body">
                             {% if approve %}
                                 <label class="form-label" for="quote-via">How was it approved?</label>
