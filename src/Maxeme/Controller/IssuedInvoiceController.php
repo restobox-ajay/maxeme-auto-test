@@ -64,6 +64,10 @@ final class IssuedInvoiceController extends AbstractMaxemeController
             if ($errors === []) {
                 $payments->sync($invoice, true);
                 $this->addFlash('success', sprintf('Invoice %s saved.', $this->numbers->number($invoice)));
+                // Task 860: a reduction below what was paid is the admin's call, but it is shown.
+                if (($warning = $payments->overpaymentWarning($invoice)) !== null) {
+                    $this->addFlash('warning', $warning);
+                }
                 // Paid while its repair order is still open (paid ahead of time): the invoice page asks whether to complete and lock it.
                 $repairOrder = $invoice->getRepairOrder();
 
@@ -102,6 +106,9 @@ final class IssuedInvoiceController extends AbstractMaxemeController
             // A payment already made may now cover the new total.
             $payments->sync($invoice);
             $this->addFlash('success', sprintf('Invoice %s synced with its repair order.', $this->numbers->number($invoice)));
+            if (($warning = $payments->overpaymentWarning($invoice)) !== null) {
+                $this->addFlash('warning', $warning);
+            }
         } catch (\DomainException $exception) {
             $this->addFlash('error', $exception->getMessage());
         }
