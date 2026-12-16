@@ -63,7 +63,7 @@
                                         {% if line.chargeThrough %}
                                             <input type="number" name="lines[{{ loop.index0 }}][quantity]" value="{{ row.quantity }}" min="0.01" max="{{ line.quantity }}" step="any" aria-label="Quantity (can only be lowered)" title="Can only be lowered, to at most {{ line.quantity + 0 }}" class="{{ errors[errorAt ~ 'quantity'] is defined ? 'is-invalid' }}">
                                         {% else %}
-                                            <input type="hidden" name="lines[{{ loop.index0 }}][quantity]" value="1">—
+                                            <input type="hidden" name="lines[{{ loop.index0 }}][quantity]" value="{{ line.quantity }}">{{ line.quantity + 0 }}
                                         {% endif %}
                                     </td>
                                     <td class="num">{{ line.salePrice|number_format(2) }}</td>

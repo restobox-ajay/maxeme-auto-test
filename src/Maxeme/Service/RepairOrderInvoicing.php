@@ -279,6 +279,11 @@ final class RepairOrderInvoicing
             // to charge more, change the repair order and issue another invoice.
             $row['name'] = $line->getName();
             $row['price'] = $line->getSalePrice();
+            // Task 858: a service line's quantity is not editable on the page (it posts a hidden field), so
+            // what is posted is never taken as a lowering: the stored quantity stays.
+            if (!$line->isChargeThrough()) {
+                $row['quantity'] = $line->getQuantity();
+            }
             if ($row['quantity'] === null || preg_match(InputRule::Quantity->regex(), $row['quantity']) !== 1 || (float) $row['quantity'] <= 0) {
                 $errors[sprintf('lines.%d.quantity', $n)] = sprintf('Line %d: %s', $n + 1, InputRule::Quantity->message());
             } elseif ((float) $row['quantity'] > (float) $line->getQuantity() + 0.00001) {
