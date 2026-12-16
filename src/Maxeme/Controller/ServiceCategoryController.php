@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Controller;
 
+use App\Maxeme\Concurrency\StaleVersionException;
+use App\Maxeme\Concurrency\VersionGuard;
 use App\Maxeme\Dto\ServiceCategoryData;
 use App\Maxeme\Entity\ServiceCategory;
 use App\Maxeme\Entity\ServiceItem;
@@ -79,14 +81,24 @@ final class ServiceCategoryController extends AbstractMaxemeController
     /** The list's Visible / Hidden switch (core app.js .js-category-status). */
     #[Route('/{id}/toggle', name: 'toggle', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[RequiresPermission(Permission::SERVICE_EDIT)]
-    public function toggle(#[MapEntity] ServiceCategory $category, EntityManagerInterface $entityManager): JsonResponse
+    public function toggle(#[MapEntity] ServiceCategory $category, Request $request, VersionGuard $versions): JsonResponse
     {
-        $category->setStatus($category->getStatus()->toggled());
-        $entityManager->flush();
+        // #894: the switch flips the state the page showed; claimed by its version under one lock, so two
+        // simultaneous toggles cannot both flip from the same read (the second is refused, 409).
+        try {
+            $versions->run(
+                [[$category, VersionGuard::expected($request->request->get('version'), sprintf('"%s"', $category->getName()))]],
+                fn () => $category->setStatus($category->getStatus()->toggled()),
+                what: sprintf('"%s"', $category->getName()),
+            );
+        } catch (StaleVersionException $exception) {
+            return $this->json(['message' => $exception->getMessage()], Response::HTTP_CONFLICT);
+        }
 
         return $this->json([
             'ok' => true,
             'status' => $category->getStatus()->value,
+            'version' => $category->getVersion(),
             'message' => sprintf('"%s" is now %s.', $category->getName(), $category->getStatus()->value),
         ]);
     }

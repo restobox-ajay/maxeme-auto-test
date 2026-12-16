@@ -1352,8 +1352,10 @@
         }
 
         $switch.prop('disabled', true);
-        $.post(url, { _token: $switch.data('token') || '' })
+        // A category with a data-version (service categories) says which version of it the switch showed.
+        $.post(url, { _token: $switch.data('token') || '', version: $switch.attr('data-version') || '' })
             .done(function (response) {
+                if (response.version !== undefined) { $switch.attr('data-version', response.version); }
                 var visible = response.status === 'Visible';
                 applyStatus(visible);
                 showToast(response.message || 'Category status saved as ' + response.status + '.', 'success');

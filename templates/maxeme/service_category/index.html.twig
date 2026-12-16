@@ -42,7 +42,7 @@
                             <td data-label="Colour">{% include 'maxeme/service/_colour.html.twig' with { colour: category.effectiveColour, label: category.colour is null and category.effectiveColour ? 'inherited' } only %}</td>
                             <td data-label="Status">
                                 {% if canManage %}
-                                    <button class="status-switch js-category-status {{ visible ? 'is-on' }}" type="button" data-url="{{ path('maxeme_service_category_toggle', { id: category.id }) }}" data-token="{{ csrf_token_value() }}" aria-pressed="{{ visible ? 'true' : 'false' }}" aria-label="Toggle {{ category.name }} visible"></button>
+                                    <button class="status-switch js-category-status {{ visible ? 'is-on' }}" type="button" data-url="{{ path('maxeme_service_category_toggle', { id: category.id }) }}" data-token="{{ csrf_token_value() }}" data-version="{{ category.version }}" aria-pressed="{{ visible ? 'true' : 'false' }}" aria-label="Toggle {{ category.name }} visible"></button>
                                 {% endif %}
                                 <span class="badge {{ visible ? '' : 'danger-soft' }}">{{ category.status.value }}</span>
                             </td>
