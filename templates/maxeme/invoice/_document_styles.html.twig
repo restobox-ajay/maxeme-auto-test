@@ -61,3 +61,6 @@
 .invoice-table th, .invoice-table td { border-left: 1px solid {{ c.line }}; }
 .wo-table th { text-transform: none; letter-spacing: 0; background: {{ c.soft }}; }
 .grand-total-row td { color: {{ c.bandInk }}; }
+/* MA-030: no grey text on a printable document: every word is black on the page, in print and in the
+   PDF (the app's own `p { color: muted }` greyed the customer, vehicle and header details). */
+.invoice-document, .invoice-document * { color: #000000 !important; }

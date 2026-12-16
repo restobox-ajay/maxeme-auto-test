@@ -87,7 +87,7 @@ final class PdfRenderer
         $canvas = $dompdf->getCanvas();
         if ($footer !== null && $canvas->get_page_count() > 1) {
             $font = $dompdf->getFontMetrics()->getFont($hasFont ? self::FONT_FAMILY : 'helvetica');
-            $canvas->page_text(36, $canvas->get_height() - 24, $footer . ' · Page {PAGE_NUM} of {PAGE_COUNT}', $font, 8, [0.42, 0.46, 0.53]);
+            $canvas->page_text(36, $canvas->get_height() - 24, $footer . ' · Page {PAGE_NUM} of {PAGE_COUNT}', $font, 8, [0, 0, 0]);
         }
 
         return (string) $dompdf->output();
