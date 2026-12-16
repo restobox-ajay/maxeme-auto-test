@@ -149,7 +149,7 @@ parameters:
     # everything the mockup's pages use (products with their Pricing / Inventory tabs, categories,
     # units of measure, imports and the import log, stock pages, vendors, Error Log, Database
     # Console) and, until the parts pages are trimmed, lot / serial tracking (tracking policies,
-    # the tracking worklist, lots), which those pages link to for a tracked product.
+    # the tracking worklist, lots), which those pages link to for a tracked product (Tech Support only, see maxeme.tech_support_only_admin_pages).
     maxeme.hidden_admin_pages:
         prefixes:
             # Core's public storefront contact form (it emailed the shop); not in the mockup
@@ -199,6 +199,16 @@ parameters:
             - /admin/bundles/inventory-depth
         except:
             - /admin/bundles/procurement/vendors
+
+    # Screens only Tech Support may open (everyone else: "Page not found", like the hidden pages): paths
+    # of the enabled modules, and core's tracking policies, that the shop's parts pages do not use
+    # (App\Maxeme\EventSubscriber\BundleScreenGateSubscriber, #816). Any /admin screen of a module
+    # that is not in maxeme.enabled_bundles is Tech Support only without being listed here, and
+    # 404s for everyone while the module is switched off in App Management.
+    maxeme.tech_support_only_admin_pages:
+        - /admin/product/tracking-policies
+        - /admin/bundles/inventory-depth/lots
+        - /admin/bundles/inventory-depth/tracking
 
     # The legacy Symfony 2 app's MySQL database, read only by app:maxeme:import-legacy.
     maxeme.legacy_database_url: '%env(default::LEGACY_DATABASE_URL)%'
