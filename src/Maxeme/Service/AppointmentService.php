@@ -104,6 +104,15 @@ final class AppointmentService
 
             return;
         }
+        // QA 836: refuse before anything is changed, as booking does: a Repair appointment must keep a
+        // repair order (detaching it would leave the previous one an orphan empty shell).
+        if ($data->appointmentType()->hasRepairOrder() && $data->repairOrderId === null) {
+            throw new \DomainException('Choose the repair order this appointment is for, or "+ Create new repair order".');
+        }
+        // QA 834: the same transition rules as markStatus()/checkIn(), checked before anything changes.
+        if ($data->status !== null) {
+            $this->assertEditableStatus($appointment, AppointmentStatus::from($data->status));
+        }
         $appointment->changeVehicle($this->vehicle($appointment->getClient(), $data->vehicleId, $appointment->getVehicle()));
         $appointment->reschedule(...$this->times((string) $data->start, (string) $data->end));
         $appointment->setNote($data->note);
@@ -113,14 +122,33 @@ final class AppointmentService
         }
         $this->assignTechnician($appointment, $data);
         if ($data->status !== null) {
-            $status = AppointmentStatus::from($data->status);
-            // Extended means the vehicle has to stay longer: only once it has arrived (mockup 551ab32).
-            if ($status === AppointmentStatus::Extended && !in_array($appointment->getStatus(), [AppointmentStatus::InProgress, AppointmentStatus::Extended], true)) {
-                throw new \DomainException('Extended is only for a vehicle that has arrived: check it in (In Progress) first.');
-            }
-            $appointment->setStatus($status);
+            $appointment->setStatus(AppointmentStatus::from($data->status));
         }
         $this->entityManager->flush();
+    }
+
+    /**
+     * QA 834: the edit form's status select follows the status buttons' rules. Keeping the status is
+     * always fine; Completed needs the car checked in first and can never be undone (else it could be
+     * cancelled and deleted, bypassing the completed-cannot-be-deleted guard); Extended is only for a
+     * vehicle that has arrived (mockup 551ab32).
+     */
+    private function assertEditableStatus(Appointment $appointment, AppointmentStatus $status): void
+    {
+        $current = $appointment->getStatus();
+        if ($status === $current) {
+            return;
+        }
+        $arrived = in_array($current, [AppointmentStatus::InProgress, AppointmentStatus::Extended], true);
+        if ($current === AppointmentStatus::Complete) {
+            throw new \DomainException(sprintf('A completed appointment cannot be changed to %s.', $status->label()));
+        }
+        if ($status === AppointmentStatus::Complete && !$arrived) {
+            throw new \DomainException(sprintf('%s appointment cannot be marked Completed: check the vehicle in (In Progress) first.', $current === AppointmentStatus::New ? 'A new' : 'A '.strtolower($current->label())));
+        }
+        if ($status === AppointmentStatus::Extended && !$arrived) {
+            throw new \DomainException('Extended is only for a vehicle that has arrived: check it in (In Progress) first.');
+        }
     }
 
     /** Dragged or resized on the calendar. */

@@ -107,9 +107,18 @@ final class ServiceCategoryController extends AbstractMaxemeController
     #[RequiresPermission(Permission::SERVICE_EDIT)]
     public function delete(#[MapEntity] ServiceCategory $category, EntityManagerInterface $entityManager): JsonResponse
     {
-        $services = $entityManager->getRepository(ServiceItem::class)->count(['category' => $category, 'active' => true]);
+        // QA 888: a switched-off service can be switched back on, so it still counts; only deleted ones do not.
+        $services = $entityManager->getRepository(ServiceItem::class)->count(['category' => $category, 'deleted' => false]);
         if ($services > 0) {
-            return $this->json(['message' => sprintf('"%s" has %d service%s. Move them to another category first.', $category->getName(), $services, $services === 1 ? '' : 's')], Response::HTTP_CONFLICT);
+            $switchedOff = $entityManager->getRepository(ServiceItem::class)->count(['category' => $category, 'deleted' => false, 'active' => false]);
+
+            return $this->json(['message' => sprintf(
+                '"%s" has %d service%s%s. Move them to another category first.',
+                $category->getName(),
+                $services,
+                $services === 1 ? '' : 's',
+                $switchedOff > 0 ? sprintf(' (%d switched off but able to be switched back on)', $switchedOff) : '',
+            )], Response::HTTP_CONFLICT);
         }
         $children = $this->categories->countChildren($category);
         if ($children > 0) {
@@ -117,7 +126,7 @@ final class ServiceCategoryController extends AbstractMaxemeController
         }
 
         // Deleted services (soft-deleted) may still point at it; they keep their history, not the category.
-        $entityManager->createQueryBuilder()->update(ServiceItem::class, 's')->set('s.category', 'NULL')->where('s.category = :category')->setParameter('category', $category)->getQuery()->execute();
+        $entityManager->createQueryBuilder()->update(ServiceItem::class, 's')->set('s.category', 'NULL')->where('s.category = :category AND s.deleted = true')->setParameter('category', $category)->getQuery()->execute();
         $entityManager->remove($category);
         $entityManager->flush();
 

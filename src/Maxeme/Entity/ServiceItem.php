@@ -49,6 +49,10 @@ class ServiceItem implements SoftDeletable
     #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
+    /** QA 888: deleted (soft) as against merely switched off: a switched-off service can be switched back on, a deleted one is gone. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $deleted = false;
+
     /** Set on create and on every edit (the legacy app only ever set it on create). */
     #[ORM\Column]
     private \DateTimeImmutable $lastUpdated;
@@ -101,11 +105,17 @@ class ServiceItem implements SoftDeletable
 
     public function isActive(): bool { return $this->active; }
 
+    /** Deleted, as against switched off (inactive but able to come back with its category). */
+    public function isDeleted(): bool { return $this->deleted; }
+
     /** The Active switch on the services list (mockup): an inactive service is not offered on new repair orders; the ones already written keep it. */
     public function setActive(bool $active): self
     {
         if ($active !== $this->active) {
             $this->active = $active;
+            if ($active) {
+                $this->deleted = false;
+            }
             $this->touch();
         }
 
@@ -116,6 +126,7 @@ class ServiceItem implements SoftDeletable
     public function deactivate(): void
     {
         $this->active = false;
+        $this->deleted = true;
         $this->lines->clear();
         $this->touch();
     }

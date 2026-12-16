@@ -199,8 +199,19 @@ class RepairOrder implements HasNotes
     /** Once the work is done, every appointment of it that was not called off is completed, and every service's work is Done. */
     public function setStatus(RepairOrderStatus $status): self
     {
+        $wasWorkDone = $this->status->isWorkDone();
         $this->status = $status;
         $this->markJobsDone();
+        // QA 844: moved back before/into the work, the Done marks that completing set are cleared
+        // (else "1/1 done" stays on the card and Cancelled is refused for work that was never done).
+        if ($wasWorkDone && !$status->isWorkDone() && $status !== RepairOrderStatus::Cancelled) {
+            $workStatus = in_array($status, [RepairOrderStatus::InProgress, RepairOrderStatus::AwaitingParts], true) ? WorkStatus::InProgress : WorkStatus::NotStarted;
+            foreach ($this->jobs as $job) {
+                if ($job->getWorkStatus() === WorkStatus::Done) {
+                    $job->setWorkStatus($workStatus);
+                }
+            }
+        }
         if ($status->isWorkDone()) {
             foreach ($this->appointments as $appointment) {
                 if (!$appointment->getStatus()->isCalledOff() && $appointment->getStatus() !== AppointmentStatus::Complete) {

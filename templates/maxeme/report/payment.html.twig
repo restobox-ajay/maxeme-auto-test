@@ -106,6 +106,9 @@
                     </tbody>
                 </table>
             </div>
+            {% if result.unpaidCount > result.unpaid|length %}
+                <p class="muted-line">Showing the first {{ result.unpaid|length }} of {{ result.unpaidCount }} invoices with nothing paid yet. Narrow the dates to see the rest.</p>
+            {% endif %}
         </section>
     {% endif %}
 

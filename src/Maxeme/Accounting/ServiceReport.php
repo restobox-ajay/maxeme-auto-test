@@ -40,18 +40,58 @@ final class ServiceReport
     ) {
     }
 
+    /** Repair orders read, and held as entities, at a time: memory stays flat however long the period (QA 882). */
+    private const CHUNK = 100;
+
     /**
-     * @return array{rows: list<array{repairOrder: RepairOrder, name: string, amounts: array<string, string>}>, totals: array<string, string>}
+     * QA 882: one pass over the period, a chunk of repair orders at a time (none kept between chunks),
+     * so "all time" runs in flat memory. Only the rows from $offset on, at most $limit of them (all
+     * when null), are returned, with their repair order attached; the totals cover every row.
+     *
+     * @return array{rows: list<array{repairOrder: RepairOrder, name: string, amounts: array<string, string>}>, count: int, totals: array<string, string>}
      */
-    public function run(ReportPeriod $period): array
+    public function run(ReportPeriod $period, int $offset = 0, ?int $limit = null): array
     {
-        /** @var list<RepairOrder> $repairOrders */
-        $repairOrders = $this->entityManager->createQueryBuilder()
-            ->select('r', 'c', 'j', 'l')
+        $totals = array_fill_keys(array_keys(self::AMOUNTS), 0);
+        $count = 0;
+        $window = [];
+        foreach ($this->rows($period) as $row) {
+            foreach ($totals as $key => $sum) {
+                $totals[$key] = $sum + $row['cents'][$key];
+            }
+            if ($count >= $offset && ($limit === null || $count < $offset + $limit)) {
+                $window[] = ['id' => $row['repairOrderId'], 'name' => $row['name'], 'cents' => $row['cents']];
+            }
+            ++$count;
+        }
+
+        $repairOrders = $this->loadRepairOrders(array_column($window, 'id'));
+
+        return [
+            'rows' => array_map(static fn (array $row): array => ['repairOrder' => $repairOrders[$row['id']], 'name' => $row['name'], 'amounts' => array_map(Money::fromCents(...), $row['cents'])], $window),
+            'count' => $count,
+            'totals' => array_map(Money::fromCents(...), $totals),
+        ];
+    }
+
+    /**
+     * Every row of the period, in order, for the CSV: streamed, so a download of any length holds one
+     * chunk at a time. The repair order is only valid until the next chunk is asked for: use it as it comes.
+     *
+     * @return \Generator<int, array{repairOrder: RepairOrder, repairOrderId: int, name: string, cents: array<string, int>}>
+     */
+    public function stream(ReportPeriod $period): \Generator
+    {
+        return $this->rows($period, true);
+    }
+
+    /** @return \Generator<int, array{repairOrder?: RepairOrder, repairOrderId: int, name: string, cents: array<string, int>}> */
+    private function rows(ReportPeriod $period, bool $withRepairOrder = false): \Generator
+    {
+        /** @var list<int> $ids */
+        $ids = array_map('intval', $this->entityManager->createQueryBuilder()
+            ->select('r.id')
             ->from(RepairOrder::class, 'r')
-            ->leftJoin('r.client', 'c')
-            ->leftJoin('r.jobs', 'j')
-            ->leftJoin('j.lines', 'l')
             ->andWhere('r.createdOn >= :from AND r.createdOn <= :to')
             ->andWhere('r.status IN (:done)')
             ->setParameter('from', $period->startUtc())
@@ -60,20 +100,56 @@ final class ServiceReport
             ->orderBy('r.createdOn', 'ASC')
             ->addOrderBy('r.id', 'ASC')
             ->getQuery()
-            ->getResult();
+            ->getSingleColumnResult());
 
-        $rows = [];
-        $totals = array_fill_keys(array_keys(self::AMOUNTS), 0);
-        foreach ($repairOrders as $repairOrder) {
-            foreach ($this->rowsOf($repairOrder) as $row) {
-                foreach ($totals as $key => $sum) {
-                    $totals[$key] = $sum + $row['cents'][$key];
+        foreach (array_chunk($ids, self::CHUNK) as $chunk) {
+            $repairOrders = $this->loadRepairOrders($chunk);
+            $found = [];
+            foreach ($chunk as $id) {
+                $repairOrder = $repairOrders[$id] ?? null;
+                if ($repairOrder === null) {
+                    continue;
                 }
-                $rows[] = ['repairOrder' => $repairOrder, 'name' => $row['name'], 'amounts' => array_map(Money::fromCents(...), $row['cents'])];
+                foreach ($this->rowsOf($repairOrder) as $row) {
+                    $found[] = ($withRepairOrder ? ['repairOrder' => $repairOrder] : []) + ['repairOrderId' => $id, 'name' => $row['name'], 'cents' => $row['cents']];
+                }
+            }
+            // Detached once the chunk is read, unless the caller wants them for the rows it is given now.
+            if (!$withRepairOrder) {
+                $this->entityManager->clear();
+            }
+            yield from $found;
+            if ($withRepairOrder) {
+                $this->entityManager->clear();
+            }
+        }
+    }
+
+    /**
+     * @param list<int> $ids
+     *
+     * @return array<int, RepairOrder> by id
+     */
+    private function loadRepairOrders(array $ids): array
+    {
+        $found = [];
+        foreach (array_chunk(array_values(array_unique($ids)), self::CHUNK) as $chunk) {
+            /** @var list<RepairOrder> $repairOrders */
+            $repairOrders = $this->entityManager->createQueryBuilder()
+                ->select('r', 'c', 'j', 'l')
+                ->from(RepairOrder::class, 'r')
+                ->leftJoin('r.client', 'c')
+                ->leftJoin('r.jobs', 'j')
+                ->leftJoin('j.lines', 'l')
+                ->andWhere('r.id IN (:ids)')->setParameter('ids', $chunk)
+                ->getQuery()
+                ->getResult();
+            foreach ($repairOrders as $repairOrder) {
+                $found[(int) $repairOrder->getId()] = $repairOrder;
             }
         }
 
-        return ['rows' => $rows, 'totals' => array_map(Money::fromCents(...), $totals)];
+        return $found;
     }
 
     /** When the newest finished repair order was made (for the default period: never an empty page). */
