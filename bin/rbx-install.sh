@@ -30,8 +30,9 @@ MIN_PHP_ID="${RBX_MIN_PHP_ID:-80300}"
 MIN_SQLITE="3.26.0"
 # Untracked per-server paths an update leaves exactly where they are (they are never moved out of the app folder): the secrets file, the
 # hosting panel's php.ini/.user.ini/.htaccess/cgi-bin/.well-known, and the uploaded files. Files and folders; the .env.*.local files are added too.
-# (public/.htaccess is tracked in this repository, so it is replaced like any other file.)
-CARRY_PATHS=".env.local public/uploads config/secrets/prod/prod.decrypt.private.php php.ini .user.ini .htaccess public/php.ini public/.user.ini cgi-bin .well-known"
+# (public/.htaccess is tracked in this repository, so it is replaced like any other file.) Also a push-to-deploy hook (its git settings are
+# copied by keep_push_settings), and the symlinks somebody put in public/ (load_carry adds them).
+CARRY_PATHS=".env.local public/uploads config/secrets/prod/prod.decrypt.private.php php.ini .user.ini .htaccess public/php.ini public/.user.ini cgi-bin .well-known public/.well-known .git/hooks/post-receive"
 CARRY_ALL=""
 
 MODE=auto; DIR=""; DOMAIN=""; ADMIN_DOMAIN=""; PHP_BIN=""; COMPOSER_BIN=""; YES=0; SKIP_CRON=0; DEV=""; FORCE_DIRTY=0
@@ -269,6 +270,17 @@ fetch_latest() { # fetch_latest <dest, must not exist>
             && git -C "$dest" checkout -q -f -B "$BRANCH" FETCH_HEAD
     } 2>"$WORK/git.err" || { log_output "$(cat "$WORK/git.err")"; die "git fetch failed: $(tail -n1 "$WORK/git.err")"; }
     LATEST_SHA="$(git -C "$dest" rev-parse HEAD)"   # the branch may have moved since ls-remote
+    keep_push_settings "$dest"
+}
+
+# A server that is also deployed with `git push` keeps accepting pushes: the new .git gets the old one's settings for it.
+keep_push_settings() { # keep_push_settings <dest>
+    local key value
+    [ -d "$DIR/.git" ] || return 0
+    for key in receive.denyCurrentBranch core.hooksPath; do
+        value="$(git config --file "$DIR/.git/config" --get "$key" 2>/dev/null || true)"
+        [ -z "$value" ] || git -C "$1" config "$key" "$value" || warn "Could not keep the git setting $key."
+    done
 }
 
 local_commit() { [ -d "$DIR/.git" ] && git -c safe.directory="$DIR" -C "$DIR" rev-parse HEAD 2>/dev/null || true; }
@@ -454,9 +466,10 @@ check_install_dir() { # check_install_dir <dir>
 
 # ---- the content swap: THE APP FOLDER ITSELF IS NEVER RENAMED, MOVED, DELETED OR RECREATED -------
 
-# Fills CARRY_ALL: the carried paths plus this folder's .env.*.local files.
+# Fills CARRY_ALL: the carried paths plus this folder's .env.*.local files and the symlinks directly in public/ (none is in the repository).
 load_carry() {
     CARRY_ALL="$CARRY_PATHS $(cd "$DIR" && ls -1d .env.*.local 2>/dev/null | tr '\n' ' ' || true)"
+    CARRY_ALL="$CARRY_ALL $(cd "$DIR" && find public -maxdepth 1 -type l 2>/dev/null | tr '\n' ' ' || true)"
 }
 is_carried() { # is_carried <path relative to the app folder>: this path (or a parent of it) is carried
     local c
