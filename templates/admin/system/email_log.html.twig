@@ -21,7 +21,7 @@
        repopulated straight from the query string rather than from anything the controller chose
        to hand back — a pasted link and a submitted form then render identically. #}
     {% set currentFilters = app.request.query.all('filters') %}
-    {% set currentSearch = app.request.query.get('q', '') %}
+    {% set currentSearch = search|default('') %}
     {% set currentSort = currentSort|default('id') %}
     {% set currentDir = currentDir|default('desc') %}
     {% set routeQuery = {q: currentSearch, sort: currentSort, dir: currentDir, limit: currentLimit, filters: currentFilters} %}

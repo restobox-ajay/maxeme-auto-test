@@ -38,6 +38,29 @@ final class Param
         return $int === false ? $default : $int;
     }
 
+    /** The largest per-page count a list or log viewer serves, whatever ?limit= asks for (#822). */
+    public const MAX_LIMIT = 500;
+
+    /** ?limit=: a whole number from 1 to $max, else $default; 0, negative, huge and arrays all fall back or clamp (#822). */
+    public static function limit(InputBag $bag, int $default = 100, int $max = self::MAX_LIMIT): int
+    {
+        $value = self::int($bag, 'limit', $default);
+
+        return min($max, max(1, $value));
+    }
+
+    /** ?page= as a whole number of at least 1 and small enough that (page - 1) * limit cannot overflow an int. */
+    public static function page(InputBag $bag, string $name = 'page'): int
+    {
+        return min(1_000_000_000, max(1, self::int($bag, $name, 1)));
+    }
+
+    /** $page clamped to [1, the last page of $total rows at $limit per page]. */
+    public static function clampPage(int $page, int $total, int $limit): int
+    {
+        return max(1, min($page, (int) ceil($total / max(1, $limit))));
+    }
+
     /** True when $name was sent but as an array (or other non-scalar): the caller's cue for a 422. */
     public static function isMalformed(InputBag $bag, string ...$names): bool
     {
