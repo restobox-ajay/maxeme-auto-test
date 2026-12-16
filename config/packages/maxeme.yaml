@@ -177,10 +177,8 @@ parameters:
             - /admin/settings
             - /admin/user
             - /admin/audit-log
-            - /admin/messenger
             - /admin/connectors
             - /admin/bundle-management
-            - /admin/onboarding
             - /admin/help
             - /admin/technical-docs
             # Procurement: all but the vendor pages
