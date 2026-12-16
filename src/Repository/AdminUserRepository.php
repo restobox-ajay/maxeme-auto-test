@@ -20,7 +20,10 @@ class AdminUserRepository extends ServiceEntityRepository implements UserLoaderI
         parent::__construct($registry, AdminUser::class);
     }
 
-    /** Signs in by email or by username, both case-insensitive. */
+    /**
+     * Signs in by email only, case-insensitive (#886). A username is a display name: matching it
+     * too let one account take a username equal to another's email and be loaded in its place.
+     */
     public function loadUserByIdentifier(string $identifier): ?UserInterface
     {
         $identifier = trim(strtolower($identifier));
@@ -29,8 +32,26 @@ class AdminUserRepository extends ServiceEntityRepository implements UserLoaderI
         }
 
         $result = $this->createQueryBuilder('user')
-            ->andWhere('LOWER(user.email) = :identifier OR LOWER(user.username) = :identifier')
+            ->andWhere('LOWER(user.email) = :identifier')
             ->setParameter('identifier', $identifier)
+            ->setMaxResults(1)
+            ->getQuery()
+            ->getOneOrNullResult();
+
+        return $result instanceof AdminUser ? $result : null;
+    }
+
+    /** The account with exactly this username (case-insensitive), for the legacy import only; never a login lookup. */
+    public function findOneByUsernameIgnoreCase(string $username): ?AdminUser
+    {
+        $username = trim(strtolower($username));
+        if ($username === '') {
+            return null;
+        }
+
+        $result = $this->createQueryBuilder('user')
+            ->andWhere('LOWER(user.username) = :username')
+            ->setParameter('username', $username)
             ->setMaxResults(1)
             ->getQuery()
             ->getOneOrNullResult();

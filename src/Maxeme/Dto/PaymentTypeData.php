@@ -20,6 +20,7 @@ final class PaymentTypeData extends FormData
     #[Assert\NotBlank(message: 'Name is required.')]
     #[Assert\Length(max: 60)]
     #[TextField(TextTier::Name, 'name')]
+    #[Assert\Regex(FormData::NOT_A_FORMULA, message: FormData::NOT_A_FORMULA_MESSAGE)]
     public ?string $name = null;
 
     #[Assert\Regex('/^\d{1,4}$/', message: 'Order must be a whole number from 0 to 9999.')]

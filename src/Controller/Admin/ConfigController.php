@@ -28,6 +28,7 @@ use App\Validation\Constraint\ValidEmailTemplateRequest;
 use App\Validation\Constraint\ValidFulfillmentRegionRequest;
 use App\Validation\Constraint\ValidRegistrationSettingsRequest;
 use App\Validation\Constraint\ValidSimpleConfigRow;
+use App\Service\Upload\BlankIndexDirectory;
 use App\Validation\Constraint\ValidUploadedImage;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\EntityManagerInterface;
@@ -701,9 +702,7 @@ final class ConfigController extends AbstractAdminController
                     $this->addFlash('error', (string) $logoViolations[0]->getMessage());
                 } else {
                     $uploadDir = $this->getParameter('kernel.project_dir') . '/public/uploads/branding';
-                    if (!is_dir($uploadDir)) {
-                        mkdir($uploadDir, 0775, true);
-                    }
+                    BlankIndexDirectory::ensure($uploadDir);
                     $filename = bin2hex(random_bytes(10)) . '.' . ($logoFile->guessExtension() ?? 'png');
                     $logoFile->move($uploadDir, $filename);
 
@@ -737,9 +736,7 @@ final class ConfigController extends AbstractAdminController
                     $this->addFlash('error', (string) $faviconViolations[0]->getMessage());
                 } else {
                     $uploadDir = $this->getParameter('kernel.project_dir') . '/public/uploads/branding';
-                    if (!is_dir($uploadDir)) {
-                        mkdir($uploadDir, 0775, true);
-                    }
+                    BlankIndexDirectory::ensure($uploadDir);
                     $filename = bin2hex(random_bytes(10)) . '.' . ($faviconFile->guessExtension() ?? 'ico');
                     $faviconFile->move($uploadDir, $filename);
 
@@ -771,9 +768,7 @@ final class ConfigController extends AbstractAdminController
                     $this->addFlash('error', (string) $placeholderViolations[0]->getMessage());
                 } else {
                     $uploadDir = $this->getParameter('kernel.project_dir') . '/public/uploads/branding';
-                    if (!is_dir($uploadDir)) {
-                        mkdir($uploadDir, 0775, true);
-                    }
+                    BlankIndexDirectory::ensure($uploadDir);
                     $filename = bin2hex(random_bytes(10)) . '.' . ($placeholderFile->guessExtension() ?? 'png');
                     $placeholderFile->move($uploadDir, $filename);
 

@@ -22,6 +22,13 @@ abstract class FormData
     /** @var array<string, string> form field => property */
     public const FIELDS = [];
 
+    /**
+     * A name must not start like a spreadsheet formula (= + @): it would sit in the lists and their
+     * exports as one (#850). A leading - stays allowed; the exports neutralise it themselves.
+     */
+    public const NOT_A_FORMULA = '/^(?![=+@])/';
+    public const NOT_A_FORMULA_MESSAGE = 'A name cannot start with =, + or @.';
+
     public static function fromRequest(Request $request): static
     {
         return static::fromArray($request->request->all());

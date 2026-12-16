@@ -46,7 +46,7 @@ final class UserImporter implements LegacyImporterInterface
 
         foreach ($rows as $row) {
             $user = $this->users->loadUserByIdentifier((string) $row['email'])
-                ?? $this->users->loadUserByIdentifier((string) $row['username']);
+                ?? $this->users->findOneByUsernameIgnoreCase((string) $row['username']);
             $isNew = !$user instanceof AdminUser;
 
             if ($isNew) {

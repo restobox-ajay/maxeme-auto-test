@@ -20,6 +20,7 @@ final class ServiceReminderTemplateData extends FormData
     #[TextField(TextTier::Name, 'name')]
     #[Assert\NotBlank(message: 'Name is required.')]
     #[Assert\Length(max: 120)]
+    #[Assert\Regex(FormData::NOT_A_FORMULA, message: FormData::NOT_A_FORMULA_MESSAGE)]
     public ?string $name = null;
 
     // #896: one line: a CR/LF in a subject is a header-injection shape at send time.

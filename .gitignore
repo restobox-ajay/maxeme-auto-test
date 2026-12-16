@@ -41,7 +41,13 @@ settings.json
 /tmp-theme
 THEME_PLAN.md
 FORMS_TEST_CHECKLIST.md
-public/uploads/
+# Uploaded files are not tracked, but every uploads folder keeps its blank index.html (#876: no
+# directory listing even where the web server would give one). The app drops one in each folder it creates.
+public/uploads/*
+!public/uploads/index.html
+!public/uploads/*/
+public/uploads/*/*
+!public/uploads/*/index.html
 NEWS_BUNDLE_PLAN.md
 API_MANAGER_REVIEW.md
 ###> phpunit/phpunit ###
