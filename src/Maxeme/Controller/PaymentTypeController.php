@@ -20,8 +20,10 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * Config › Settings › Payment Types: the invoice builder's payment methods, in list order. One
- * that invoices were paid with cannot be deleted; switch it off (Active) instead.
+ * Config › Settings › Payment Types: the invoice builder's payment methods, in list order. Task 866:
+ * a payment type is never deleted, only archived (a soft delete: Active off). An archived one is
+ * not offered on new payments, while the payments already made with it keep it and the Payment
+ * Report still lists it. Restore turns it back on.
  *
  * @extends AbstractSettingsListController<PaymentType>
  */
@@ -54,11 +56,27 @@ final class PaymentTypeController extends AbstractSettingsListController
         return $this->update($paymentType, $request);
     }
 
-    #[Route('/{id}/delete', name: 'delete', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[Route('/{id}/archive', name: 'archive', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[RequiresPermission(Permission::SETTINGS)]
-    public function deletePaymentType(#[MapEntity] PaymentType $paymentType): JsonResponse
+    public function archivePaymentType(#[MapEntity] PaymentType $paymentType): JsonResponse
     {
-        return $this->remove($paymentType);
+        return $this->switchActive($paymentType, false);
+    }
+
+    #[Route('/{id}/restore', name: 'restore', requirements: ['id' => '\d+'], methods: ['POST'])]
+    #[RequiresPermission(Permission::SETTINGS)]
+    public function restorePaymentType(#[MapEntity] PaymentType $paymentType): JsonResponse
+    {
+        return $this->switchActive($paymentType, true);
+    }
+
+    private function switchActive(PaymentType $paymentType, bool $active): JsonResponse
+    {
+        $paymentType->setActive($active);
+        $paymentType->touch();
+        $this->entityManager->flush();
+
+        return $this->json(['message' => sprintf('%s %s.', $paymentType->getName(), $active ? 'restored' : 'archived')]);
     }
 
     protected function all(): array { return $this->paymentTypes->findAllOrdered(); }
@@ -82,12 +100,9 @@ final class PaymentTypeController extends AbstractSettingsListController
         return [];
     }
 
+    /** Never asked: a payment type is archived, not deleted (Task 866). */
     protected function inUse(object $record): ?string
     {
-        $invoices = $this->paymentTypes->countInvoices($record);
-
-        return $invoices > 0
-            ? sprintf('%d invoice%s were paid by %s. Switch it off (untick Active) instead.', $invoices, $invoices === 1 ? '' : 's', $record->getName())
-            : null;
+        return sprintf('%s cannot be deleted; archive it instead.', $record->getName());
     }
 }
