@@ -361,14 +361,19 @@ final class RepairOrderInvoicing
         return [];
     }
 
-    /** Only an invoice issued from a repair order is deleted here; a paid one is cancelled, not deleted. */
+    /** Only an invoice issued from a repair order is deleted here; one with payments is refused. */
     public function delete(Invoice $invoice): void
     {
         if (!$invoice->isIssuedFromRepairOrder()) {
             throw new \DomainException('Only an invoice issued from a repair order can be deleted here.');
         }
         if ($invoice->isPaid()) {
-            throw new \DomainException('A paid invoice cannot be deleted; set it to Cancelled instead.');
+            throw new \DomainException('A paid invoice cannot be deleted; remove its payments first, then set it to Cancelled or delete it.');
+        }
+        // Task 868: any payment (not only a fully paid invoice's) is recorded money; deleting the invoice
+        // would take it with it, so the payments are removed first, on purpose.
+        if ($this->entityManager->getRepository(\App\Maxeme\Entity\InvoicePayment::class)->count(['invoice' => $invoice]) > 0) {
+            throw new \DomainException('This invoice has payments recorded, so it cannot be deleted. Remove its payments first.');
         }
         $repairOrder = $invoice->getRepairOrder();
         $this->entityManager->remove($invoice);
