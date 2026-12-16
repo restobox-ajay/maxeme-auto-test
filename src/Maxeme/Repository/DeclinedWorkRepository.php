@@ -65,8 +65,26 @@ final class DeclinedWorkRepository extends ServiceEntityRepository
             $qb->andWhere('d.carriedTo IS NULL');
         }
         if ($search !== null && trim($search) !== '') {
-            $qb->andWhere('LOWER(d.name) LIKE :q ESCAPE \'!\' OR LOWER(c.firstName) LIKE :q ESCAPE \'!\' OR LOWER(c.lastName) LIKE :q ESCAPE \'!\'')
-                ->setParameter('q', \App\Maxeme\Listing\Like::contains(mb_strtolower(trim($search))));
+            // QA 830: "First Last" must match. The whole text may match one field (a service called
+            // "Oil change"), or every word may match some field (first name and last name apart).
+            $needle = mb_strtolower(trim($search));
+            $any = static function (string $parameter): string {
+                $matches = array_map(static fn (string $field): string => sprintf("%s LIKE :%s ESCAPE '!'", $field, $parameter), ['LOWER(d.name)', 'LOWER(c.firstName)', 'LOWER(c.lastName)']);
+
+                return '('.implode(' OR ', $matches).')';
+            };
+            $alternatives = [$any('q')];
+            $qb->setParameter('q', \App\Maxeme\Listing\Like::contains($needle));
+            $words = preg_split('/\s+/u', $needle, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            if (count($words) > 1) {
+                $all = [];
+                foreach ($words as $index => $word) {
+                    $all[] = $any('w'.$index);
+                    $qb->setParameter('w'.$index, \App\Maxeme\Listing\Like::contains($word));
+                }
+                $alternatives[] = '('.implode(' AND ', $all).')';
+            }
+            $qb->andWhere(implode(' OR ', $alternatives));
         }
 
         return $qb->orderBy('d.declinedAt', 'DESC')->addOrderBy('d.id', 'DESC')->getQuery()->getResult();
