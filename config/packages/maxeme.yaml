@@ -321,6 +321,10 @@ parameters:
               - { key: database_console, label: Database Console, route: admin_db_console, match: [admin_db_] }
               - { key: page_scripts, label: Page Scripts, route: maxeme_tech_support_page_scripts, match: [maxeme_tech_support_page_scripts] }
               - { key: system_update, label: System Update, route: admin_system_update, role: ROLE_TECH_SUPPORT, match: [admin_system_update] }
+              # The background worker's views: the Mail Queue (pending and failed async messages) and the Onboarding checklist, whose
+              # "Messenger Cron Ran In The Past Hour" check proves the one cron line is running. Both were routed but had no menu entry here.
+              - { key: mail_queue, label: Mail Queue, route: admin_messenger_queue, role: ROLE_TECH_SUPPORT, match: [admin_messenger_] }
+              - { key: onboarding, label: Onboarding, route: admin_onboarding, role: ROLE_TECH_SUPPORT, match: [admin_onboarding] }
 
 twig:
     globals:
