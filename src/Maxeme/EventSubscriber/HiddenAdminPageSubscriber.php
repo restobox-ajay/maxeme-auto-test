@@ -44,7 +44,10 @@ final class HiddenAdminPageSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $path = rtrim($event->getRequest()->getPathInfo(), '/');
+        // The router matches the path after ONE rawurldecode (UrlMatcher::match()), so compare that
+        // too: "/admin/%70ayment-terms" is "/admin/payment-terms" as far as the router is concerned.
+        // Comparing the raw string let an encoded character walk past every prefix (#814).
+        $path = rtrim(rawurldecode($event->getRequest()->getPathInfo()), '/');
         if (self::isHidden($path, $this->hidden)) {
             throw new NotFoundHttpException(sprintf('No page at "%s".', $path));
         }
