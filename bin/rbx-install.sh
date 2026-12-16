@@ -344,7 +344,8 @@ composer_install() { # composer_install <dir>
 
 # ---- app steps -------------------------------------------------------------------------------
 
-console() { (cd "$1" && shift && "$PHP" bin/console "$@" --env=prod --no-interaction); }
+# cache:clear compiles every template and needs more than the 128 MB many hosts give the command line.
+console() { (cd "$1" && shift && "$PHP" -d memory_limit=1G bin/console "$@" --env=prod --no-interaction); }
 
 # DATABASE_URL must be the SQLite file under var/ (the default); prints its path relative to the install folder.
 db_relpath() { # db_relpath <dir>
