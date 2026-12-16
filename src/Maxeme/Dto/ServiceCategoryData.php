@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Maxeme\Dto;
 
 use App\Maxeme\Enum\CategoryStatus;
+use App\Maxeme\Validation\TextField;
+use App\Maxeme\Validation\TextTier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /** The service category form (wholesale's category form, plus Colour). The controller sets the parent. */
@@ -17,6 +19,7 @@ final class ServiceCategoryData extends FormData
         'status' => 'status',
     ];
 
+    #[TextField(TextTier::Short, 'name')]
     #[Assert\NotBlank(message: 'Name is required.')]
     #[Assert\Length(max: 160)]
     public ?string $name = null;

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Dto;
 
+use App\Maxeme\Validation\TextField;
+use App\Maxeme\Validation\TextTier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /** The service reminder template form: Name, Subject, Body (HTML with tags). */
@@ -15,10 +17,13 @@ final class ServiceReminderTemplateData extends FormData
         'body' => 'body',
     ];
 
+    #[TextField(TextTier::Name, 'name')]
     #[Assert\NotBlank(message: 'Name is required.')]
     #[Assert\Length(max: 120)]
     public ?string $name = null;
 
+    // #896: one line: a CR/LF in a subject is a header-injection shape at send time.
+    #[TextField(TextTier::Short, 'subject')]
     #[Assert\NotBlank(message: 'Subject is required.')]
     #[Assert\Length(max: 255)]
     public ?string $subject = null;
