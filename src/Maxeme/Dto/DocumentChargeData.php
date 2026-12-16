@@ -7,8 +7,10 @@ namespace App\Maxeme\Dto;
 use App\Maxeme\Accounting\Money;
 use App\Maxeme\Entity\AbstractDocumentCharge;
 use App\Maxeme\Enum\DocumentChargeKind;
+use App\Maxeme\Validation\AmountTier;
 use App\Maxeme\Validation\Formatted;
 use App\Maxeme\Validation\InputRule;
+use App\Maxeme\Validation\WithinTier;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /** One custom fee or discount on the repair order or invoice page (charges[n][id|kind|label|amount]). */
@@ -26,6 +28,7 @@ final class DocumentChargeData
 
     #[Assert\NotBlank(message: 'Enter the amount.')]
     #[Formatted(InputRule::Money)]
+    #[WithinTier(AmountTier::Fee)]
     public ?string $amount = null;
 
     /**
