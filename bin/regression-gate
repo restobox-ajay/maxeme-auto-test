@@ -1,0 +1,46 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Runs every regression gate (tests/Regression/gates.php): the PHPUnit "regression" suite, then each
+ * Codeception Cest listed there. Exits non-zero if any gate fails. CI runs this on every push; run it
+ * before a deploy.
+ */
+
+$root = dirname(__DIR__);
+chdir($root);
+$gates = require $root . '/tests/Regression/gates.php';
+
+$failed = [];
+passthru(PHP_BINARY . ' vendor/bin/phpunit --testsuite regression --colors=never', $code);
+if ($code !== 0) {
+    $failed[] = 'phpunit --testsuite regression';
+}
+
+$cests = [];
+foreach ($gates as $gate) {
+    foreach ($gate['tests'] as $file) {
+        if (str_ends_with($file, 'Cest.php')) {
+            $cests[$file] = true;
+        }
+    }
+}
+foreach (array_keys($cests) as $file) {
+    // tests/Functional/FooCest.php -> suite Functional, test FooCest
+    $parts = explode('/', $file);
+    passthru(sprintf('%s vendor/bin/codecept run %s %s --no-colors', PHP_BINARY, escapeshellarg($parts[1]), escapeshellarg(basename($file, '.php'))), $code);
+    if ($code !== 0) {
+        $failed[] = $file;
+    }
+}
+
+// Test runs regenerate this tracked file; never leave it dirty.
+@exec('git checkout -q -- config/reference.php 2>/dev/null');
+
+if ($failed !== []) {
+    fwrite(STDERR, "\nREGRESSION GATE FAILED:\n  - " . implode("\n  - ", $failed) . "\n");
+    exit(1);
+}
+echo "\nAll regression gates passed (" . count($gates) . " fixed bugs).\n";

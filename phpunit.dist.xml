@@ -9,6 +9,7 @@
          failOnWarning="true"
          bootstrap="tests/bootstrap.php"
          cacheDirectory=".phpunit.cache"
+         defaultTestSuite="Project Test Suite"
 >
     <php>
         <ini name="display_errors" value="1" />
@@ -23,6 +24,68 @@
             <!-- Each modules/*Bundle ships its own tests alongside its code, not in the
                  root tests/ dir — this picks those up too, for this bundle and any future one. -->
             <directory>modules/*/tests</directory>
+        </testsuite>
+        <!-- Regression gates for fixed bugs: tests/Regression/gates.php is the source; RegressionGatesTest keeps this list in step. Run: bin/regression-gate -->
+        <testsuite name="regression">
+            <file>tests/Asset/BrowserCsvFormulaCellsJsTest.php</file>
+            <file>tests/Asset/PublicFoldersHaveABlankIndexTest.php</file>
+            <file>tests/Doctrine/TolerantDateTimeImmutableTypeTest.php</file>
+            <file>tests/EventSubscriber/BundleScreenGateSubscriberTest.php</file>
+            <file>tests/EventSubscriber/ConcurrentEditRefusedSubscriberTest.php</file>
+            <file>tests/EventSubscriber/HiddenAdminPageSubscriberTest.php</file>
+            <file>tests/EventSubscriber/InputGateSubscriberTest.php</file>
+            <file>tests/EventSubscriber/NumericRouteIdSubscriberTest.php</file>
+            <file>tests/EventSubscriber/ValidationExceptionSubscriberTest.php</file>
+            <file>tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php</file>
+            <file>tests/Maxeme/Accounting/ReportsStreamTest.php</file>
+            <file>tests/Maxeme/Concurrency/DeclinedWorkAddBackRaceTest.php</file>
+            <file>tests/Maxeme/Concurrency/IssueInvoiceRaceTest.php</file>
+            <file>tests/Maxeme/Concurrency/QuoteDecisionRaceTest.php</file>
+            <file>tests/Maxeme/Concurrency/ReminderStatusRaceTest.php</file>
+            <file>tests/Maxeme/Concurrency/RepairOrderEditTokenTest.php</file>
+            <file>tests/Maxeme/Concurrency/ServiceCategoryToggleRaceTest.php</file>
+            <file>tests/Maxeme/Concurrency/VersionGuardTest.php</file>
+            <file>tests/Maxeme/Controller/DocPrefixSettingsTest.php</file>
+            <file>tests/Maxeme/Controller/ExportLogRecordTest.php</file>
+            <file>tests/Maxeme/Controller/InvoiceRemarkTest.php</file>
+            <file>tests/Maxeme/Controller/ListFamilyParamsTest.php</file>
+            <file>tests/Maxeme/Controller/PaymentTypeControllerTest.php</file>
+            <file>tests/Maxeme/Controller/ReminderControllerTest.php</file>
+            <file>tests/Maxeme/Controller/RepairOrderBoardControllerTest.php</file>
+            <file>tests/Maxeme/Controller/ServiceSetupControllersTest.php</file>
+            <file>tests/Maxeme/Controller/SettingsControllerTest.php</file>
+            <file>tests/Maxeme/Dto/StaffAccountRequestTest.php</file>
+            <file>tests/Maxeme/Listing/ListPageClampTest.php</file>
+            <file>tests/Maxeme/Listing/ListQueryTest.php</file>
+            <file>tests/Maxeme/Repository/DeclinedWorkSearchTest.php</file>
+            <file>tests/Maxeme/Security/OwnProfileAccessTest.php</file>
+            <file>tests/Maxeme/Service/AppointmentEditRulesTest.php</file>
+            <file>tests/Maxeme/Service/DashboardOwedTest.php</file>
+            <file>tests/Maxeme/Service/InvoiceAccountingGuardsTest.php</file>
+            <file>tests/Maxeme/Service/InvoiceCustomNumberAheadTest.php</file>
+            <file>tests/Maxeme/Service/InvoiceDeleteWithPaymentsTest.php</file>
+            <file>tests/Maxeme/Service/InvoiceKeepsItsRatesTest.php</file>
+            <file>tests/Maxeme/Service/InvoiceReductionBelowPaymentsTest.php</file>
+            <file>tests/Maxeme/Service/IssuedInvoiceEditTest.php</file>
+            <file>tests/Maxeme/Service/PaymentTypeArchiveTest.php</file>
+            <file>tests/Maxeme/Service/RepairOrderLockRuleTest.php</file>
+            <file>tests/Maxeme/Service/RepairOrderMoveBackClearsDoneTest.php</file>
+            <file>tests/Maxeme/Service/RepairOrderWriterLimitsTest.php</file>
+            <file>tests/Maxeme/Service/ServiceCategoryDeleteTest.php</file>
+            <file>tests/Maxeme/Service/TaxClassCodeIsNotRenamedWhileInUseTest.php</file>
+            <file>tests/Maxeme/Settings/AdminEmailSettingsTest.php</file>
+            <file>tests/Maxeme/Validation/AmountTierTest.php</file>
+            <file>tests/Maxeme/Validation/NoFormulaNamesTest.php</file>
+            <file>tests/Maxeme/Validation/RowLimitsTest.php</file>
+            <file>tests/Maxeme/Validation/TextTest.php</file>
+            <file>tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php</file>
+            <file>tests/Regression/RegressionGatesTest.php</file>
+            <file>tests/Repository/AdminUserRepositoryLoginTest.php</file>
+            <file>tests/Security/AdminLoginThrottlingTest.php</file>
+            <file>tests/Security/MethodOverrideIsOffTest.php</file>
+            <file>tests/Upload/UploadTooLargeTest.php</file>
+            <file>tests/Validation/DateBoundsTest.php</file>
+            <file>tests/Validation/DateRangeOnDtosTest.php</file>
         </testsuite>
     </testsuites>
 
