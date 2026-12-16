@@ -17,13 +17,15 @@ use Symfony\Component\Routing\Attribute\Route;
 final class SystemController extends AbstractAdminController
 {
     /**
-     * #426: a prelaunch checklist, accessible to every admin (unlike Error Log/Database
-     * Console/Mail Queue, which stay Tech-Support-only). Every item comes from
+     * #426: a prelaunch checklist. Tech Support only for now (Ken, 2026-12-15), like Error Log/Database
+     * Console/Mail Queue. Every item comes from
      * OnboardingChecklistService — see OnboardingCheckInterface's docblock for how to add one.
      */
     #[Route('/onboarding', name: 'admin_onboarding', methods: ['GET'])]
     public function onboarding(OnboardingChecklistService $onboardingChecklist): Response
     {
+        $this->denyAccessUnlessGranted('ROLE_TECH_SUPPORT');
+
         return $this->render('admin/system/onboarding.html.twig', [
             'checks' => $onboardingChecklist->run(),
         ]);

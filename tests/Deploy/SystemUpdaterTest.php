@@ -93,6 +93,10 @@ final class SystemUpdaterTest extends TestCase
         self::assertSame('bash ' . $script . " 'update' --dir " . escapeshellarg($dir) . ' >/dev/null 2>&1 &', $this->updater()->launchLine('update'));
         self::assertSame('bash ' . $script . " 'rollback' --dir " . escapeshellarg($dir) . ' >/dev/null 2>&1 &', $this->updater()->launchLine('rollback'));
         self::assertSame('/opt/php83/bin/php ' . $script . " 'check' >/dev/null 2>&1 &", $this->updater('/opt/php83/bin/php {script} {mode}')->launchLine('check'));
+
+        // The Override checkbox: the literal --force-dirty goes after the command, for an update only.
+        self::assertSame('bash ' . $script . " 'update' --dir " . escapeshellarg($dir) . ' --force-dirty >/dev/null 2>&1 &', $this->updater()->launchLine('update', true));
+        self::assertSame('bash ' . $script . " 'rollback' --dir " . escapeshellarg($dir) . ' >/dev/null 2>&1 &', $this->updater()->launchLine('rollback', true));
     }
 
     /** The owner (2026-11-18: "force dirty is fine"): a launch command may carry --force-dirty; the wrapper stays the exec form. */

@@ -200,17 +200,21 @@ class SystemUpdater
     }
 
     /** The command with its placeholders filled in; each value is escapeshellarg'ed, the mode is whitelisted. */
-    private function command(string $mode): string
+    private function command(string $mode, bool $forceDirty = false): string
     {
         if (!\in_array($mode, [...self::MODES, 'check'], true)) {
             throw new \InvalidArgumentException('Unknown mode.');
         }
 
-        return strtr($this->launchTemplate, [
+        $command = strtr($this->launchTemplate, [
             '{script}' => escapeshellarg($this->installerPath()),
             '{mode}' => escapeshellarg($mode),
             '{dir}' => escapeshellarg($this->dir),
         ]);
+
+        // The Override checkbox on the page: update over uncommitted changes (they are not carried over; they stay in <dir>.previous).
+        // A fixed literal flag after the command, never anything the browser sent; only ever for an update.
+        return $forceDirty && $mode === 'update' ? $command . ' --force-dirty' : $command;
     }
 
     /**
@@ -218,13 +222,13 @@ class SystemUpdater
      *
      * @throws \RuntimeException when the template is refused
      */
-    public function launchLine(string $mode): string
+    public function launchLine(string $mode, bool $forceDirty = false): string
     {
         if (($problem = self::templateProblem($this->launchTemplate)) !== null) {
             throw new \RuntimeException($problem);
         }
 
-        return $this->command($mode) . self::DETACH;
+        return $this->command($mode, $forceDirty) . self::DETACH;
     }
 
     /**
@@ -234,7 +238,7 @@ class SystemUpdater
      *
      * @throws \RuntimeException when it cannot start (the reason is the message); that attempt is audited as a failure
      */
-    public function start(string $mode): void
+    public function start(string $mode, bool $forceDirty = false): void
     {
         if (!\in_array($mode, self::MODES, true)) {
             throw new \InvalidArgumentException('Unknown mode.');
@@ -248,13 +252,13 @@ class SystemUpdater
             if ($this->isActive()) {
                 throw new \RuntimeException('An update is already running.');
             }
-            exec($this->launchLine($mode));
+            exec($this->launchLine($mode, $forceDirty));
         } catch (\RuntimeException $e) {
             $this->auditLogger->log('system', 'SystemUpdate', null, $action, 'Refused: ' . $e->getMessage());
 
             throw $e;
         }
-        $this->auditLogger->log('system', 'SystemUpdate', null, $action, ucfirst($mode) . ' started from ' . $this->currentLabel());
+        $this->auditLogger->log('system', 'SystemUpdate', null, $action, ucfirst($mode) . ' started from ' . $this->currentLabel() . ($forceDirty && $mode === 'update' ? ' (override: local changes on the server ignored)' : ''));
     }
 
     /**

@@ -24,7 +24,7 @@
             Check Update asks GitHub whether the main branch has a new commit (read-only). Update Now fetches that commit, tries it on a
             copy of the database while the site stays up, then switches over in a short maintenance window (this page answers 503 for
             that minute too, then carries on). A failed update rolls itself back. If the server's code has local changes, the update
-            refuses; fix those over SSH.
+            refuses and lists the files under Last run; tick Override to ignore them, or fix them over SSH.
         </p>
 
         {% if problem %}
@@ -42,6 +42,11 @@
                                 onclick="return confirm('Roll back to {{ previous|e('js') }}? Data saved since the last update is lost.');">Roll back to {{ previous }}</button>
                     {% endif %}
                 </div>
+                <label class="update-override" style="display:flex;gap:6px;align-items:center;margin-top:10px;">
+                    <input type="checkbox" name="force_dirty" value="1">
+                    Override: ignore local changes on the server and pull the repository anyway
+                </label>
+                <p class="muted" style="margin:4px 0 0;">Only for Update Now. The changed files are not carried over; they stay in the previous code folder.</p>
             </form>
         {% endif %}
 
