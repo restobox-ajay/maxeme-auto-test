@@ -14,7 +14,7 @@ use Doctrine\Migrations\AbstractMigration;
  * Existing rows take what their class says today (LineTax: a missing or unknown class is taxed both), which
  * is what every stored total was last calculated with.
  */
-final class Version20261216090000 extends AbstractMigration
+final class Version20261216120000 extends AbstractMigration
 {
     use SqliteMigrationIntrospection;
 

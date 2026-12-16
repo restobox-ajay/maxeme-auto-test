@@ -8,7 +8,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 
 /**
- * Version20261216090000 freezes what each repair order service and line is taxed by. Rows that already
+ * Version20261216120000 freezes what each repair order service and line is taxed by. Rows that already
  * exist take what their Tax Class says today (a missing or unknown class is taxed both, as LineTax
  * does), so no stored total changes. Replayed against a real database for the reason InvoiceBackfillTest
  * gives: the behaviour is in the SQL, and the migrations are never run by the SchemaTool-built suites.
@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
 final class RepairOrderTaxesFrozenBackfillTest extends TestCase
 {
     private const PREVIOUS_VERSION = 'DoctrineMigrations\Version20261205120000';
-    private const VERSION_UNDER_TEST = 'DoctrineMigrations\Version20261216090000';
+    private const VERSION_UNDER_TEST = 'DoctrineMigrations\Version20261216120000';
 
     private static ?string $databaseFile = null;
 
