@@ -6,6 +6,7 @@ namespace App\Validation\Constraint;
 
 use App\Entity\ProductCategory;
 use App\Entity\ProductCore;
+use App\Service\UploadLimit;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
@@ -32,10 +33,20 @@ final class ValidProductRequestValidator extends ConstraintValidator
 
         $hasBadMime = false;
         $hasTooLarge = false;
+        $hasUploadFailed = false;
         foreach ($constraint->images as $imageFile) {
+            // QA 874: PHP refused it for its size (never reached the app as a file): too large, not "a bad type".
+            if (!$imageFile->isValid()) {
+                if (UploadLimit::exceededPhpLimit($imageFile)) {
+                    $hasTooLarge = true;
+                } else {
+                    $hasUploadFailed = true;
+                }
+                continue;
+            }
             if (!in_array($imageFile->getMimeType(), self::ALLOWED_IMAGE_MIMES, true)) {
                 $hasBadMime = true;
-            } elseif ($imageFile->getSize() > self::MAX_IMAGE_SIZE_BYTES) {
+            } elseif ($imageFile->getSize() > UploadLimit::maxBytes(self::MAX_IMAGE_SIZE_BYTES)) {
                 $hasTooLarge = true;
             }
         }
@@ -43,7 +54,10 @@ final class ValidProductRequestValidator extends ConstraintValidator
             $this->context->buildViolation('Each image must be a JPG, PNG, WebP, or GIF file.')->atPath('images')->addViolation();
         }
         if ($hasTooLarge) {
-            $this->context->buildViolation('Each image must be smaller than 5 MB.')->atPath('images')->addViolation();
+            $this->context->buildViolation(sprintf('Each image must be smaller than %s.', UploadLimit::maxLabel(self::MAX_IMAGE_SIZE_BYTES)))->atPath('images')->addViolation();
+        }
+        if ($hasUploadFailed) {
+            $this->context->buildViolation('An image did not upload completely. Please choose it again.')->atPath('images')->addViolation();
         }
 
         if ($value === '') {

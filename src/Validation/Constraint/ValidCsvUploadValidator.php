@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Validation\Constraint;
 
+use App\Service\UploadLimit;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -21,6 +22,14 @@ final class ValidCsvUploadValidator extends ConstraintValidator
 
         if ($value !== null && !$value instanceof UploadedFile) {
             throw new UnexpectedValueException($value, UploadedFile::class);
+        }
+
+        // QA 874: a file above PHP's limits says it is too big, with the limit, not "not a valid CSV".
+        if ($value instanceof UploadedFile && UploadLimit::exceededPhpLimit($value)) {
+            $this->context->buildViolation(UploadLimit::tooBigMessage('That CSV file'))
+                ->atPath('csv_file')->addViolation();
+
+            return;
         }
 
         if (!$value instanceof UploadedFile || !$value->isValid()) {
