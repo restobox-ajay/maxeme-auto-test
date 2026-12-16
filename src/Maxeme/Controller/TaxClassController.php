@@ -81,6 +81,15 @@ final class TaxClassController extends AbstractSettingsListController
             return ['code' => sprintf('The code %s is already used by %s.', strtoupper((string) $data->code), $taken->getName())];
         }
 
+        // Products, services, labour and fees point at a class by its code: renaming one in use would orphan them
+        // (an unknown code is taxed GST + PST), so a code in use is never changed.
+        if ($record->getId() !== null && strtoupper(trim((string) $data->code)) !== $record->getCode()) {
+            $uses = $this->taxClasses->describeUses($record);
+            if ($uses !== '') {
+                return ['code' => sprintf('%s is used by %s, so its code cannot be changed. Give them another tax class first.', $record->getName(), $uses)];
+            }
+        }
+
         $rates = $data->rateIds !== [] ? $this->taxRates->findBy(['id' => $data->rateIds]) : [];
         if (count($rates) !== count(array_unique($data->rateIds))) {
             return ['rateIds' => 'Choose the taxes from the list.'];
