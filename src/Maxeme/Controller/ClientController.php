@@ -111,17 +111,16 @@ final class ClientController extends AbstractMaxemeController
 
     #[Route('', name: 'create', methods: ['POST'])]
     #[RequiresPermission(Permission::PEOPLE_EDIT)]
-    public function create(Request $request, RecordRules $rules, EntityManagerInterface $entityManager): Response
+    public function create(Request $request, RecordRules $rules): Response
     {
         $data = ClientData::fromRequest($request);
         $data->sharedPhoneOk = $request->request->getBoolean('shared_phone_ok');
         $errors = $this->records->validate($data);
-        // #936: the duplicate check and the insert run under one write lock, so two saves of the same form at once
-        // cannot both pass the check and both insert.
-        $connection = $entityManager->getConnection();
-        $ownsTransaction = $errors === [] && !$connection->isTransactionActive();
-        if ($ownsTransaction) {
-            $connection->executeStatement('BEGIN IMMEDIATE');
+        // #936: the duplicate check and the insert run one request at a time, so two saves of the same form at once
+        // cannot both pass the check and both insert. (Not BEGIN IMMEDIATE: Doctrine's flush starts its own transaction.)
+        $lock = @fopen(sys_get_temp_dir() . '/maxeme-client-create-' . md5(__DIR__) . '.lock', 'c');
+        if ($lock !== false) {
+            flock($lock, LOCK_EX);
         }
         try {
             if ($errors === [] && ($duplicate = $rules->clientDuplicate($data)) !== null) {
@@ -130,15 +129,11 @@ final class ClientController extends AbstractMaxemeController
             if ($errors === []) {
                 $this->records->save($client = new Client(), $data);
             }
-            if ($ownsTransaction) {
-                $connection->executeStatement('COMMIT');
+        } finally {
+            if ($lock !== false) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
             }
-        } catch (\Throwable $exception) {
-            if ($ownsTransaction) {
-                $connection->executeStatement('ROLLBACK');
-            }
-
-            throw $exception;
         }
         if ($errors !== []) {
             $this->flashErrors($errors);
