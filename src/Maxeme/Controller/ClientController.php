@@ -111,21 +111,40 @@ final class ClientController extends AbstractMaxemeController
 
     #[Route('', name: 'create', methods: ['POST'])]
     #[RequiresPermission(Permission::PEOPLE_EDIT)]
-    public function create(Request $request, RecordRules $rules): Response
+    public function create(Request $request, RecordRules $rules, EntityManagerInterface $entityManager): Response
     {
         $data = ClientData::fromRequest($request);
         $data->sharedPhoneOk = $request->request->getBoolean('shared_phone_ok');
         $errors = $this->records->validate($data);
-        if ($errors === [] && ($duplicate = $rules->clientDuplicate($data)) !== null) {
-            $errors['email'] = $duplicate;
+        // #936: the duplicate check and the insert run under one write lock, so two saves of the same form at once
+        // cannot both pass the check and both insert.
+        $connection = $entityManager->getConnection();
+        $ownsTransaction = $errors === [] && !$connection->isTransactionActive();
+        if ($ownsTransaction) {
+            $connection->executeStatement('BEGIN IMMEDIATE');
+        }
+        try {
+            if ($errors === [] && ($duplicate = $rules->clientDuplicate($data)) !== null) {
+                $errors['email'] = $duplicate;
+            }
+            if ($errors === []) {
+                $this->records->save($client = new Client(), $data);
+            }
+            if ($ownsTransaction) {
+                $connection->executeStatement('COMMIT');
+            }
+        } catch (\Throwable $exception) {
+            if ($ownsTransaction) {
+                $connection->executeStatement('ROLLBACK');
+            }
+
+            throw $exception;
         }
         if ($errors !== []) {
             $this->flashErrors($errors);
 
             return $this->redirectBack($request, 'maxeme_client_index');
         }
-
-        $this->records->save($client = new Client(), $data);
 
         // Created from Choose a client (mockup 258fdc2): carry on to what was being made, for this client;
         // "Save and add vehicle" (mockup 8b7138d) adds a vehicle first, then carries on.
