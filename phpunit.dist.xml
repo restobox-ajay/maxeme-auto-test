@@ -89,7 +89,9 @@
             <file>tests/Security/MethodOverrideIsOffTest.php</file>
             <file>tests/Upload/UploadTooLargeTest.php</file>
             <file>tests/Validation/DateBoundsTest.php</file>
+            <file>tests/Validation/DateParseSitesTest.php</file>
             <file>tests/Validation/DateRangeOnDtosTest.php</file>
+            <file>tests/Validation/StrictDateTest.php</file>
         </testsuite>
     </testsuites>
 

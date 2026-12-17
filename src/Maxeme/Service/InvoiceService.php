@@ -22,6 +22,7 @@ use App\Maxeme\Entity\ServiceItem;
 use App\Maxeme\Entity\Vehicle;
 use App\Maxeme\Repository\InvoiceRepository;
 use App\Maxeme\Schedule\ScheduleSettings;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use App\Maxeme\Enum\MileageUnit;
 use Symfony\Component\PropertyAccess\PropertyAccess;
@@ -72,7 +73,8 @@ final class InvoiceService
 
         // Status, payment method and amount are the payments' (InvoicePayments::sync()), not the form's.
         $invoice->setLastModified(match (true) {
-            $data->invoiceDate !== null => \DateTimeImmutable::createFromFormat(InvoiceData::DATE_FORMAT, $data->invoiceDate, $this->schedule->timezone())
+            $data->invoiceDate !== null => (StrictDate::parse($data->invoiceDate, InvoiceData::DATE_FORMAT, $this->schedule->timezone(), false)
+                ?? throw new \DomainException('Enter the invoice date as mm/dd/yyyy hh:mm am.'))
                 ->setTimezone(new \DateTimeZone('UTC')),
             $invoice->isPaid() => $invoice->getLastModified() ?? new \DateTimeImmutable(),
             default => $invoice->getLastModified(),

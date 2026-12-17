@@ -10,6 +10,7 @@ use App\Maxeme\Enum\AppointmentType;
 use App\Maxeme\Schedule\ScheduleSettings;
 use App\Validation\Constraint\ValidDateRange;
 use App\Validation\MaxInterval;
+use App\Validation\StrictDate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -96,9 +97,9 @@ final class AppointmentData
         if ($this->vehicleId === null && $this->appointmentType()->needsVehicle()) {
             $context->buildViolation(sprintf('Choose the vehicle: a %s appointment needs one.', $this->appointmentType()->label()))->atPath('vehicleId')->addViolation();
         }
-        $start = $this->start !== null ? \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $this->start) : false;
-        $end = $this->end !== null ? \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $this->end) : false;
-        if ($start !== false && $end !== false) {
+        $start = $this->start !== null ? StrictDate::dateTime($this->start) : null;
+        $end = $this->end !== null ? StrictDate::dateTime($this->end) : null;
+        if ($start !== null && $end !== null) {
             $seconds = $end->getTimestamp() - $start->getTimestamp();
             if (!MaxInterval::appointment()->allows($seconds)) {
                 $context->buildViolation('The duration must be between 0.5 and 24 hours.')->atPath('end')->addViolation();

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace InventoryDepthBundle\Command;
 
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use InventoryDepthBundle\Entity\InventoryDetail;
 use InventoryDepthBundle\Entity\InventoryLot;
@@ -67,11 +68,10 @@ final class ExpireLotsCommand extends Command
         $io = new SymfonyStyle($input, $output);
 
         $asOfRaw = $input->getOption('as-of');
-        try {
-            $today = \is_string($asOfRaw) && $asOfRaw !== ''
-                ? new \DateTimeImmutable($asOfRaw)
-                : new \DateTimeImmutable();
-        } catch (\Exception) {
+        $today = \is_string($asOfRaw) && $asOfRaw !== ''
+            ? StrictDate::parseLoose($asOfRaw)
+            : new \DateTimeImmutable();
+        if ($today === null) {
             $io->error('--as-of must be a date this machine understands, e.g. 2026-08-21.');
 
             return Command::INVALID;

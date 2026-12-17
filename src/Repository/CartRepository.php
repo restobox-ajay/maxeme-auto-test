@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\Cart;
+use App\Validation\StrictDate;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -59,10 +60,10 @@ class CartRepository extends ServiceEntityRepository
             $qb->andWhere('cart.holdExpiresAt IS NULL');
         }
         if (($filters['updatedFrom'] ?? '') !== '') {
-            $from = \DateTimeImmutable::createFromFormat('!Y-m-d', $filters['updatedFrom']);
+            $from = StrictDate::date((string) $filters['updatedFrom']);
 
             // A date the browser did not produce is not a date: ignored rather than guessed at.
-            if ($from instanceof \DateTimeImmutable) {
+            if ($from !== null) {
                 $qb->andWhere('cart.updatedAt >= :updatedFrom')->setParameter('updatedFrom', $from);
             }
         }

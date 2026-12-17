@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Legacy;
 
+use App\Validation\StrictDate;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
@@ -73,7 +74,11 @@ final class LegacyTableCopier
 
         foreach ($localDateTimeColumns as $column) {
             if (is_string($row[$column] ?? null) && $row[$column] !== '') {
-                $row[$column] = (new \DateTimeImmutable($row[$column], $this->legacyZone))
+                // Strict (#930): an impossible legacy stamp ("2019-02-30 10:00:00") stops the copy with the
+                // table and column named, instead of being quietly stored as another day.
+                $local = StrictDate::parseLoose($row[$column], ['!Y-m-d H:i:s', '!Y-m-d H:i', '!Y-m-d'], $this->legacyZone, false)
+                    ?? throw new \UnexpectedValueException(sprintf('Legacy column %s holds "%s", which is not a date and time.', $column, $row[$column]));
+                $row[$column] = $local
                     ->setTimezone(new \DateTimeZone('UTC'))
                     ->format('Y-m-d H:i:s');
             }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Twig;
 
+use App\Validation\StrictDate;
 use Twig\Extension\AbstractExtension;
 use Twig\TwigFilter;
 
@@ -46,7 +47,8 @@ final class CalendarDateExtension extends AbstractExtension
 
         // The `|` resets the parsed time to midnight, so a format string carrying one cannot pick
         // up whatever the current clock happens to read.
-        $parsed = \DateTimeImmutable::createFromFormat('Y-m-d|', $date, new \DateTimeZone('UTC'));
+        // Strict (#930): "2027-12-32" is shown as typed, not as January 1st of the next year.
+        $parsed = StrictDate::parse($date, 'Y-m-d|', new \DateTimeZone('UTC'));
 
         return $parsed instanceof \DateTimeImmutable ? $parsed->format($format) : $date;
     }

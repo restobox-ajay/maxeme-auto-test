@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Validation\StrictDate;
 use Symfony\Component\Clock\ClockInterface;
 
 /**
@@ -97,8 +98,8 @@ final class BusinessDate
     public function momentForLocalDate(string $date): ?\DateTimeImmutable
     {
         $zone = $this->settings->timezone();
-        $day = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($date), $zone);
-        if ($day === false || $day->format('Y-m-d') !== trim($date)) {
+        $day = StrictDate::date($date, $zone);
+        if ($day === null) {
             return null;
         }
 

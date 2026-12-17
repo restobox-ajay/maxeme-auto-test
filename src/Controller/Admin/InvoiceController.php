@@ -58,6 +58,7 @@ use App\Service\SalesDocumentLineWarnings;
 use App\Service\SalesDocumentMoney;
 use App\Service\TextInput;
 use App\Service\Uom\LineDenomination;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use FeeBundle\Fee\FeeCalculatorResolver;
 use PaymentBundle\Payment\PaymentMethodResolver;
@@ -2072,11 +2073,7 @@ final class InvoiceController extends AbstractAdminController
             return null;
         }
 
-        try {
-            return (new \DateTimeImmutable($value))->format('Y-m-d');
-        } catch (\Exception) {
-            return null;
-        }
+        return StrictDate::parseLoose($value)?->format('Y-m-d');
     }
 
     /** Money as the columns store it: two decimals, point separator, no thousands mark. */
@@ -3131,11 +3128,11 @@ final class InvoiceController extends AbstractAdminController
     {
         $raw = trim((string) $request->request->get('received_at', ''));
 
-        try {
-            return $raw === '' ? new \DateTimeImmutable('today') : new \DateTimeImmutable($raw);
-        } catch (\Exception) {
-            throw new \DomainException(sprintf('%s is not a date this can read.', $raw));
+        if ($raw === '') {
+            return new \DateTimeImmutable('today');
         }
+
+        return StrictDate::parseLoose($raw) ?? throw new \DomainException(sprintf('%s is not a date this can read.', $raw));
     }
 
     /**

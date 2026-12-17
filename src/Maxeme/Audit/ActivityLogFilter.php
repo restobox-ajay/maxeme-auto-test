@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Maxeme\Audit;
 
 use App\Maxeme\Listing\ListQuery;
+use App\Validation\StrictDate;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -70,8 +71,6 @@ final class ActivityLogFilter
 
     private static function date(string $value): ?\DateTimeImmutable
     {
-        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', trim($value));
-
-        return $date !== false ? $date : null;
+        return StrictDate::date($value);
     }
 }

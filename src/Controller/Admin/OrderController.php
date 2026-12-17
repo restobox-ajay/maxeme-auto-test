@@ -10,6 +10,7 @@ use App\Contract\Tax\TaxContext;
 use App\Contract\Tax\TaxLine;
 use App\Entity\AbstractDocumentAddress;
 use App\Entity\Company;
+use App\Validation\StrictDate;
 use FeeBundle\Fee\FeeCalculatorResolver;
 use PaymentBundle\Payment\PaymentMethodResolver;
 use App\Entity\CompanyAddress;
@@ -2618,9 +2619,7 @@ final class OrderController extends AbstractAdminController
             return null;
         }
 
-        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $raw);
-
-        return $parsed === false ? null : $parsed;
+        return StrictDate::date($raw);
     }
 
     private function lineProductId(array $line): int

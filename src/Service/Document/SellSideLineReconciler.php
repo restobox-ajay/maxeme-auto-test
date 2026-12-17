@@ -16,6 +16,7 @@ use App\Service\SalesDocumentLineWarnings;
 use App\Service\SalesDocumentMoney;
 use App\Service\TextInput;
 use App\Service\Uom\LineDenomination;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -380,9 +381,7 @@ class SellSideLineReconciler
             return null;
         }
 
-        $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d', $raw);
-
-        return $parsed === false ? null : $parsed;
+        return StrictDate::date($raw);
     }
 
     private function nullableLotId(mixed $value): ?int

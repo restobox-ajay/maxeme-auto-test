@@ -22,6 +22,7 @@ use App\Event\CreditMemoIssuedEvent;
 use App\Service\CreditMemoNumberGenerator;
 use App\Service\DocumentActorResolver;
 use App\Service\Inventory\CreditMemoRestockResolver;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -972,11 +973,7 @@ final class CreditMemoController extends AbstractAdminController
             return null;
         }
 
-        try {
-            return new \DateTimeImmutable($raw);
-        } catch (\Exception) {
-            throw new \DomainException(sprintf('%s is not a date this can read.', $raw));
-        }
+        return StrictDate::parseLoose($raw) ?? throw new \DomainException(sprintf('%s is not a date this can read.', $raw));
     }
 
     private function nullableText(mixed $value): ?string

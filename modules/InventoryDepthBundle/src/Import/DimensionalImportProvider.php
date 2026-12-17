@@ -12,6 +12,7 @@ use App\Entity\ProductCore;
 use App\Entity\ProductInventory;
 use App\Entity\Warehouse;
 use App\Repository\TrackingPolicyRepository;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use InventoryDepthBundle\Entity\InventoryDetail;
 use InventoryDepthBundle\Entity\InventoryLot;
@@ -346,13 +347,10 @@ final class DimensionalImportProvider implements DimensionalImportProviderInterf
             return new \DateTimeImmutable(self::UNKNOWN_EXPIRY);
         }
 
-        try {
-            return new \DateTimeImmutable($given);
-        } catch (\Exception) {
-            // An unparseable date is an unknown date, not a failed row. The sentinel makes it
-            // greppable, which is the whole point — the admin's worklist is one filter.
-            return new \DateTimeImmutable(self::UNKNOWN_EXPIRY);
-        }
+        // An unparseable or impossible date ("2027-02-30" would otherwise become Mar 2) is an unknown
+        // date, not a failed row. The sentinel makes it greppable, which is the whole point — the
+        // admin's worklist is one filter.
+        return StrictDate::parseLoose($given) ?? new \DateTimeImmutable(self::UNKNOWN_EXPIRY);
     }
 
     /**
@@ -372,11 +370,7 @@ final class DimensionalImportProvider implements DimensionalImportProviderInterf
             return null;
         }
 
-        try {
-            return new \DateTimeImmutable($given);
-        } catch (\Exception) {
-            return null;
-        }
+        return StrictDate::parseLoose($given);
     }
 
     /**

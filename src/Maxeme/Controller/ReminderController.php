@@ -27,6 +27,7 @@ use App\Maxeme\Security\Permission;
 use App\Maxeme\Service\RecordWriter;
 use App\Maxeme\Service\ReminderGenerator;
 use App\Service\BusinessDate;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use App\Maxeme\Validation\Text;
@@ -148,8 +149,15 @@ final class ReminderController extends AbstractMaxemeController
                 $errors['vehicleId'] = 'Choose one of the client\'s vehicles.';
             }
 
-            if ($errors === []) {
-                $day = $businessDate->localDayRangeUtc(new \DateTimeImmutable($data->reminderDate))[0];
+            // The DTO's Date constraint is strict; this is the same check again, so a date that got past it
+            // can never reach the constructor below as a 500 or a rolled-over day (#930).
+            $reminderDay = StrictDate::date($data->reminderDate);
+            if ($errors === [] && $reminderDay === null) {
+                $errors['reminderDate'] = 'Enter a valid date.';
+            }
+
+            if ($errors === [] && $reminderDay !== null) {
+                $day = $businessDate->localDayRangeUtc($reminderDay)[0];
                 $entityManager->persist(new Reminder($client, $vehicle, null, $data->note, $day));
                 $entityManager->flush();
                 $this->addFlash('success', sprintf('Reminder added for %s.', $client->getFullName()));

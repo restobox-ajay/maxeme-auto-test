@@ -249,4 +249,8 @@ return [
         'tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php',
         'tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php',
     ]],
+    930 => ['title' => "Impossible dates rolled over / 500", 'tests' => [
+        'tests/Validation/DateParseSitesTest.php',
+        'tests/Validation/StrictDateTest.php',
+    ]],
 ];

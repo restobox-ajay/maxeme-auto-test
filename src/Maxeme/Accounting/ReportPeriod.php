@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Maxeme\Accounting;
 
 use App\Maxeme\Validation\Param;
+use App\Validation\StrictDate;
 use Symfony\Component\HttpFoundation\Request;
 
 /**
@@ -99,8 +100,6 @@ final class ReportPeriod
 
     private static function date(string $value, \DateTimeZone $timezone): ?\DateTimeImmutable
     {
-        $date = \DateTimeImmutable::createFromFormat('!' . self::FORMAT, trim($value), $timezone);
-
-        return $date !== false && $date->format(self::FORMAT) === trim($value) ? $date : null;
+        return StrictDate::parse(trim($value), '!' . self::FORMAT, $timezone);
     }
 }

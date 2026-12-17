@@ -14,6 +14,7 @@ use App\Repository\BundleStatusRepository;
 use App\Service\Document\DocumentLockService;
 use App\Service\DocumentActorResolver;
 use App\Service\RegionSeedData;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use ProcurementBundle\Billing\OverBillingGuard;
 use ProcurementBundle\Contract\Purchase\PurchaseChargeLine;
@@ -1062,11 +1063,11 @@ final class VendorBillController extends AbstractProcurementController
     {
         $raw = trim((string) $request->request->get('paid_at', ''));
 
-        try {
-            return $raw === '' ? new \DateTimeImmutable('today') : new \DateTimeImmutable($raw);
-        } catch (\Exception) {
-            throw new \DomainException(sprintf('%s is not a date this can read.', $raw));
+        if ($raw === '') {
+            return new \DateTimeImmutable('today');
         }
+
+        return StrictDate::parseLoose($raw) ?? throw new \DomainException(sprintf('%s is not a date this can read.', $raw));
     }
 
     /**

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Validation\Constraint;
 
+use App\Validation\StrictDate;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
 use Symfony\Component\Validator\Exception\UnexpectedTypeException;
@@ -37,10 +38,12 @@ final class ValidNewsPostRequestValidator extends ConstraintValidator
             return;
         }
 
-        try {
-            $value['published_at'] = new \DateTimeImmutable($publishedAtRaw);
-        } catch (\Exception) {
+        $publishedAt = StrictDate::parseLoose($publishedAtRaw);
+        if ($publishedAt === null) {
             $this->context->buildViolation('Invalid published date.')->atPath('published_at')->addViolation();
+
+            return;
         }
+        $value['published_at'] = $publishedAt;
     }
 }

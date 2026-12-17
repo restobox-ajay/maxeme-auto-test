@@ -19,6 +19,7 @@ use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Enum\ServiceLineType;
 use App\Maxeme\Enum\ServiceReminderQueueStatus;
 use App\Maxeme\Enum\WorkStatus;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Twig\Attribute\AsTwigFunction;
@@ -320,11 +321,9 @@ final class HistorySentence
         if (!\is_string($value) || preg_match('/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}(:\d{2})?/', $value) !== 1) {
             return null;
         }
-        try {
-            return (new \DateTimeImmutable($value, new \DateTimeZone('UTC')))->setTimezone(new \DateTimeZone($this->timezone))->format('m/d/Y g:i A');
-        } catch (\Exception) {
-            return null;
-        }
+        $moment = StrictDate::parseLoose($value, [], new \DateTimeZone('UTC'));
+
+        return $moment?->setTimezone(new \DateTimeZone($this->timezone))->format('m/d/Y g:i A');
     }
 
     /** "RepairOrderJob#12" → that record's name now, or null when it is gone or has none. */
