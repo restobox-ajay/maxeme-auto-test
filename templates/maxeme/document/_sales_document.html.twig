@@ -3,7 +3,7 @@
    GST and PST apart, and the Grand Total. Vars: document. #}
 {% import 'maxeme/_macros.html.twig' as mx %}
 {% set isInvoice = document.kind.value == 'invoice' %}
-<div class="invoice-document">
+<div class="invoice-document{{ isInvoice ? '' : ' quote-document' }}">
     {% include 'maxeme/invoice/_band.html.twig' with { label: isInvoice ? 'INVOICE / 發票' : 'QUOTE / 報價單' } only %}
     <div class="invoice-body">
         {% embed 'maxeme/document/_header.html.twig' with { vehicle: { name: document.vehicleName, mileage: document.mileage, mileageOut: document.mileageOut, mileageUnit: document.mileageUnit, license: document.vehicleLicense, vin: document.vehicleVin } } %}

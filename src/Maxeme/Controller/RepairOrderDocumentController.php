@@ -296,6 +296,8 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             'quoteDecision' => $kind === DocumentKind::Quote ? [
                 'open' => $repairOrder->isQuoteOpen() || $repairOrder->hasAddedWorkPending(),
                 'added' => $repairOrder->hasAddedWorkPending(),
+                // MA-037: a checked-in car is already In Progress and stays there when approved.
+                'atEstimate' => $repairOrder->isAtEstimate(),
                 'canDecide' => $this->isGranted(Permission::WORK_ORDER_EDIT),
                 'url' => $this->generateUrl('maxeme_repair_order_quote_decision', ['id' => $repairOrder->getId()]),
                 'ways' => QuoteApproval::cases(),

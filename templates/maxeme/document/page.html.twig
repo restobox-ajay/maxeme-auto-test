@@ -184,7 +184,7 @@
                             {% if approve %}
                                 <label class="form-label" for="quote-via">How was it approved?</label>
                                 <select id="quote-via" name="via" required>{% for way in decision.ways %}<option value="{{ way.value }}">{{ way.label }}</option>{% endfor %}</select>
-                                <p class="muted-line">{{ added ? 'The services marked "Added after approval" are approved. The first approval is kept.' : 'The repair order becomes Authorized.' }}</p>
+                                <p class="muted-line">{{ added ? 'The services marked "Added after approval" are approved. The first approval is kept.' : (decision.atEstimate ? 'The repair order becomes Authorized.' : 'The car is checked in, so the repair order stays In Progress.') }}</p>
                             {% elseif added %}
                                 <p class="muted-line">The services marked "Added after approval" leave the repair order and are kept under Declined work (not charged). What was approved before stands.</p>
                             {% else %}
