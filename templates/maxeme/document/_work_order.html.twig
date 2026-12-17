@@ -16,12 +16,12 @@
             {% if document.masterTechnician %}
                 <tr><td colspan="2" class="wo-master"><strong>Assigned Technician:</strong> {{ document.masterTechnician }}</td></tr>
             {% endif %}
-            {# QA #26: why the car is in, which key is its, and when it was promised. #}
+            {# QA #26: which key is the car's, and when it was promised. MA-038: no repair name here any more. #}
             {% set job = document.jobDetails %}
-            {% if job and (job.repairName or job.tagKey or job.promised) %}
+            {% if job and (job.tagKey or job.promised) %}
                 <tr class="wo-job">
-                    <td><strong>Repair:</strong> {{ job.repairName }}</td>
-                    <td><strong>Tag / Key:</strong> {{ job.tagKey }}{% if job.promised %} &nbsp;·&nbsp; <strong>Promised:</strong> {{ job.promised|date('m/d/Y h:i a') }}{% endif %}</td>
+                    <td><strong>Tag / Key:</strong> {{ job.tagKey }}</td>
+                    <td><strong>Promised:</strong> {{ job.promised ? job.promised|date('m/d/Y h:i a') }}</td>
                 </tr>
             {% endif %}
             <tr>
@@ -39,6 +39,8 @@
                     {% include 'maxeme/document/_mileage.html.twig' with { mileage: document.mileage, unit: document.mileageUnit } only %}
                 </td>
             </tr>
+            {# MA-036/038: what the customer wants checked, between their details and the repair items. #}
+            {% if job %}<tr class="wo-concern"><td colspan="2"><strong>Concern:</strong> {{ job.concern|default('')|nl2br }}</td></tr>{% endif %}
         </table>
 
         <div class="invoice-section-title wo-section-title">Repair Items</div>

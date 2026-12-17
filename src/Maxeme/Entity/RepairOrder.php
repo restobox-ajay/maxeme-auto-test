@@ -88,9 +88,17 @@ class RepairOrder implements HasNotes
     #[ORM\Column(length: 255, nullable: true)]
     private ?string $name = null;
 
-    /** The customer's own words, as reception typed them for the technician. */
+    /** The staff-only Internal Comment (never printed). What the customer asked us to check is $customerConcern. */
     #[ORM\Column(type: 'text', nullable: true)]
     private ?string $concern = null;
+
+    /** MA-036/038: "Concern", what the customer wants double checked. Printed on the work order; not on appointments. */
+    #[ORM\Column(type: 'text', nullable: true)]
+    private ?string $customerConcern = null;
+
+    /** MA-037: checked in before the quote was approved, so the work started with the quote still open. */
+    #[ORM\Column(options: ['default' => false])]
+    private bool $startedUnapproved = false;
 
     #[ORM\Column(options: ['default' => 0])]
     private int $gstRate = 0;
@@ -201,6 +209,9 @@ class RepairOrder implements HasNotes
     {
         $wasWorkDone = $this->status->isWorkDone();
         $this->status = $status;
+        if (!in_array($status, [RepairOrderStatus::InProgress, RepairOrderStatus::AwaitingParts], true)) {
+            $this->startedUnapproved = false;
+        }
         $this->markJobsDone();
         // QA 844: moved back before/into the work, the Done marks that completing set are cleared
         // (else "1/1 done" stays on the card and Cancelled is refused for work that was never done).
@@ -311,6 +322,9 @@ class RepairOrder implements HasNotes
     public function getConcern(): ?string { return $this->concern; }
     public function setConcern(?string $concern): self { $this->concern = $concern; return $this; }
 
+    public function getCustomerConcern(): ?string { return $this->customerConcern; }
+    public function setCustomerConcern(?string $concern): self { $this->customerConcern = $concern; return $this; }
+
     public function getGstRate(): int { return $this->gstRate; }
     public function getPstRate(): int { return $this->pstRate; }
 
@@ -408,9 +422,21 @@ class RepairOrder implements HasNotes
     public function getQuoteDeclinedAt(): ?\DateTimeImmutable { return $this->quoteDeclinedAt; }
 
     /**
-     * QA 674: the car has been checked in (an appointment In Progress or Extended). Check-in does not
-     * approve a quote (QA #22), so an estimate stays one; the page and the board show the car is here.
+     * MA-037 (replaces QA #22): the car is checked in, so the repair order is In Progress, approved or
+     * not. Check-in does not approve a quote: one still open stays open, and the pages say so. Work
+     * already past that point (Awaiting Parts, Completed, …) keeps its status.
      */
+    public function startWorkOnArrival(): void
+    {
+        $unapproved = $this->isAtEstimate();
+        if (!$unapproved && $this->status !== RepairOrderStatus::Authorized) {
+            return;
+        }
+        $this->setStatus(RepairOrderStatus::InProgress);
+        $this->startedUnapproved = $unapproved;
+    }
+
+    /** QA 674: the car has been checked in (an appointment In Progress or Extended). */
     public function isCarCheckedIn(): bool
     {
         foreach ($this->appointments as $appointment) {
@@ -422,8 +448,14 @@ class RepairOrder implements HasNotes
         return false;
     }
 
-    /** The quote still waits on the customer's answer: Estimate Being Built or Pending on Estimate. */
+    /** The quote still waits on the customer's answer: at the estimate, or checked in before it was approved (MA-037). */
     public function isQuoteOpen(): bool
+    {
+        return $this->isAtEstimate() || $this->startedUnapproved;
+    }
+
+    /** Estimate Being Built or Pending on Estimate. */
+    public function isAtEstimate(): bool
     {
         return in_array($this->status, [RepairOrderStatus::EstimateBeingBuilt, RepairOrderStatus::EstimateApproval], true);
     }
@@ -468,7 +500,8 @@ class RepairOrder implements HasNotes
             $this->quoteApprovedVia = $via;
         }
         $this->quoteDeclinedAt = null;
-        if ($open) {
+        $this->startedUnapproved = false;
+        if ($this->isAtEstimate()) {
             $this->setStatus(RepairOrderStatus::Authorized);
         }
         $this->touch();

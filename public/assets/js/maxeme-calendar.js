@@ -173,6 +173,18 @@
         });
     }
 
+    /* MA-032: the day starts at the shop's first hour, but never hides an appointment booked before it. */
+    function showEarly(events) {
+        if (!calendar || calendar.view.type.indexOf('timeGrid') !== 0) { return; }
+        var view = calendar.view;
+        var first = events.reduce(function (min, event) {
+            if (!event.start || event.start < view.activeStart || event.start >= view.activeEnd) { return min; }
+            var hour = String(event.start.getUTCHours()).padStart(2, '0') + ':00';
+            return hour < min ? hour : min;
+        }, config.slotMinTime.slice(0, 5));
+        if (calendar.getOption('slotMinTime').slice(0, 5) !== first) { calendar.setOption('slotMinTime', first + ':00'); }
+    }
+
     // The shop's "now" on this wall-clock calendar (the browser's clock is in another day in the shop's
     // evening, or anywhere else): the server's shop time at page load, carried forward.
     var shopOffset = config.shopNow ? Date.parse(config.shopNow + 'Z') - Date.now() : 0;
@@ -182,7 +194,8 @@
         now: function () { return new Date(Date.now() + shopOffset); },
         initialView: config.view,
         allDaySlot: false,
-        height: 700,
+        // MA-032: as much of the window as the page leaves, so more of the day shows at once.
+        height: Math.max(700, window.innerHeight - 150),
         slotDuration: { minutes: config.slotMinutes },
         slotMinTime: config.slotMinTime,
         slotMaxTime: config.slotMaxTime,
@@ -243,7 +256,7 @@
             return { html: escapeHtml(DOW[arg.date.getUTCDay()] + ' ' + (arg.date.getUTCMonth() + 1) + '/' + arg.date.getUTCDate())
                 + ' <span class="mx-day-count" data-date="' + date + '">(' + dayCount(date) + ')</span>' };
         },
-        eventsSet: refreshDays,
+        eventsSet: function (events) { showEarly(events); refreshDays(events); },
         eventDragStart: function () { removeStrip(); startDragGuide(); },
         eventDragStop: stopDragGuide,
         eventDidMount: function (arg) {

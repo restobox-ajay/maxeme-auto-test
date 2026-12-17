@@ -59,7 +59,7 @@ final class DeclinedWorkService
         }
         $repairOrder->replaceJobs(array_values(array_filter($repairOrder->getJobs(), static fn (RepairOrderJob $job): bool => $job->isApproved())));
         $this->calculator->apply($repairOrder);
-        if ($repairOrder->isQuoteOpen()) {
+        if ($repairOrder->isAtEstimate()) {
             $repairOrder->setStatus(RepairOrderStatus::Authorized);
         }
         $repairOrder->touch();

@@ -27,6 +27,7 @@ final class RepairOrderData extends FormData
         'tag_key' => 'tagKey',
         'master_technician_id' => 'masterTechnicianId',
         'name' => 'name',
+        'customer_concern' => 'customerConcern',
         'concern' => 'concern',
         'recommendations' => 'recommendations',
         'pickup_address_id' => 'pickupAddressId',
@@ -68,6 +69,11 @@ final class RepairOrderData extends FormData
     #[Assert\Length(max: 255)]
     public ?string $name = null;
 
+    /** "Concern": what the customer wants checked, printed on the work order (MA-036). */
+    #[Assert\Length(max: 2000)]
+    public ?string $customerConcern = null;
+
+    /** The staff-only Internal Comment. */
     #[Assert\Length(max: 5000)]
     public ?string $concern = null;
 

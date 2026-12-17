@@ -12,7 +12,8 @@
 .invoice-body { padding: 0 18px 18px; }
 .inv-meta-table, .inv-addr-table, .inv-footer-table { width: 100%; border-collapse: collapse; }
 .inv-meta-col { width: 33.33%; vertical-align: top; font-size: 11px; line-height: 1.45; padding: 6px 14px 0 0; }
-.invoice-body > .wo-table:first-child { margin-top: 0; }
+/* MA-039: a little room between the header's thick rule and the work order number. */
+.invoice-body > .wo-table:first-child { margin-top: 10px; }
 .inv-meta-col.last { padding-right: 0; text-align: right; }
 .inv-meta-col p, .address-box p { margin: 0; }
 .invoice-section-title { font-size: 12px; font-weight: bold; color: {{ c.accent }}; border-bottom: 1px solid {{ c.ink }}; padding-bottom: 2px; margin: 12px 0 6px; }

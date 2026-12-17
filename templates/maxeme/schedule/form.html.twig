@@ -107,6 +107,8 @@
                 </label>
                 <label>Note:
                     <textarea name="note" rows="3">{{ data.note }}</textarea>
+                    {# MA-036: the repair name is what the calendar shows; a note of its own can differ. #}
+                    {% if isEdit and appointment.repairOrder and appointment.repairOrder.name and appointment.repairOrder.name != data.note %}<small class="muted-line">Repair name: {{ appointment.repairOrder.name }}</small>{% endif %}
                 </label>
                 <div class="form-actions">
                     <a id="appointment_cancel" class="button outline" href="{{ profileUrl }}">Close</a>

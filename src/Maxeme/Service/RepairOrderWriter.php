@@ -165,7 +165,9 @@ final class RepairOrderWriter
             }
         }
 
+        $oldName = $repairOrder->getName();
         $data->applyTo($repairOrder);
+        self::renameAppointments($repairOrder, $oldName);
         // Into Invoiced from Completed / Picked Up keeps which it was (to go back to on a refund).
         if (!($to === RepairOrderStatus::Invoiced && $from !== $to && $repairOrder->followPaidInvoice(true))) {
             $repairOrder->setStatus($to);
@@ -313,11 +315,36 @@ final class RepairOrderWriter
         return (string) json_encode([$repairOrder->getGstRate(), $repairOrder->getPstRate(), $jobs, $charges]);
     }
 
+    /**
+     * MA-036: a changed Repair Name shows on its appointments too. One whose note is blank or was the old
+     * name follows it; a note of its own ("second visit, parts in") stays.
+     */
+    private static function renameAppointments(RepairOrder $repairOrder, ?string $oldName): void
+    {
+        $name = $repairOrder->getName();
+        if ($name === null || $name === $oldName) {
+            return;
+        }
+        foreach ($repairOrder->getAppointments() as $appointment) {
+            $note = trim((string) $appointment->getNote());
+            if ($note === '' || mb_substr($note, 0, 255) === trim((string) $oldName)) {
+                $appointment->setNote($name);
+            }
+        }
+    }
+
     /** An appointment's Check-in: the car is here; work starts if it had not. */
     public function checkIn(Appointment $appointment): void
     {
         $appointment->assertUnlocked();
         $appointment->checkIn();
+        $this->carArrived($appointment);
+        $this->entityManager->flush();
+    }
+
+    /** What $appointment's car being here means for its repair order, however it was checked in; not flushed. */
+    public function carArrived(Appointment $appointment): void
+    {
         $repairOrder = $appointment->getRepairOrder();
         if ($repairOrder !== null) {
             // QA #27: a job that carries over to another day. Checking in the later appointment ends
@@ -328,24 +355,16 @@ final class RepairOrderWriter
                     $other->complete();
                 }
             }
-            // QA #22: the car arriving is not an approval. Only approved work (Authorized) moves to
-            // In Progress; an estimate still being built or waiting on the customer stays where it is.
-            if ($repairOrder->getStatus() === RepairOrderStatus::Authorized) {
-                $repairOrder->setStatus(RepairOrderStatus::InProgress);
-            }
-            // And what is known already is filled in: the odometer on file for the vehicle, and the
-            // appointment's note as the repair name, when the repair order has none yet.
-            $vehicle = $appointment->getVehicle();
-            if (($repairOrder->getMileage() === null || $repairOrder->getMileage() === '') && $vehicle?->getMileage() !== null && $vehicle->getMileage() !== '') {
-                $repairOrder->setMileage($vehicle->getMileage())->setMileageUnit($vehicle->getMileageUnit());
-            }
+            // MA-037: the repair order follows to In Progress, also with the quote not approved yet.
+            $repairOrder->startWorkOnArrival();
+            // The appointment's note is the repair name when the repair order has none yet. (The odometer
+            // is not filled in here: one deleted on the repair order stays deleted, MA-035.)
             $note = trim((string) $appointment->getNote());
             if (($repairOrder->getName() === null || trim($repairOrder->getName()) === '') && $note !== '') {
                 $repairOrder->setName(mb_substr($note, 0, 255));
             }
             $repairOrder->touch();
         }
-        $this->entityManager->flush();
     }
 
     /** @return array{0: ?Client, 1: array<string, string>} */

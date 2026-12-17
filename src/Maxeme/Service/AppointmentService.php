@@ -75,8 +75,12 @@ final class AppointmentService
                 }
                 $repairOrder = $this->repairOrders->start($user, $client, $appointment->getVehicle());
                 $repairOrder->setConcern($data->note);
-                // QA #26: the booking note is also the repair name, which the work order prints (the
-                // internal comment is staff-only and never printed).
+                // The odometer starts at the vehicle's last reading, as on the new repair order page.
+                // Deleted there, it stays deleted (MA-035): check-in does not fill it in again.
+                if (trim((string) $appointment->getVehicle()->getMileage()) !== '') {
+                    $repairOrder->setMileage($appointment->getVehicle()->getMileage())->setMileageUnit($appointment->getVehicle()->getMileageUnit());
+                }
+                // QA #26: the booking note is also the repair name (the calendar shows it).
                 if (trim((string) $data->note) !== '') {
                     $repairOrder->setName(mb_substr(trim((string) $data->note), 0, 255));
                 }
@@ -122,7 +126,13 @@ final class AppointmentService
         }
         $this->assignTechnician($appointment, $data);
         if ($data->status !== null) {
-            $appointment->setStatus(AppointmentStatus::from($data->status));
+            $status = AppointmentStatus::from($data->status);
+            $arrives = $status === AppointmentStatus::InProgress && !in_array($appointment->getStatus(), [AppointmentStatus::InProgress, AppointmentStatus::Extended], true);
+            $appointment->setStatus($status);
+            // MA-037: In Progress picked here is a check-in too.
+            if ($arrives) {
+                $this->repairOrders->carArrived($appointment);
+            }
         }
         $this->entityManager->flush();
     }

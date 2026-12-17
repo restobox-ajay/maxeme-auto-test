@@ -13,7 +13,7 @@ parameters:
 
     # Appointment calendar (legacy calendar-setting.js / AppointmentController), in shop time.
     maxeme.schedule:
-        day_start: '07:00'          # first bookable slot
+        day_start: '08:00'          # first bookable slot (MA-032; the shop is open 9 to 6)
         day_end: '19:00'            # the calendar's last hour ends here
         slot_minutes: 15
         busy_slot_count: 2          # a slot with this many appointments starting in it shows as full; booking more warns (QA #47: a two-bay shop)

@@ -10,7 +10,6 @@ use App\Maxeme\Accounting\LineTax;
 use App\Maxeme\Accounting\PartTaxes;
 use App\Maxeme\Entity\Invoice;
 use App\Maxeme\Enum\AppointmentStatus;
-use App\Maxeme\Enum\MileageUnit;
 use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Enum\WorkStatus;
 use App\Maxeme\Validation\ContactFormat;
@@ -146,8 +145,9 @@ final class PrintedDocuments
             vehicleModel: $vehicle?->getModel(),
             vehicleVin: $vehicle?->getVin(),
             vehicleLicense: $vehicle?->getLicensePlate(),
-            mileage: $repairOrder->getMileage() ?? $vehicle?->getMileage(),
-            mileageUnit: ($repairOrder->getMileage() !== null ? $repairOrder->getMileageUnit() : ($vehicle?->getMileageUnit() ?? MileageUnit::Km))->label(),
+            // MA-035: the repair order's own odometer only; deleted there, it prints as a blank to fill in.
+            mileage: $repairOrder->getMileage(),
+            mileageUnit: $repairOrder->getMileageUnit()->label(),
             rows: $rows,
             charges: array_map(static fn (RepairOrderCharge $charge): array => ['label' => $charge->getLabel(), 'amount' => Money::fromCents($charge->getSignedCents())], $repairOrder->getCharges()),
             discount: '0.00',
@@ -178,7 +178,7 @@ final class PrintedDocuments
                 'amount' => $item->getAmount(),
             ], $this->declinedWork->declinedOn($repairOrder)) : [],
             jobDetails: $kind === DocumentKind::WorkOrder ? [
-                'repairName' => $repairOrder->getName(),
+                'concern' => $repairOrder->getCustomerConcern(),
                 'tagKey' => $repairOrder->getTagKey(),
                 'promised' => self::promised($repairOrder),
             ] : null,

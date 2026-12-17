@@ -45,9 +45,10 @@
         </div>
     {% endif %}
     {% if repairOrder.id and repairOrder.quoteOpen and repairOrder.carCheckedIn %}
-        {# QA 674: checked in, but the quote is not approved yet, so the status stays an estimate. #}
+        {# MA-037: checked in, so In Progress; the quote is still to be approved. #}
         <div class="mx-alert mx-alert-warn" id="ro-car-here" role="status"><div><strong>The car is here (checked in).</strong>
-            <p class="muted-line">The quote is not approved yet, so the repair order stays {{ repairOrder.status.label }}. Approve the quote to start the work.</p></div></div>
+            <p class="muted-line">The quote is not approved yet. Get the customer's approval before doing the work.</p></div>
+            <div class="mx-alert-actions"><a class="button outline" href="{{ path('maxeme_repair_order_quote', { id: repairOrder.id }) }}">Open the quote</a></div></div>
     {% endif %}
     {% if offerInvoice|default(false) %}
         {# Just Completed with no invoice yet (mockup 88ddf43). #}
@@ -157,6 +158,10 @@
             <div class="form-grid">
                 <label class="span-2"><span>Repair Name <small class="muted-line">(a short description: used internally, on the calendar and the repair order list)</small></span>
                     <input type="text" name="name" value="{{ data.name }}" maxlength="255" placeholder="e.g. Front brakes + diagnose clunk">
+                </label>
+                {# MA-036: printed on the work order, not shown on the appointments. #}
+                <label class="span-2"><span>Concern <small class="muted-line">(what the customer wants us to double check: printed on the work order, not shown on appointments)</small></span>
+                    <textarea name="customer_concern" rows="3" maxlength="2000" class="{{ errors.customerConcern is defined ? 'is-invalid' }}" placeholder="e.g. customer hears a noise from the front left when braking">{{ data.customerConcern }}</textarea>
                 </label>
                 <label class="span-2"><span>Internal Comment <small class="muted-line">(for staff only: never printed on the work order, quote or invoice)</small></span>
                     <textarea name="concern" rows="3" placeholder="e.g. customer says clunk over bumps, brakes squeal when cold">{{ data.concern }}</textarea>

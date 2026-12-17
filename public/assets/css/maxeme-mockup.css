@@ -138,6 +138,19 @@
 .mx-calendar .mx-event-lines { font-size: .76rem; }
 .mx-calendar .fc-dayGridMonth-view .fc-col-header-cell-cushion { text-transform: uppercase; font-size: .7rem; font-weight: 500; color: #6b7280; }
 
+/* MA-032: the Appointments page's title, toolbar and day heading about two sizes smaller, for a bigger time grid. */
+.site-admin .content-frame:has(#calendar[data-calendar]) .admin-titlebar,
+.site-admin .content-frame:has(#calendar[data-calendar]) .compact-panel { padding-top: 6px !important; padding-bottom: 4px !important; margin-bottom: 4px !important; min-height: 0 !important; }
+.site-admin .content-frame:has(#calendar[data-calendar]) .admin-titlebar h1,
+.site-admin .content-frame:has(#calendar[data-calendar]) .compact-panel h1 { font-size: 1.15rem !important; margin: 0 !important; }
+.site-admin .content-frame:has(#calendar[data-calendar]) .admin-titlebar .eyebrow,
+.site-admin .content-frame:has(#calendar[data-calendar]) .compact-panel .eyebrow { margin: 0 !important; }
+.mx-calendar[data-calendar] .fc-toolbar.fc-header-toolbar { margin-bottom: 8px; }
+.mx-calendar[data-calendar] .fc-toolbar-title { font-size: .85rem; }
+.mx-calendar[data-calendar] .fc .fc-button, .mx-calendar[data-calendar].fc .fc-button { height: 24px; padding: 0 8px; font-size: .68rem; }
+.mx-calendar[data-calendar] .fc-timegrid .fc-col-header-cell-cushion { font-size: .7rem; padding: 3px 4px; }
+.site-admin .content-frame .mx-calendar[data-calendar] .fc-scrollgrid-section-header th { padding: 0 !important; }
+
 /* P2 Appointment form: read-only Client and Phone in grey boxes; the slot calendar fills the column
    (the "who starts at this time" list drops below it, and only once a slot is picked); hour labels
    grey as in the mockup. */

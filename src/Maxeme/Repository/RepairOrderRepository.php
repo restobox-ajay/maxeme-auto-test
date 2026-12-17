@@ -43,7 +43,7 @@ final class RepairOrderRepository extends ServiceEntityRepository
         'technician' => "CONCAT(COALESCE(t.firstName, ''), ' ', COALESCE(t.lastName, ''))",
     ];
 
-    private const SEARCH_COLUMNS = ['r.name', 'r.concern', 'r.tagKey', 'c.firstName', 'c.lastName', 'c.preferredName', 'v.licensePlate', 'v.vin'];
+    private const SEARCH_COLUMNS = ['r.name', 'r.concern', 'r.customerConcern', 'r.tagKey', 'c.firstName', 'c.lastName', 'c.preferredName', 'v.licensePlate', 'v.vin'];
 
     public function __construct(ManagerRegistry $registry)
     {

@@ -232,7 +232,7 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
         $addedOnly = $outcome['addedOnly'];
         $this->addFlash('success', match (true) {
             $approve && $addedOnly => 'Added work approved. The first approval is kept.',
-            $approve => 'Quote approved. The repair order is Authorized.',
+            $approve => sprintf('Quote approved. The repair order is %s.', $repairOrder->getStatus()->label()),
             $addedOnly => 'Added work declined: it is kept under Declined work, not charged. What was approved before stands.',
             default => 'Quote declined. The repair order is Cancelled.',
         });
