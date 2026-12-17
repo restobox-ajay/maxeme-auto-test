@@ -255,4 +255,7 @@ return [
     913 => ['title' => "Product Default Price unvalidated", 'tests' => [
         'tests/Validation/Constraint/ProductDefaultPriceTest.php',
     ]],
+    926 => ['title' => "Invoice builder refused/truncated fractional quantities", 'tests' => [
+        'tests/Maxeme/Service/InvoiceFractionalQuantityTest.php',
+    ]],
 ];

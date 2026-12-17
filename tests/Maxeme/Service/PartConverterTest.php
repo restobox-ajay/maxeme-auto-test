@@ -29,7 +29,7 @@ final class PartConverterTest extends DoctrineIntegrationTestCase
         $invoice = Invoice::forClient((new Client())->setFirstName('Dan'), null, 5, 7);
         $this->em->persist($invoice->getClient());
         $this->em->persist($invoice);
-        $line = new InvoicePartLine($invoice, 'Oil filter', 1, '4.00', '9.50');
+        $line = new InvoicePartLine($invoice, 'Oil filter', '1', '4.00', '9.50');
         (new \ReflectionProperty(InvoicePartLine::class, 'part'))->setValue($line, $filter);
         $this->em->persist($line);
         $this->em->flush();

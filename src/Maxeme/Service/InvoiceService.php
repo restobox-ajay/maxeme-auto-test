@@ -8,6 +8,7 @@ use App\Maxeme\Accounting\LineTax;
 use App\Entity\ProductCore;
 use App\Maxeme\Accounting\InvoiceCalculator;
 use App\Maxeme\Accounting\Money;
+use App\Maxeme\Accounting\Quantity;
 use App\Maxeme\Accounting\PartTaxes;
 use App\Maxeme\Accounting\InvoiceSettings;
 use App\Maxeme\Dto\InvoiceData;
@@ -148,13 +149,13 @@ final class InvoiceService
             if ($item->isService()) {
                 $service = $this->find(ServiceItem::class, $item->id);
                 $isNew = $service === null || !array_key_exists($service->getId(), $kept);
-                $line = new InvoiceServiceLine($invoice, $isNew ? self::billedName($service, $item->name) : $item->name, (string) $item->quantity, $item->price, $service);
+                $line = new InvoiceServiceLine($invoice, $isNew ? self::billedName($service, $item->name) : $item->name, Quantity::normalize($item->quantity), $item->price, $service);
                 $line->setTax($isNew ? LineTax::of($service?->getTaxClass()) : $kept[$service->getId()][0]);
                 $invoice->addServiceLine($line);
                 $chargeThrough = match (true) {
                     $service === null => [],
                     !$isNew => $kept[$service->getId()][1],
-                    default => $this->catalogueChargeThrough($service, (string) $item->quantity, $line->getTax()),
+                    default => $this->catalogueChargeThrough($service, $item->quantity, $line->getTax()),
                 };
                 foreach ($chargeThrough as [$name, $quantity, $price, $tax]) {
                     $invoice->addServiceLine((new InvoiceServiceLine($invoice, mb_substr($name, 0, 255), $quantity, $price, null, $line))->setTax($tax));
@@ -163,12 +164,12 @@ final class InvoiceService
 
                 foreach ($item->parts as $material) {
                     $product = $this->find(ProductCore::class, $material['id']);
-                    $invoice->addPartLine(new InvoicePartLine($invoice, $material['name'] ?? $product?->getName(), $material['quantity'], self::cost($product), null, $product, $line));
+                    $invoice->addPartLine(new InvoicePartLine($invoice, $material['name'] ?? $product?->getName(), (string) $material['quantity'], self::cost($product), null, $product, $line));
                 }
             } else {
                 $product = $this->find(ProductCore::class, $item->id);
                 $partTax = $product !== null && isset($keptParts[$product->getId()]) ? $keptParts[$product->getId()] : $this->partTaxes->of($product);
-                $invoice->addPartLine((new InvoicePartLine($invoice, $item->name, $item->quantity, self::cost($product), $item->price, $product))->setTax($partTax));
+                $invoice->addPartLine((new InvoicePartLine($invoice, $item->name, Quantity::normalize($item->quantity), self::cost($product), $item->price, $product))->setTax($partTax));
             }
         }
     }
