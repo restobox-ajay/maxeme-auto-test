@@ -27,6 +27,8 @@
         </testsuite>
         <!-- Regression gates for fixed bugs: tests/Regression/gates.php is the source; RegressionGatesTest keeps this list in step. Run: bin/regression-gate -->
         <testsuite name="regression">
+            <file>tests/Twig/SafeAdminReturnExtensionTest.php</file>
+            <file>tests/Maxeme/Controller/SafeReturnPathTest.php</file>
             <file>tests/Asset/BrowserCsvFormulaCellsJsTest.php</file>
             <file>tests/Asset/HtaccessRaisesMaxInputVarsTest.php</file>
             <file>tests/Asset/PublicFoldersHaveABlankIndexTest.php</file>

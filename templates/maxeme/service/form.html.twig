@@ -4,9 +4,9 @@
 {% block title %}{{ title }} | {{ site_name() }}{% endblock %}
 {# Breadcrumb: the third part, as in the mockup. #}{% block crumb_tail %}{% if service and service.id %}{{ service.name }}{% else %}Service{% endif %}{% endblock %}
 {% block admin_body %}
-    {% set returnTo = app.request.request.get('_return') ?: app.request.query.get('_return') %}
+    {% set returnTo = safe_admin_return(app.request.request.get('_return') ?: app.request.query.get('_return')) %}
     {% embed 'maxeme/_page_header.html.twig' with { eyebrow: 'Services', title: title } %}
-        {% block actions %}<a class="button back-button" href="{{ returnTo starts with '/admin' ? returnTo : path('maxeme_service_index') }}">Back</a>{% endblock %}
+        {% block actions %}<a class="button back-button" href="{{ returnTo ?: path('maxeme_service_index') }}">Back</a>{% endblock %}
     {% endembed %}
 
     <form id="service-form" method="post" data-line-items-url="{{ path('maxeme_service_line_items') }}">
@@ -51,7 +51,7 @@
         </section>
 
         <div class="form-actions">
-            <a class="button outline" href="{{ returnTo starts with '/admin' ? returnTo : path('maxeme_service_index') }}">Cancel</a>
+            <a class="button outline" href="{{ returnTo ?: path('maxeme_service_index') }}">Cancel</a>
             <button class="button primary" type="submit">Save</button>
         </div>
     </form>

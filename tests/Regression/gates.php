@@ -158,6 +158,8 @@ return [
     856 => ['title' => "Payment type names, position, _return", 'tests' => [
         'tests/EventSubscriber/ValidationExceptionSubscriberTest.php',
         'tests/Maxeme/Controller/PaymentTypeControllerTest.php',
+        'tests/Maxeme/Controller/SafeReturnPathTest.php',
+        'tests/Twig/SafeAdminReturnExtensionTest.php',
         'tests/Maxeme/Validation/TextTest.php',
     ]],
     858 => ['title' => "Issued-invoice edit resets qty to 1", 'tests' => [

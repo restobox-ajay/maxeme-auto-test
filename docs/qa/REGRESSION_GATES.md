@@ -36,7 +36,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #850 | CSV formula injection; export-log regex | `tests/Asset/BrowserCsvFormulaCellsJsTest.php`<br>`tests/Maxeme/Controller/ExportLogRecordTest.php`<br>`tests/Maxeme/Validation/NoFormulaNamesTest.php` |
 | #852 | Tax names: invisible chars, duplicates, legacy codes | `tests/Maxeme/Controller/SettingsControllerTest.php`<br>`tests/Maxeme/Validation/TextTest.php` |
 | #854 | Doc prefixes collide; "0" prefix | `tests/Maxeme/Controller/DocPrefixSettingsTest.php` |
-| #856 | Payment type names, position, _return | `tests/EventSubscriber/ValidationExceptionSubscriberTest.php`<br>`tests/Maxeme/Controller/PaymentTypeControllerTest.php`<br>`tests/Maxeme/Validation/TextTest.php` |
+| #856 | Payment type names, position, _return | `tests/EventSubscriber/ValidationExceptionSubscriberTest.php`<br>`tests/Maxeme/Controller/PaymentTypeControllerTest.php`<br>`tests/Maxeme/Validation/TextTest.php`<br>`tests/Maxeme/Controller/SafeReturnPathTest.php`<br>`tests/Twig/SafeAdminReturnExtensionTest.php` |
 | #858 | Issued-invoice edit resets qty to 1 | `tests/Maxeme/Service/IssuedInvoiceEditTest.php` |
 | #860 | Invoice below payments flips to Paid silently | `tests/Maxeme/Service/InvoiceReductionBelowPaymentsTest.php` |
 | #866 | Payment types deleted, not archived | `tests/Maxeme/Service/PaymentTypeArchiveTest.php` |

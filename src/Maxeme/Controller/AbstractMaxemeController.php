@@ -46,7 +46,12 @@ abstract class AbstractMaxemeController extends AbstractController
      */
     public static function isSafeAdminPath(string $path): bool
     {
-        return preg_match('#^/admin(?:[/?][^\x00-\x20\x7F\\\\]*)?\z#', $path) === 1 && !str_starts_with($path, '//');
+        $route = strtok($path, '?');
+
+        // No dot-segment in the path part (#856): /admin/clients/../../x passes the prefix test but the
+        // browser resolves it outside /admin. Encoded dots (%2e) count too.
+        return preg_match('#^/admin(?:[/?][^\x00-\x20\x7F\\\\]*)?\z#', $path) === 1 && !str_starts_with($path, '//')
+            && preg_match('#(?:^|/)(?:\.|%2e){1,2}(?:/|$)#i', (string) $route) !== 1;
     }
 
     /**
