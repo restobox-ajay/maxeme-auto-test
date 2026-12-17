@@ -44,7 +44,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #870 | Custom invoice number ahead of sequence | `tests/Maxeme/Service/InvoiceCustomNumberAheadTest.php` |
 | #872 | Cancel with payments; tax-share drift; negative fee; impossible dates | `tests/Maxeme/Service/InvoiceAccountingGuardsTest.php` |
 | #874 | Oversized upload gives the wrong error | `tests/Upload/UploadTooLargeTest.php` |
-| #876 | Directory listings under /uploads /assets | `tests/Asset/PublicFoldersHaveABlankIndexTest.php` |
+| #876 | Directory listings under /uploads /assets | `tests/Asset/PublicFoldersHaveABlankIndexTest.php`<br>`tests/Asset/HtaccessDisablesDirectoryListingTest.php` |
 | #878 | Admin login throttling | `tests/Security/AdminLoginThrottlingTest.php` |
 | #880 | Staff cannot reset their own password | `tests/Maxeme/Security/OwnProfileAccessTest.php` |
 | #882 | Reports 500 on large ranges | `tests/Maxeme/Accounting/ReportsStreamTest.php` |

@@ -184,6 +184,7 @@ return [
         'tests/Upload/UploadTooLargeTest.php',
     ]],
     876 => ['title' => "Directory listings under /uploads /assets", 'tests' => [
+        'tests/Asset/HtaccessDisablesDirectoryListingTest.php',
         'tests/Asset/PublicFoldersHaveABlankIndexTest.php',
     ]],
     878 => ['title' => "Admin login throttling", 'tests' => [

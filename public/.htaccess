@@ -14,6 +14,16 @@ DirectoryIndex index.php index.html
     php_value max_input_vars 5000
 </IfModule>
 
+# #876: no folder under public/ may list its files. Each folder also ships a blank index.html, but the
+# deploy does not carry public/uploads/ (uploaded files live there), so the server's own listing came
+# back on dev. Turning listings off here covers every folder, deployed or created at runtime.
+<IfModule LiteSpeed>
+    Options -Indexes
+</IfModule>
+<IfModule mod_autoindex.c>
+    Options -Indexes
+</IfModule>
+
 <IfModule mod_negotiation.c>
     Options -MultiViews
 </IfModule>
