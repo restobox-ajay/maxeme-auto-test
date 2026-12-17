@@ -2012,7 +2012,9 @@ final class ProductController extends AbstractAdminController
         // QA 682: a stock box takes a whole number up to 999,999 (99,999,999,999 was saved).
         foreach ($request->request->all('inventory') as $location => $quantity) {
             $quantity = trim((string) (is_scalar($quantity) ? $quantity : ''));
-            if ($quantity !== '' && (!ctype_digit($quantity) || (int) $quantity > 999999)) {
+            // #919: the form pre-fills a stored whole quantity as "1.0000"; that is still a whole number.
+            $whole = preg_match('/^(\d+)(\.0+)?$/', $quantity, $m) === 1 ? $m[1] : null;
+            if ($quantity !== '' && ($whole === null || (int) $whole > 999999)) {
                 $errors[] = sprintf('Stock for "%s" must be a whole number from 0 to 999,999.', $location);
             }
         }
