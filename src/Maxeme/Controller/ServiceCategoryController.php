@@ -107,17 +107,22 @@ final class ServiceCategoryController extends AbstractMaxemeController
     #[RequiresPermission(Permission::SERVICE_EDIT)]
     public function delete(#[MapEntity] ServiceCategory $category, EntityManagerInterface $entityManager): JsonResponse
     {
-        // QA 888: a switched-off service can be switched back on, so it still counts; only deleted ones do not.
-        $services = $entityManager->getRepository(ServiceItem::class)->count(['category' => $category, 'deleted' => false]);
+        // QA 888 / 940: a switched-off or deleted service can be switched back on or restored, and then needs its category, so both still count.
+        $services = $entityManager->getRepository(ServiceItem::class)->count(['category' => $category]);
         if ($services > 0) {
             $switchedOff = $entityManager->getRepository(ServiceItem::class)->count(['category' => $category, 'deleted' => false, 'active' => false]);
+            $deleted = $entityManager->getRepository(ServiceItem::class)->count(['category' => $category, 'deleted' => true]);
+            $held = array_filter([
+                $switchedOff > 0 ? sprintf('%d switched off', $switchedOff) : null,
+                $deleted > 0 ? sprintf('%d deleted', $deleted) : null,
+            ]);
 
             return $this->json(['message' => sprintf(
                 '"%s" has %d service%s%s. Move them to another category first.',
                 $category->getName(),
                 $services,
                 $services === 1 ? '' : 's',
-                $switchedOff > 0 ? sprintf(' (%d switched off but able to be switched back on)', $switchedOff) : '',
+                $held !== [] ? sprintf(' (%s but able to be brought back)', implode(', ', $held)) : '',
             )], Response::HTTP_CONFLICT);
         }
         $children = $this->categories->countChildren($category);
@@ -125,8 +130,6 @@ final class ServiceCategoryController extends AbstractMaxemeController
             return $this->json(['message' => sprintf('"%s" has %d subcategor%s. Delete or move them first.', $category->getName(), $children, $children === 1 ? 'y' : 'ies')], Response::HTTP_CONFLICT);
         }
 
-        // Deleted services (soft-deleted) may still point at it; they keep their history, not the category.
-        $entityManager->createQueryBuilder()->update(ServiceItem::class, 's')->set('s.category', 'NULL')->where('s.category = :category AND s.deleted = true')->setParameter('category', $category)->getQuery()->execute();
         $entityManager->remove($category);
         $entityManager->flush();
 
