@@ -38,6 +38,29 @@ final class ScheduleSettings
         return $this->appSettings->timezone();
     }
 
+    /**
+     * #930: $text as a real calendar day, or null. createFromFormat() accepts overflow ("2027-12-32" becomes
+     * 2028-01-01), so the parsed date is formatted back and must equal the text: only a real day with a
+     * four-digit year passes.
+     */
+    public static function realDate(string $text): ?string
+    {
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $text);
+
+        return $date !== false && $date->format('Y-m-d') === $text ? $text : null;
+    }
+
+    /** #930: "2027-03-14 09:15" (or with a "T", or seconds) as "Y-m-d H:i:s" when it is a real day and a real time (00:00-23:59:59), else null. */
+    public static function realDateTime(string $text): ?string
+    {
+        if (preg_match('/^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::(\d{2}))?$/', trim($text), $m) !== 1 || self::realDate($m[1]) === null) {
+            return null;
+        }
+        $second = (int) ($m[4] ?? 0);
+
+        return (int) $m[2] <= 23 && (int) $m[3] <= 59 && $second <= 59 ? sprintf('%s %02d:%02d:%02d', $m[1], $m[2], $m[3], $second) : null;
+    }
+
     /** A calendar time ("2026-10-02 09:00:00" or ISO 8601, shop time unless it carries an offset) in UTC. */
     public function toUtc(string $localTime): \DateTimeImmutable
     {
@@ -68,6 +91,10 @@ final class ScheduleSettings
     /** Midnight at the start of $date (Y-m-d, shop time), in UTC. */
     public function dayStartsAt(string $date): \DateTimeImmutable
     {
+        if (self::realDate($date) === null) {
+            throw new \InvalidArgumentException(sprintf('"%s" is not a date.', $date));
+        }
+
         return $this->toUtc($date . ' 00:00:00');
     }
 }
