@@ -90,6 +90,7 @@ return [
         'tests/Maxeme/Listing/ListQueryTest.php',
     ]],
     826 => ['title' => "Board array params 400 HTML", 'tests' => [
+        'tests/EventSubscriber/ArrayParameterSubscriberTest.php',
         'tests/Maxeme/Concurrency/ArrayVersionParamTest.php',
         'tests/Maxeme/Controller/RepairOrderBoardControllerTest.php',
     ]],
@@ -264,5 +265,8 @@ return [
     ]],
     926 => ['title' => "Invoice builder refused/truncated fractional quantities", 'tests' => [
         'tests/Maxeme/Service/InvoiceFractionalQuantityTest.php',
+    ]],
+    940 => ['title' => "Category deleted while its only service is deleted (restorable)", 'tests' => [
+        'tests/Maxeme/Service/ServiceCategoryDeleteTest.php',
     ]],
 ];

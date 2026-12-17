@@ -30,6 +30,7 @@
             <file>tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php</file>
             <file>tests/Maxeme/Schedule/ImpossibleDatesTest.php</file>
             <file>tests/Maxeme/Concurrency/ArrayVersionParamTest.php</file>
+            <file>tests/EventSubscriber/ArrayParameterSubscriberTest.php</file>
             <file>tests/Maxeme/Service/InvoiceFractionalQuantityTest.php</file>
             <file>tests/Asset/HtaccessDisablesDirectoryListingTest.php</file>
             <file>tests/Twig/SafeAdminReturnExtensionTest.php</file>
