@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Maxeme\Entity;
 
 use App\Entity\ProductCore;
+use App\Maxeme\Accounting\LineTax;
 use App\Maxeme\Accounting\Money;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -29,6 +30,13 @@ class InvoicePartLine
     /** The legacy Maxeme part (before parts were products). Read only. */
     #[ORM\ManyToOne(targetEntity: Part::class)]
     private ?Part $part = null;
+
+    /** The taxes a standalone part was billed with, frozen when it was added (#915); a service's parts are not billed. */
+    #[ORM\Column(name: 'charges_gst', options: ['default' => true])]
+    private bool $chargesGst = true;
+
+    #[ORM\Column(name: 'charges_pst', options: ['default' => true])]
+    private bool $chargesPst = true;
 
     public function __construct(
         #[ORM\ManyToOne(targetEntity: Invoice::class, inversedBy: 'partLines')]
@@ -63,6 +71,16 @@ class InvoicePartLine
     public function getProduct(): ?ProductCore { return $this->product; }
     public function getPart(): ?Part { return $this->part; }
     public function getServiceLine(): ?InvoiceServiceLine { return $this->serviceLine; }
+
+    public function getTax(): LineTax { return new LineTax($this->chargesGst, $this->chargesPst); }
+
+    public function setTax(LineTax $tax): self
+    {
+        $this->chargesGst = $tax->gst;
+        $this->chargesPst = $tax->pst;
+
+        return $this;
+    }
 
     /** Billed on its own line (not a service's material). */
     public function isStandalone(): bool

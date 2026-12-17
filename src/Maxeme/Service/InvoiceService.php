@@ -134,6 +134,14 @@ final class InvoiceService
                 )];
             }
         }
+        // A standalone part already on the invoice keeps the taxes it was billed with (like paper); a new one takes its product's class (#915).
+        $keptParts = [];
+        foreach ($invoice->getPartLines() as $oldPart) {
+            $productId = $oldPart->getProduct()?->getId();
+            if ($oldPart->isStandalone() && $productId !== null && !isset($keptParts[$productId])) {
+                $keptParts[$productId] = $oldPart->getTax();
+            }
+        }
         $invoice->clearLines();
 
         foreach ($items as $item) {
@@ -159,7 +167,8 @@ final class InvoiceService
                 }
             } else {
                 $product = $this->find(ProductCore::class, $item->id);
-                $invoice->addPartLine(new InvoicePartLine($invoice, $item->name, $item->quantity, self::cost($product), $item->price, $product));
+                $partTax = $product !== null && isset($keptParts[$product->getId()]) ? $keptParts[$product->getId()] : $this->partTaxes->of($product);
+                $invoice->addPartLine((new InvoicePartLine($invoice, $item->name, $item->quantity, self::cost($product), $item->price, $product))->setTax($partTax));
             }
         }
     }
