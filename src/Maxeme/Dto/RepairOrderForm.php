@@ -80,16 +80,13 @@ final class RepairOrderForm
     }
 
     /**
-     * The customer typed in on the page, with its "Shared phone" tick (QA #32).
+     * The customer typed in on the page.
      *
      * @param array<string, mixed> $posted
      */
     private static function newClient(array $posted): ClientData
     {
-        $data = ClientData::fromArray($posted);
-        $data->sharedPhoneOk = ($posted['shared_phone_ok'] ?? '') === '1';
-
-        return $data;
+        return ClientData::fromArray($posted);
     }
 
     /** The saved repair order, for the page (its appointments are shown from the entity). */
