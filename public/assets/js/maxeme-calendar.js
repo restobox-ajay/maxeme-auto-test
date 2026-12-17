@@ -157,7 +157,8 @@
     var calendar = null;
     function dayOf(date) { return date.toISOString().slice(0, 10); }
     function dayCount(date) {
-        return calendar ? calendar.getEvents().filter(function (e) { return e.start && dayOf(e.start) === date; }).length : 0;
+        // QA #48: a cancelled appointment does not take the bay, so it is not counted in the day's total.
+        return calendar ? calendar.getEvents().filter(function (e) { return e.start && dayOf(e.start) === date && e.extendedProps.status !== 'cancelled'; }).length : 0;
     }
     /* After any load, drop, resize or delete: the header counts, and which blocks share their time
        with another (those get the narrow layout). setExtendedProp re-renders only the blocks whose
