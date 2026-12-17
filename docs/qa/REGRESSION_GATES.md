@@ -60,6 +60,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #906 | Editing a past invoice re-taxes it at today's rate | `tests/Maxeme/Service/InvoiceKeepsItsRatesTest.php` |
 | #908 | RO taxability read live from the catalogue | `tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php`<br>`tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php` |
 | #930 | Impossible dates (Dec 32, 25:00) pass the gate and 500 | `tests/EventSubscriber/InputGateSubscriberTest.php` |
+| #913 | Product Default Price unvalidated | `tests/Validation/Constraint/ProductDefaultPriceTest.php` |
 
 ## Adding a gate
 1. Write the test first; prove it RED on the unfixed code (or with the guard mutated).

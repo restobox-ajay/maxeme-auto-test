@@ -90,6 +90,7 @@
             <file>tests/Upload/UploadTooLargeTest.php</file>
             <file>tests/Validation/DateBoundsTest.php</file>
             <file>tests/Validation/DateRangeOnDtosTest.php</file>
+            <file>tests/Validation/Constraint/ProductDefaultPriceTest.php</file>
         </testsuite>
     </testsuites>
 

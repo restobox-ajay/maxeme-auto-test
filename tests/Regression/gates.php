@@ -252,4 +252,7 @@ return [
     930 => ['title' => "Impossible dates (Dec 32, 25:00) pass the gate and 500", 'tests' => [
         'tests/EventSubscriber/InputGateSubscriberTest.php',
     ]],
+    913 => ['title' => "Product Default Price unvalidated", 'tests' => [
+        'tests/Validation/Constraint/ProductDefaultPriceTest.php',
+    ]],
 ];
