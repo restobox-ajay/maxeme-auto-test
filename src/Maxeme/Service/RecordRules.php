@@ -11,6 +11,8 @@ use App\Maxeme\Entity\ServiceItem;
 use App\Maxeme\Entity\ServiceReminderTemplate;
 use App\Maxeme\Entity\Vehicle;
 use App\Maxeme\Validation\ContactFormat;
+use App\Maxeme\Validation\Text;
+use App\Maxeme\Validation\TextTier;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -135,7 +137,10 @@ final class RecordRules
      */
     private function nameTaken(string $class, string $alias, ?string $name, ?object $self, string $what, ?callable $scope = null): ?string
     {
-        $name = trim((string) $name);
+        // #894: compare the name as it will be stored (invisible / zero-width characters and odd spaces
+        // removed), not as typed, so "Brakes" and "Brakes<U+200B>" are the same name.
+        [$cleaned] = Text::clean($name, TextTier::Name);
+        $name = trim((string) ($cleaned ?? $name));
         if ($name === '') {
             return null;
         }
