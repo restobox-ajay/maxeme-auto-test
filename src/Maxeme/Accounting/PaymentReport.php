@@ -235,7 +235,9 @@ final class PaymentReport
                 $invoice = $payment->getInvoice();
                 $invoiceSplit = RevenueBreakdown::ofInvoice($invoice);
                 $cents = Money::toCents($payment->getAmount());
-                $whole = $invoice->isPaid() && ($paymentCount[$invoice->getId()] ?? 0) === 1;
+                // #917: the invoice's own split stands in for a payment only while the payment IS the invoice total; an
+                // issued invoice edited down below what was paid must still report the money actually taken.
+                $whole = $invoice->isPaid() && ($paymentCount[$invoice->getId()] ?? 0) === 1 && $cents === $invoiceSplit['total'];
                 $taxes = $whole ? $invoiceSplit['taxes'] : ($taxShares[$payment->getId()] ?? 0);
                 $total = $whole ? $invoiceSplit['total'] : $cents;
                 $typeId = $payment->getPaymentType()?->getId();
