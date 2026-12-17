@@ -249,4 +249,7 @@ return [
         'tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php',
         'tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php',
     ]],
+    930 => ['title' => "Impossible dates (Dec 32, 25:00) pass the gate and 500", 'tests' => [
+        'tests/EventSubscriber/InputGateSubscriberTest.php',
+    ]],
 ];

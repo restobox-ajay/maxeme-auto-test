@@ -44,6 +44,15 @@ final class InputGateSubscriberTest extends TestCase
         yield 'before 1900 on an unknown param' => [['invoice_date' => '1899-12-31'], []];
         yield 'year 10000 in a query start is still refused (loose)' => [['start' => '10000-01-01'], []];
         yield 'appointment duration over a day' => [[], ['appointments' => [['start' => '2026-12-20T10:00', 'duration' => '25']]]];
+        // #930: real date AND in range. These sort inside the range but name no real day or time.
+        yield 'Dec 32 in a query (slots)' => [['date' => '2027-12-32'], []];
+        yield 'month 13 in a query (calendar day)' => [['day' => '2027-13-45'], []];
+        yield 'Feb 30 posted' => [[], ['start' => '2027-02-30 10:00']];
+        yield 'Feb 29 in a non-leap year' => [['date' => '2027-02-29'], []];
+        yield 'hour 25 (slot at)' => [['at' => '2027-03-14 25:00'], []];
+        yield 'minute 61' => [[], ['appointments' => [['start' => '2027-01-05T10:61', 'duration' => '1']]]];
+        yield 'second 60' => [['date_from' => '2027-01-05 10:00:60'], []];
+        yield 'day 00' => [['date' => '2027-01-00'], []];
     }
 
     /** @param array<string, mixed> $query @param array<string, mixed> $post */
@@ -67,6 +76,8 @@ final class InputGateSubscriberTest extends TestCase
         yield 'a duration elsewhere is not an appointment length' => [[], ['duration' => '99999', 'cart' => ['duration' => '31536000']]];
         yield 'text that is not date shaped' => [[], ['start' => 'whenever', 'note' => '10000-01-01 is a long way off']];
         yield 'nothing posted' => [[], []];
+        yield 'Feb 29 in a leap year is real' => [['date' => '2028-02-29'], []];
+        yield 'the last second of a day is real' => [['date_from' => '2027-12-31 23:59:59'], []];
         yield 'a list filter reading pre-2000 history (query is loose)' => [['filters' => ['start' => '1998-06-01']], []];
         yield 'the calendar feed browsing past today + 7 years (query is loose)' => [['start' => '2040-01-01', 'end' => '2040-02-01'], []];
     }

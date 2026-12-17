@@ -59,6 +59,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #903 | One unreadable datetime row 500s whole pages | `tests/Doctrine/TolerantDateTimeImmutableTypeTest.php`<br>`tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Functional/AppointmentDateGateCest.php`<br>`tests/Functional/AppointmentTimeAndReminderDateCest.php`<br>`tests/Functional/UnreadableDateRowDoesNotTakeThePageDownCest.php`<br>`tests/Validation/DateBoundsTest.php`<br>`tests/Validation/DateRangeOnDtosTest.php` |
 | #906 | Editing a past invoice re-taxes it at today's rate | `tests/Maxeme/Service/InvoiceKeepsItsRatesTest.php` |
 | #908 | RO taxability read live from the catalogue | `tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php`<br>`tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php` |
+| #930 | Impossible dates (Dec 32, 25:00) pass the gate and 500 | `tests/EventSubscriber/InputGateSubscriberTest.php` |
 
 ## Adding a gate
 1. Write the test first; prove it RED on the unfixed code (or with the guard mutated).
