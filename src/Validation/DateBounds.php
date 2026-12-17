@@ -84,7 +84,15 @@ final class DateBounds
 
     public function message(): string
     {
-        return sprintf('Enter a date between %s and %s.', substr($this->minKey, 0, 10), substr($this->maxKey, 0, 10));
+        return sprintf('Enter a date between %s and %s.', self::shown($this->minKey), self::shown($this->maxKey));
+    }
+
+    /** #920: the key's year is zero-padded to six digits for sorting; show a plain YYYY-MM-DD. */
+    private static function shown(string $key): string
+    {
+        $dash = (int) strpos($key, '-');
+
+        return sprintf('%04d%s', (int) substr($key, 0, $dash), substr($key, $dash, 6));
     }
 
     /** A sortable "YYYYYY-MM-DD HH:MM:SS" key, the year zero-padded so a long year sorts after a short one. */
