@@ -36,7 +36,7 @@ final class ScheduleCalendar
     {
         return array_map(
             $this->event(...),
-            $this->appointments->startingBetween($this->settings->dayStartsAt($start), $this->settings->dayStartsAt($end)),
+            $this->appointments->startingBetween($this->settings->dayStartsAt($this->day($start)), $this->settings->dayStartsAt($this->day($end))),
         );
     }
 
@@ -110,6 +110,7 @@ final class ScheduleCalendar
      */
     public function slotCounts(string $date): array
     {
+        $date = $this->day($date);
         $zone = $this->settings->timezone();
         $slot = new \DateTimeImmutable($date . ' ' . $this->settings->dayStart, $zone);
         $close = new \DateTimeImmutable($date . ' ' . $this->settings->dayEnd, $zone);
@@ -142,7 +143,7 @@ final class ScheduleCalendar
     public function dayCounts(string $start, string $end): array
     {
         $days = [];
-        foreach (self::occupying($this->appointments->startingBetween($this->settings->dayStartsAt($start), $this->settings->dayStartsAt($end))) as $appointment) {
+        foreach (self::occupying($this->appointments->startingBetween($this->settings->dayStartsAt($this->day($start)), $this->settings->dayStartsAt($this->day($end)))) as $appointment) {
             $day = $this->settings->toLocal($appointment->getStartTime())->format('Y-m-d');
             $days[$day] = ($days[$day] ?? 0) + 1;
         }
@@ -162,7 +163,12 @@ final class ScheduleCalendar
      */
     public function slotAppointments(string $slotStart): array
     {
-        $from = $this->settings->toUtc($slotStart);
+        // #930: a time that is not a real one ("25:00", "10:61", "2027-12-32 09:00") has nobody starting in it.
+        $real = ScheduleSettings::realDateTime($slotStart);
+        if ($real === null) {
+            return [];
+        }
+        $from = $this->settings->toUtc($real);
         $to = $from->add(new \DateInterval(sprintf('PT%dM', $this->settings->slotMinutes)));
 
         return array_map(fn (Appointment $appointment): array => [
@@ -223,6 +229,12 @@ final class ScheduleCalendar
         }
 
         return null;
+    }
+
+    /** #930: a real Y-m-d, else today in shop time (what the controller does for text it cannot read): defence in depth for callers other than the controller. */
+    private function day(string $date): string
+    {
+        return ScheduleSettings::realDate($date) ?? $this->settings->toLocal(new \DateTimeImmutable())->format('Y-m-d');
     }
 
     private function local(\DateTimeImmutable $time): string

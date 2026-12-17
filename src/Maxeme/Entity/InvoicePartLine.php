@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Maxeme\Entity;
 
 use App\Entity\ProductCore;
+use App\Maxeme\Accounting\LineTax;
 use App\Maxeme\Accounting\Money;
 use Doctrine\ORM\Mapping as ORM;
 
@@ -30,14 +31,22 @@ class InvoicePartLine
     #[ORM\ManyToOne(targetEntity: Part::class)]
     private ?Part $part = null;
 
+    /** The taxes a standalone part was billed with, frozen when it was added (#915); a service's parts are not billed. */
+    #[ORM\Column(name: 'charges_gst', options: ['default' => true])]
+    private bool $chargesGst = true;
+
+    #[ORM\Column(name: 'charges_pst', options: ['default' => true])]
+    private bool $chargesPst = true;
+
     public function __construct(
         #[ORM\ManyToOne(targetEntity: Invoice::class, inversedBy: 'partLines')]
         #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
         private Invoice $invoice,
         #[ORM\Column(length: 255, nullable: true)]
         private ?string $name,
-        #[ORM\Column(options: ['default' => 1])]
-        private int $quantity = 1,
+        /** Whole or fractional (1.5), like every other line's quantity. */
+        #[ORM\Column(type: 'decimal', precision: 14, scale: 4, options: ['default' => 1])]
+        private string $quantity = '1',
         /** The part's cost when it was added: the Summary Report's Material Cost. */
         #[ORM\Column(type: 'decimal', precision: 10, scale: 2, nullable: true)]
         private ?string $unitPrice = null,
@@ -57,12 +66,22 @@ class InvoicePartLine
     public function getId(): ?int { return $this->id; }
     public function getInvoice(): Invoice { return $this->invoice; }
     public function getName(): ?string { return $this->name; }
-    public function getQuantity(): int { return $this->quantity; }
+    public function getQuantity(): string { return $this->quantity; }
     public function getUnitPrice(): ?string { return $this->unitPrice; }
     public function getSalePrice(): ?string { return $this->salePrice; }
     public function getProduct(): ?ProductCore { return $this->product; }
     public function getPart(): ?Part { return $this->part; }
     public function getServiceLine(): ?InvoiceServiceLine { return $this->serviceLine; }
+
+    public function getTax(): LineTax { return new LineTax($this->chargesGst, $this->chargesPst); }
+
+    public function setTax(LineTax $tax): self
+    {
+        $this->chargesGst = $tax->gst;
+        $this->chargesPst = $tax->pst;
+
+        return $this;
+    }
 
     /** Billed on its own line (not a service's material). */
     public function isStandalone(): bool
@@ -73,12 +92,12 @@ class InvoicePartLine
     /** Quantity × price, in cents (0 for a service's parts). */
     public function totalCents(): int
     {
-        return $this->isStandalone() ? $this->quantity * Money::toCents($this->salePrice) : 0;
+        return $this->isStandalone() ? Money::times($this->quantity, $this->salePrice) : 0;
     }
 
     /** Quantity × cost, in cents. */
     public function costCents(): int
     {
-        return $this->quantity * Money::toCents($this->unitPrice);
+        return Money::times($this->quantity, $this->unitPrice);
     }
 }

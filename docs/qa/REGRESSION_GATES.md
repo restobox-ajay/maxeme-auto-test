@@ -21,7 +21,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #818 | Issued invoice far-future date 500s pages | `tests/Doctrine/TolerantDateTimeImmutableTypeTest.php`<br>`tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Functional/AppointmentDateGateCest.php`<br>`tests/Functional/AppointmentTimeAndReminderDateCest.php`<br>`tests/Functional/UnreadableDateRowDoesNotTakeThePageDownCest.php`<br>`tests/Validation/DateBoundsTest.php`<br>`tests/Validation/DateRangeOnDtosTest.php` |
 | #820 | Dashboard owed ignores payments | `tests/Maxeme/Service/DashboardOwedTest.php` |
 | #822 | Page/id overflow 500s; pager label start>end | `tests/EventSubscriber/NumericRouteIdSubscriberTest.php`<br>`tests/Maxeme/Controller/ListFamilyParamsTest.php`<br>`tests/Maxeme/Listing/ListPageClampTest.php`<br>`tests/Maxeme/Listing/ListQueryTest.php` |
-| #826 | Board array params 400 HTML | `tests/Maxeme/Controller/RepairOrderBoardControllerTest.php` |
+| #826 | Board array params 400 HTML; array `version[]` on declined-work add, reminder status, category toggle | `tests/Maxeme/Concurrency/ArrayVersionParamTest.php`<br>`tests/Maxeme/Controller/RepairOrderBoardControllerTest.php` |
 | #828 | Declined-work add-back race | `tests/EventSubscriber/ConcurrentEditRefusedSubscriberTest.php`<br>`tests/Maxeme/Concurrency/DeclinedWorkAddBackRaceTest.php`<br>`tests/Maxeme/Concurrency/VersionGuardTest.php` |
 | #830 | Declined-work search "First Last" | `tests/Maxeme/Repository/DeclinedWorkSearchTest.php` |
 | #832 | Appointment /time free-form dates | `tests/Doctrine/TolerantDateTimeImmutableTypeTest.php`<br>`tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Functional/AppointmentDateGateCest.php`<br>`tests/Functional/AppointmentTimeAndReminderDateCest.php`<br>`tests/Functional/UnreadableDateRowDoesNotTakeThePageDownCest.php`<br>`tests/Validation/DateBoundsTest.php`<br>`tests/Validation/DateRangeOnDtosTest.php` |
@@ -59,7 +59,10 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #903 | One unreadable datetime row 500s whole pages | `tests/Doctrine/TolerantDateTimeImmutableTypeTest.php`<br>`tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Functional/AppointmentDateGateCest.php`<br>`tests/Functional/AppointmentTimeAndReminderDateCest.php`<br>`tests/Functional/UnreadableDateRowDoesNotTakeThePageDownCest.php`<br>`tests/Validation/DateBoundsTest.php`<br>`tests/Validation/DateRangeOnDtosTest.php` |
 | #906 | Editing a past invoice re-taxes it at today's rate | `tests/Maxeme/Service/InvoiceKeepsItsRatesTest.php` |
 | #908 | RO taxability read live from the catalogue | `tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php`<br>`tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php` |
-| #930 | Impossible dates rolled over / 500 | `tests/Validation/DateParseSitesTest.php`<br>`tests/Validation/StrictDateTest.php` |
+| #930 | Impossible dates (Dec 32, 25:00) pass the gate, roll over or 500 | `tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Maxeme/Schedule/ImpossibleDatesTest.php`<br>`tests/Validation/DateParseSitesTest.php`<br>`tests/Validation/StrictDateTest.php` |
+| #932 | Unreadable appointment start 500s the booking form re-render | `tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php` |
+| #913 | Product Default Price unvalidated | `tests/Validation/Constraint/ProductDefaultPriceTest.php` |
+| #926 | Invoice builder refused/truncated fractional quantities | `tests/Maxeme/Service/InvoiceFractionalQuantityTest.php` |
 
 ## Adding a gate
 1. Write the test first; prove it RED on the unfixed code (or with the guard mutated).

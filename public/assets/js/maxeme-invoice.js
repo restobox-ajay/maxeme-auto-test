@@ -34,8 +34,8 @@
     function calculate() {
         var lines = 0, gstBase = 0, pstBase = 0;
         body.querySelectorAll('tr.item-row').forEach(function (row) {
-            var qty = parseInt($('.item-quantity-field', row).value, 10) || 0;
-            var amount = qty * cents($('.item-price-field', row).value);
+            var qty = parseFloat($('.item-quantity-field', row).value) || 0;
+            var amount = Math.round(qty * cents($('.item-price-field', row).value));
             var tax = serviceTax(row);
             lines += amount;
             if (tax.gst) { gstBase += amount; }
@@ -48,9 +48,9 @@
                 gstBase += parseInt(kept.dataset.gstCents, 10) || 0;
                 pstBase += parseInt(kept.dataset.pstCents, 10) || 0;
             } else {
-                lines += qty * (parseInt(row.dataset.chargeThroughCents, 10) || 0);
-                gstBase += qty * (parseInt(row.dataset.chargeThroughGstCents, 10) || 0);
-                pstBase += qty * (parseInt(row.dataset.chargeThroughPstCents, 10) || 0);
+                lines += Math.round(qty * (parseInt(row.dataset.chargeThroughCents, 10) || 0));
+                gstBase += Math.round(qty * (parseInt(row.dataset.chargeThroughGstCents, 10) || 0));
+                pstBase += Math.round(qty * (parseInt(row.dataset.chargeThroughPstCents, 10) || 0));
             }
         });
         var discountInput = $('#total-discount-amount');

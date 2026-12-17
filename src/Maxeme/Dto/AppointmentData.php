@@ -85,6 +85,26 @@ final class AppointmentData
         return $data;
     }
 
+    /**
+     * #932: the start as the form shows it ("2026-12-17 9:00 AM"), or null when it is blank or not a real
+     * date and time. A re-render of a refused post holds whatever was typed ("1e5", "abc-01-01",
+     * Arabic digits, a five-digit year), and the template's |date filter threw on those: a 500.
+     */
+    public function startLabel(): ?string
+    {
+        $real = $this->start !== null ? ScheduleSettings::realDateTime($this->start) : null;
+
+        return $real !== null ? (new \DateTimeImmutable($real))->format('Y-m-d g:i A') : null;
+    }
+
+    /** #932: the day the booking calendar opens on: the start's, when it is a real one. */
+    public function startDay(): ?string
+    {
+        $real = $this->start !== null ? ScheduleSettings::realDateTime($this->start) : null;
+
+        return $real !== null ? substr($real, 0, 10) : null;
+    }
+
     public function appointmentType(): AppointmentType
     {
         return AppointmentType::tryFrom((string) $this->type) ?? AppointmentType::Repair;

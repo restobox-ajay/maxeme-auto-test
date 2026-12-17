@@ -90,6 +90,7 @@ return [
         'tests/Maxeme/Listing/ListQueryTest.php',
     ]],
     826 => ['title' => "Board array params 400 HTML", 'tests' => [
+        'tests/Maxeme/Concurrency/ArrayVersionParamTest.php',
         'tests/Maxeme/Controller/RepairOrderBoardControllerTest.php',
     ]],
     828 => ['title' => "Declined-work add-back race", 'tests' => [
@@ -249,8 +250,19 @@ return [
         'tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php',
         'tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php',
     ]],
-    930 => ['title' => "Impossible dates rolled over / 500", 'tests' => [
+    930 => ['title' => "Impossible dates (Dec 32, 25:00) pass the gate, roll over or 500", 'tests' => [
+        'tests/EventSubscriber/InputGateSubscriberTest.php',
+        'tests/Maxeme/Schedule/ImpossibleDatesTest.php',
         'tests/Validation/DateParseSitesTest.php',
         'tests/Validation/StrictDateTest.php',
+    ]],
+    932 => ['title' => "Unreadable appointment start 500s the booking form re-render", 'tests' => [
+        'tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php',
+    ]],
+    913 => ['title' => "Product Default Price unvalidated", 'tests' => [
+        'tests/Validation/Constraint/ProductDefaultPriceTest.php',
+    ]],
+    926 => ['title' => "Invoice builder refused/truncated fractional quantities", 'tests' => [
+        'tests/Maxeme/Service/InvoiceFractionalQuantityTest.php',
     ]],
 ];

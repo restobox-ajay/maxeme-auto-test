@@ -6,6 +6,7 @@ namespace App\Maxeme\Controller;
 
 use App\Maxeme\Audit\ActivityRecorder;
 use App\Maxeme\Document\DocumentNumbers;
+use App\Maxeme\Concurrency\VersionGuard;
 use App\Maxeme\Entity\DeclinedWork;
 use App\Maxeme\Entity\RepairOrder;
 use App\Maxeme\Listing\CsvExport;
@@ -85,7 +86,7 @@ final class DeclinedWorkController extends AbstractMaxemeController
     public function add(#[MapEntity(id: 'id')] RepairOrder $repairOrder, #[MapEntity(id: 'declinedId')] DeclinedWork $declined, DeclinedWorkService $service, Request $request): JsonResponse
     {
         try {
-            $service->addBack($declined, $repairOrder, $request->request->get('version'));
+            $service->addBack($declined, $repairOrder, VersionGuard::posted($request));
         } catch (\DomainException $exception) {
             return $this->json(['message' => $exception->getMessage()], Response::HTTP_CONFLICT);
         }

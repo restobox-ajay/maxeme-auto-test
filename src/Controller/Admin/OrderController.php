@@ -465,7 +465,7 @@ final class OrderController extends AbstractAdminController
             // outside the `if` (rather than only inside it) because the flush()-time catch further
             // down logs it too, on the rarer path where Doctrine's own automatic version check is
             // what catches the conflict instead of this one.
-            $submittedVersion = $request->request->has('version') ? $request->request->getInt('version', -1) : null;
+            $submittedVersion = $request->request->has('version') ? \App\Maxeme\Validation\Param::int($request->request, 'version', -1) : null;
             if ($submittedVersion !== null) {
                 try {
                     $entityManager->lock($order, LockMode::OPTIMISTIC, $submittedVersion);

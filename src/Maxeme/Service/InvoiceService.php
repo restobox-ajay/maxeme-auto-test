@@ -8,6 +8,7 @@ use App\Maxeme\Accounting\LineTax;
 use App\Entity\ProductCore;
 use App\Maxeme\Accounting\InvoiceCalculator;
 use App\Maxeme\Accounting\Money;
+use App\Maxeme\Accounting\Quantity;
 use App\Maxeme\Accounting\PartTaxes;
 use App\Maxeme\Accounting\InvoiceSettings;
 use App\Maxeme\Dto\InvoiceData;
@@ -93,6 +94,12 @@ final class InvoiceService
         if (Money::toCents($totals->subtotal) < 0) {
             throw new \DomainException(\App\Maxeme\Accounting\BelowZero::message(Money::toCents($discount) !== 0));
         }
+        // #924: the totals must fit the DECIMAL(10,2) columns they are stored in, as on the RO form (#806).
+        foreach ([$totals->subtotal, $totals->total] as $sum) {
+            if (\App\Maxeme\Validation\AmountTier::DocumentTotal->exceeds($sum)) {
+                throw new \DomainException(\App\Maxeme\Validation\AmountTier::DocumentTotal->message());
+            }
+        }
         $invoice->applyTotals($totals, $discount, $gst, $pst);
 
         $this->entityManager->persist($invoice);
@@ -130,19 +137,27 @@ final class InvoiceService
                 )];
             }
         }
+        // A standalone part already on the invoice keeps the taxes it was billed with (like paper); a new one takes its product's class (#915).
+        $keptParts = [];
+        foreach ($invoice->getPartLines() as $oldPart) {
+            $productId = $oldPart->getProduct()?->getId();
+            if ($oldPart->isStandalone() && $productId !== null && !isset($keptParts[$productId])) {
+                $keptParts[$productId] = $oldPart->getTax();
+            }
+        }
         $invoice->clearLines();
 
         foreach ($items as $item) {
             if ($item->isService()) {
                 $service = $this->find(ServiceItem::class, $item->id);
                 $isNew = $service === null || !array_key_exists($service->getId(), $kept);
-                $line = new InvoiceServiceLine($invoice, $isNew ? self::billedName($service, $item->name) : $item->name, (string) $item->quantity, $item->price, $service);
+                $line = new InvoiceServiceLine($invoice, $isNew ? self::billedName($service, $item->name) : $item->name, Quantity::normalize($item->quantity), $item->price, $service);
                 $line->setTax($isNew ? LineTax::of($service?->getTaxClass()) : $kept[$service->getId()][0]);
                 $invoice->addServiceLine($line);
                 $chargeThrough = match (true) {
                     $service === null => [],
                     !$isNew => $kept[$service->getId()][1],
-                    default => $this->catalogueChargeThrough($service, (string) $item->quantity, $line->getTax()),
+                    default => $this->catalogueChargeThrough($service, $item->quantity, $line->getTax()),
                 };
                 foreach ($chargeThrough as [$name, $quantity, $price, $tax]) {
                     $invoice->addServiceLine((new InvoiceServiceLine($invoice, mb_substr($name, 0, 255), $quantity, $price, null, $line))->setTax($tax));
@@ -151,11 +166,12 @@ final class InvoiceService
 
                 foreach ($item->parts as $material) {
                     $product = $this->find(ProductCore::class, $material['id']);
-                    $invoice->addPartLine(new InvoicePartLine($invoice, $material['name'] ?? $product?->getName(), $material['quantity'], self::cost($product), null, $product, $line));
+                    $invoice->addPartLine(new InvoicePartLine($invoice, $material['name'] ?? $product?->getName(), (string) $material['quantity'], self::cost($product), null, $product, $line));
                 }
             } else {
                 $product = $this->find(ProductCore::class, $item->id);
-                $invoice->addPartLine(new InvoicePartLine($invoice, $item->name, $item->quantity, self::cost($product), $item->price, $product));
+                $partTax = $product !== null && isset($keptParts[$product->getId()]) ? $keptParts[$product->getId()] : $this->partTaxes->of($product);
+                $invoice->addPartLine((new InvoicePartLine($invoice, $item->name, Quantity::normalize($item->quantity), self::cost($product), $item->price, $product))->setTax($partTax));
             }
         }
     }

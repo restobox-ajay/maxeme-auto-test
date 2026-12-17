@@ -6,6 +6,7 @@ namespace App\Validation\Constraint;
 
 use App\Entity\ProductCategory;
 use App\Entity\ProductCore;
+use App\Maxeme\Validation\AmountTier;
 use App\Service\UploadLimit;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -106,6 +107,13 @@ final class ValidProductRequestValidator extends ConstraintValidator
                 // QA 682: 99,999,999.99 was taken as a price.
                 $this->context->buildViolation(sprintf('%s is at most %s.', $label, number_format(self::MAX_AMOUNT, 2)))->atPath($field)->addViolation();
             }
+        }
+
+        // #913: Default Price is what a repair order or invoice line is charged, so it is also held to
+        // the AmountTier::LinePrice ceiling (the loop above only checks it is a number below 999,999.99).
+        $plain = str_replace(',', '', $constraint->defaultPrice);
+        if ($constraint->defaultPrice !== '' && self::isNonNegativeNumeric($constraint->defaultPrice) && AmountTier::LinePrice->exceeds($plain) && (float) $plain <= self::MAX_AMOUNT) {
+            $this->context->buildViolation(sprintf('Default Price is at most %s.', number_format(AmountTier::LinePrice->maxCents() / 100, 2)))->atPath('default_price')->addViolation();
         }
     }
 

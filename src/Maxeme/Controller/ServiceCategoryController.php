@@ -87,7 +87,7 @@ final class ServiceCategoryController extends AbstractMaxemeController
         // simultaneous toggles cannot both flip from the same read (the second is refused, 409).
         try {
             $versions->run(
-                [[$category, VersionGuard::expected($request->request->get('version'), sprintf('"%s"', $category->getName()))]],
+                [[$category, VersionGuard::expected(VersionGuard::posted($request), sprintf('"%s"', $category->getName()))]],
                 fn () => $category->setStatus($category->getStatus()->toggled()),
                 what: sprintf('"%s"', $category->getName()),
             );

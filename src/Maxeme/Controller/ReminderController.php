@@ -195,7 +195,7 @@ final class ReminderController extends AbstractMaxemeController
             // simultaneous terminal changes (resolved vs declined) one wins and the other is refused
             // (409 / flash), never both told "saved".
             $versions->run(
-                [[$reminder, VersionGuard::expected($request->request->get('version'), 'This reminder')]],
+                [[$reminder, VersionGuard::expected(VersionGuard::posted($request), 'This reminder')]],
                 fn () => $reminder->changeStatus($status, $note),
                 what: 'This reminder',
             );
