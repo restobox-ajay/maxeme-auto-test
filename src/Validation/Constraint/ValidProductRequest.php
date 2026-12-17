@@ -29,6 +29,7 @@ final class ValidProductRequest extends Constraint
         public readonly string $originalPrice,
         public readonly string $salePrice,
         public readonly string $deposit,
+        public readonly string $defaultPrice = '',
         ?array $groups = null,
         mixed $payload = null,
     ) {

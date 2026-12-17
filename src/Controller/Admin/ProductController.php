@@ -2005,6 +2005,7 @@ final class ProductController extends AbstractAdminController
             originalPrice: trim((string) $request->request->get('original_price', '')),
             salePrice: trim((string) $request->request->get('sale_price', '')),
             deposit: trim((string) $request->request->get('deposit', '')),
+            defaultPrice: trim((string) $request->request->get('default_price', '')),
         ));
 
         $errors = array_map(static fn ($violation): string => (string) $violation->getMessage(), iterator_to_array($violations));
