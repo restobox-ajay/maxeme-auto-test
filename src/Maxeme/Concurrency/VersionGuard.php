@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Maxeme\Concurrency;
 
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\HttpFoundation\Request;
 
 /**
  * ONE lock for every "read it, decide, change it" action on a contested record (issue-invoice, quote
@@ -36,6 +37,16 @@ final class VersionGuard
 {
     public function __construct(private readonly EntityManagerInterface $entityManager)
     {
+    }
+
+    /**
+     * #826: the raw `version` a POST carries, read WITHOUT InputBag::get(), which answers an array
+     * (`version[]=1`) with a 400 HTML page. An array comes back as-is so {@see self::expected()}
+     * refuses it like any other unusable value (the clean 409), and an absent one as null.
+     */
+    public static function posted(Request $request, string $field = 'version'): mixed
+    {
+        return $request->request->all()[$field] ?? null;
     }
 
     /** The version a request says it read; anything but a positive whole number is refused. */

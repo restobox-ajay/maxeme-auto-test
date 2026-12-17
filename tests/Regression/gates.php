@@ -90,6 +90,7 @@ return [
         'tests/Maxeme/Listing/ListQueryTest.php',
     ]],
     826 => ['title' => "Board array params 400 HTML", 'tests' => [
+        'tests/Maxeme/Concurrency/ArrayVersionParamTest.php',
         'tests/Maxeme/Controller/RepairOrderBoardControllerTest.php',
     ]],
     828 => ['title' => "Declined-work add-back race", 'tests' => [

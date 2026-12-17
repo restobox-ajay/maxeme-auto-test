@@ -114,7 +114,7 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             // #798: the page's version is claimed under one lock, so of several simultaneous "Issue
             // invoice" posts only the first issues; the rest are refused and told to submit again.
             $invoice = $this->versions->run(
-                [[$repairOrder, VersionGuard::expected($request->request->get('version'), $this->numbers->repairOrderNumber($repairOrder))]],
+                [[$repairOrder, VersionGuard::expected(VersionGuard::posted($request), $this->numbers->repairOrderNumber($repairOrder))]],
                 static fn (): \App\Maxeme\Entity\Invoice => $invoicing->issue($repairOrder, $pick),
                 what: $this->numbers->repairOrderNumber($repairOrder),
             );
@@ -201,7 +201,7 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             if (!$approve && $note === '') {
                 throw new \DomainException('Enter the reason for declining.');
             }
-            $version = VersionGuard::expected($request->request->get('version'), $this->numbers->repairOrderNumber($repairOrder));
+            $version = VersionGuard::expected(VersionGuard::posted($request), $this->numbers->repairOrderNumber($repairOrder));
             // #800: approve and decline are one decision made under one lock on the repair order's version:
             // the first to claim it wins, the other is refused as stale (never both recorded).
             $this->versions->run([[$repairOrder, $version]], function () use ($repairOrder, $note, $approve, $via, $notes, $declinedWork, &$outcome): void {
