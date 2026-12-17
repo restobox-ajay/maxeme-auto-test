@@ -239,8 +239,8 @@ final class LotController extends AbstractInventoryDepthController
         // Parsed BEFORE anything is written. On an edit the row already exists and is managed, so a
         // half-applied save — new code, old date — would be a worse lie than a refusal.
         try {
-            $expiryDate = $expiry === '' ? null : new \DateTimeImmutable($expiry);
-            $receivedDate = $received === '' ? null : new \DateTimeImmutable($received);
+            $expiryDate = $expiry === '' ? null : \App\Validation\DateBounds::parseStored($expiry);
+            $receivedDate = $received === '' ? null : \App\Validation\DateBounds::parseStored($received);
         } catch (\Exception) {
             $this->addFlash('error', 'The expiry or received date was not a date this system understands. Nothing was saved.');
 

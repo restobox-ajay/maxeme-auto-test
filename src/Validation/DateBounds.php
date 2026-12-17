@@ -50,6 +50,23 @@ final class DateBounds
         return $this->label;
     }
 
+    /**
+     * A typed date for a column Doctrine has to read back (#918: a lot saved with year 0 became
+     * "-0001-11-30" and every page that listed lots then answered 500). Only YYYY-MM-DD text
+     * inside the loose range gets through.
+     *
+     * @throws \InvalidArgumentException for anything else
+     */
+    public static function parseStored(string $raw): \DateTimeImmutable
+    {
+        $raw = trim($raw);
+        if (!self::looksLikeDate($raw) || !self::loose()->containsString($raw)) {
+            throw new \InvalidArgumentException(sprintf('"%s" is not a date between 1900 and 9999.', $raw));
+        }
+
+        return new \DateTimeImmutable($raw);
+    }
+
     /** Whether the text looks like a date or date-time at all (a five-digit year included). */
     public static function looksLikeDate(string $value): bool
     {
