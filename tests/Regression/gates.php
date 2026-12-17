@@ -254,4 +254,7 @@ return [
         'tests/EventSubscriber/InputGateSubscriberTest.php',
         'tests/Maxeme/Schedule/ImpossibleDatesTest.php',
     ]],
+    932 => ['title' => "Unreadable appointment start 500s the booking form re-render", 'tests' => [
+        'tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php',
+    ]],
 ];
