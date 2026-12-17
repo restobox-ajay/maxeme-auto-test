@@ -97,6 +97,10 @@ final class InputGateSubscriber implements EventSubscriberInterface
             if (!DateBounds::looksLikeDate($value)) {
                 continue;
             }
+            if (!DateBounds::isRealDate($value)) {
+                $messages[] = sprintf('The %s "%s" is not a real date or time.', $here[array_key_last($here)], mb_substr($value, 0, 40));
+                continue;
+            }
             $bounds = $writes && in_array(strtolower($here[array_key_last($here)]), $this->schedulingFields, true) ? DateBounds::tight() : DateBounds::loose();
             if (!$bounds->containsString($value)) {
                 $messages[] = sprintf('The %s "%s" is out of range. %s', $here[array_key_last($here)], mb_substr($value, 0, 40), $bounds->message());

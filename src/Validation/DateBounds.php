@@ -56,7 +56,23 @@ final class DateBounds
         return preg_match(self::SHAPE, trim($value)) === 1;
     }
 
-    /** Whether the text is a date or date-time inside the range; false for text that is not one. */
+    /**
+     * Whether date-shaped text names a day and time that exist: no month 13, no Dec 32 or Feb 30, no
+     * 25:00 or minute 61. The range check alone let "2027-12-32" through (it sorts inside the range),
+     * and PHP then rolled it over or threw deeper down (#930).
+     */
+    public static function isRealDate(string $value): bool
+    {
+        if (preg_match(self::SHAPE, trim($value), $m) !== 1) {
+            return false;
+        }
+        [$year, $month, $day] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        [$hour, $minute, $second] = [(int) ($m[4] ?? 0), (int) ($m[5] ?? 0), (int) ($m[6] ?? 0)];
+
+        return $year >= 1 && checkdate($month, $day, $year) && $hour <= 23 && $minute <= 59 && $second <= 59;
+    }
+
+    /** Whether the text is a real date or date-time inside the range; false for text that is not one. */
     public function containsString(string $value): bool
     {
         $key = self::keyOf($value);
@@ -98,7 +114,7 @@ final class DateBounds
     /** A sortable "YYYYYY-MM-DD HH:MM:SS" key, the year zero-padded so a long year sorts after a short one. */
     private static function keyOf(string $value): ?string
     {
-        if (preg_match(self::SHAPE, trim($value), $m) !== 1) {
+        if (!self::isRealDate($value) || preg_match(self::SHAPE, trim($value), $m) !== 1) {
             return null;
         }
 
