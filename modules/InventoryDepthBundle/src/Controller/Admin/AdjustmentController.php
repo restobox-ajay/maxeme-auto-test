@@ -645,7 +645,7 @@ final class AdjustmentController extends AbstractInventoryDepthController
         }
 
         try {
-            return new \DateTimeImmutable($raw);
+            return \App\Validation\DateBounds::parseStored($raw);
         } catch (\Exception) {
             throw new \InvalidArgumentException(sprintf('"%s" is not a date this can read. Use YYYY-MM-DD, which is what the date box sends.', $raw));
         }
@@ -682,7 +682,7 @@ final class AdjustmentController extends AbstractInventoryDepthController
 
         if ($rawExpiry !== '') {
             try {
-                $expiry = new \DateTimeImmutable($rawExpiry);
+                $expiry = \App\Validation\DateBounds::parseStored($rawExpiry);
             } catch (\Exception) {
                 throw new \InvalidArgumentException(sprintf('"%s" is not a date this can read. Use YYYY-MM-DD, which is what the date box sends.', $rawExpiry));
             }
