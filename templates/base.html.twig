@@ -10,9 +10,8 @@
         {# With no favicon uploaded (Settings › Branding), an empty icon: otherwise the browser asks for
            /favicon.ico, which does not exist, and every page view adds a 404 to the Error Log. #}
         {% if faviconUrl %}<link rel="icon" href="{{ faviconUrl }}">{% else %}<link rel="icon" href="data:,">{% endif %}
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+        {# Inter is served from this app (QA #50: no third-party font CSS on the admin pages). #}
+        <link rel="stylesheet" href="/assets/css/inter-font.css?v=1">
         {% block stylesheets %}
             <link rel="stylesheet" href="/assets/css/app.css?v=151-print-desktop-layout">
             <link rel="stylesheet" href="/assets/css/maxeme-theme.css?v=53">
