@@ -100,7 +100,34 @@ final class ScheduleController extends AbstractMaxemeController
     #[RequiresPermission(Permission::APPOINTMENT_VIEW)]
     public function feed(Request $request): JsonResponse
     {
-        return $this->json($this->calendar->events(self::date($request, 'start'), self::date($request, 'end')));
+        $start = self::date($request, 'start');
+        $end = self::date($request, 'end');
+        if (($tooWide = self::rangeRefusal($start, $end)) !== null) {
+            return $this->json(['error' => $tooWide], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return $this->json($this->calendar->events($start, $end));
+    }
+
+    /** Longest window the calendar feeds will answer (FullCalendar asks for a month or a list of a few weeks); #938. */
+    private const MAX_FEED_DAYS = 100;
+
+    /** Why a start to end window is refused (#938: 2000 to 2200 was a 500, 2020 to 2026 a 10 MB reply), or null when fine. */
+    private static function rangeRefusal(string $start, string $end): ?string
+    {
+        $from = \DateTimeImmutable::createFromFormat('!Y-m-d', $start);
+        $to = \DateTimeImmutable::createFromFormat('!Y-m-d', $end);
+        if ($from === false || $to === false || (int) $from->format('Y') < 2000 || (int) $to->format('Y') > 2100 || (int) $from->format('Y') > 2100 || (int) $to->format('Y') < 2000) {
+            return 'Dates must be between 2000 and 2100.';
+        }
+        if ($to < $from) {
+            return 'The end date is before the start date.';
+        }
+        if ($from->diff($to)->days > self::MAX_FEED_DAYS) {
+            return sprintf('Ask for at most %d days at a time.', self::MAX_FEED_DAYS);
+        }
+
+        return null;
     }
 
     /** The booking form's day view: every slot with its count. */
@@ -116,7 +143,13 @@ final class ScheduleController extends AbstractMaxemeController
     #[RequiresPermission(Permission::APPOINTMENT_EDIT)]
     public function days(Request $request): JsonResponse
     {
-        return $this->json($this->calendar->dayCounts(self::date($request, 'start'), self::date($request, 'end')));
+        $start = self::date($request, 'start');
+        $end = self::date($request, 'end');
+        if (($tooWide = self::rangeRefusal($start, $end)) !== null) {
+            return $this->json(['error' => $tooWide], Response::HTTP_UNPROCESSABLE_ENTITY);
+        }
+
+        return $this->json($this->calendar->dayCounts($start, $end));
     }
 
     /** Who starts in one slot (`at`, shop time). */
