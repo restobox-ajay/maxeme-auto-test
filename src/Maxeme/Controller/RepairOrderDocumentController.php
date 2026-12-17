@@ -75,6 +75,13 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
     public function issueInvoice(int $id, Request $request, RepairOrderInvoicing $invoicing, InvoicePayments $payments): RedirectResponse
     {
         $repairOrder = $this->repairOrder($id);
+        // QA #45: Cancelled is a repair order where no work was done, so there is nothing to bill: it used
+        // to issue an invoice for the full estimate. Reopen it first if the customer went ahead after all.
+        if ($repairOrder->getStatus() === RepairOrderStatus::Cancelled) {
+            $this->addFlash('error', sprintf('%s is Cancelled, so no invoice can be issued for it. Change its status first if the work went ahead.', $this->numbers->repairOrderNumber($repairOrder)));
+
+            return $this->redirectToRoute('maxeme_repair_order_invoices', ['id' => $id]);
+        }
         // QA #3: nothing is approved yet while the estimate is being built or waits on the customer,
         // so the invoice is issued only once that is confirmed (a deposit or prepayment still can be).
         if (in_array($repairOrder->getStatus(), [RepairOrderStatus::EstimateBeingBuilt, RepairOrderStatus::EstimateApproval], true)
