@@ -84,7 +84,13 @@ final class AppointmentFormUnreadableStartTest extends ConcurrencyTestCase
     {
         $response = $this->browser->getResponse();
         self::assertSame(422, $response->getStatusCode(), $start);
-        self::assertStringContainsString('Pick a start time from the calendar.', (string) $response->getContent());
+        // A date-shaped but impossible start (day 32) is refused one step earlier by the global input gate
+        // (#930, "is not a real date or time"); every other unreadable start reaches the form's own message.
+        $content = (string) $response->getContent();
+        self::assertTrue(
+            str_contains($content, 'Pick a start time from the calendar.') || str_contains($content, 'is not a real date or time.'),
+            "a refusal message for $start",
+        );
         self::assertStringNotContainsString('<script>alert(1)', (string) $response->getContent(), 'the raw text is escaped');
     }
 }
