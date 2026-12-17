@@ -193,14 +193,23 @@ final class DateParseSitesTest extends TestCase
     }
 
     #[DataProvider('impossible')]
-    public function testLegacyCopyRefusesAnImpossibleStampInsteadOfStoringAnotherDay(string $text): void
+    public function testLegacyCopyNeverStopsOnAnImpossibleStamp(string $text): void
     {
         $copier = self::bare(LegacyTableCopier::class);
         (new \ReflectionProperty(LegacyTableCopier::class, 'legacyZone'))->setValue($copier, new \DateTimeZone('UTC'));
 
         self::assertSame(['at' => '2027-12-31 10:00:00'], self::call($copier, 'convert', ['at' => '2027-12-31 10:00:00'], ['at']));
-        $this->expectException(\UnexpectedValueException::class);
-        self::call($copier, 'convert', ['at' => $text . ' 10:00:00'], ['at']);
+        // Years of history are imported in one go: one bad legacy row must not stop the copy.
+        self::assertIsArray(self::call($copier, 'convert', ['at' => $text . ' 10:00:00'], ['at']));
+    }
+
+    public function testLegacyZeroDateIsNoDateNotYearMinusOne(): void
+    {
+        $copier = self::bare(LegacyTableCopier::class);
+        (new \ReflectionProperty(LegacyTableCopier::class, 'legacyZone'))->setValue($copier, new \DateTimeZone('UTC'));
+
+        self::assertSame(['at' => null], self::call($copier, 'convert', ['at' => '0000-00-00 00:00:00'], ['at']));
+        self::assertSame(['at' => null], self::call($copier, 'convert', ['at' => '0000-00-00'], ['at']));
     }
 
     #[DataProvider('impossible')]
