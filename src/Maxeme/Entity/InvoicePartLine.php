@@ -44,8 +44,9 @@ class InvoicePartLine
         private Invoice $invoice,
         #[ORM\Column(length: 255, nullable: true)]
         private ?string $name,
-        #[ORM\Column(options: ['default' => 1])]
-        private int $quantity = 1,
+        /** Whole or fractional (1.5), like every other line's quantity. */
+        #[ORM\Column(type: 'decimal', precision: 14, scale: 4, options: ['default' => 1])]
+        private string $quantity = '1',
         /** The part's cost when it was added: the Summary Report's Material Cost. */
         #[ORM\Column(type: 'decimal', precision: 10, scale: 2, nullable: true)]
         private ?string $unitPrice = null,
@@ -65,7 +66,7 @@ class InvoicePartLine
     public function getId(): ?int { return $this->id; }
     public function getInvoice(): Invoice { return $this->invoice; }
     public function getName(): ?string { return $this->name; }
-    public function getQuantity(): int { return $this->quantity; }
+    public function getQuantity(): string { return $this->quantity; }
     public function getUnitPrice(): ?string { return $this->unitPrice; }
     public function getSalePrice(): ?string { return $this->salePrice; }
     public function getProduct(): ?ProductCore { return $this->product; }
@@ -91,12 +92,12 @@ class InvoicePartLine
     /** Quantity × price, in cents (0 for a service's parts). */
     public function totalCents(): int
     {
-        return $this->isStandalone() ? $this->quantity * Money::toCents($this->salePrice) : 0;
+        return $this->isStandalone() ? Money::times($this->quantity, $this->salePrice) : 0;
     }
 
     /** Quantity × cost, in cents. */
     public function costCents(): int
     {
-        return $this->quantity * Money::toCents($this->unitPrice);
+        return Money::times($this->quantity, $this->unitPrice);
     }
 }

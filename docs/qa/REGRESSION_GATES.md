@@ -61,6 +61,9 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #908 | RO taxability read live from the catalogue | `tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php`<br>`tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php` |
 | #930 | Impossible dates (Dec 32, 25:00) pass the gate and 500 | `tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Maxeme/Schedule/ImpossibleDatesTest.php` |
 | #932 | Unreadable appointment start 500s the booking form re-render | `tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php` |
+| #930 | Impossible dates (Dec 32, 25:00) pass the gate and 500 | `tests/EventSubscriber/InputGateSubscriberTest.php` |
+| #913 | Product Default Price unvalidated | `tests/Validation/Constraint/ProductDefaultPriceTest.php` |
+| #926 | Invoice builder refused/truncated fractional quantities | `tests/Maxeme/Service/InvoiceFractionalQuantityTest.php` |
 
 ## Adding a gate
 1. Write the test first; prove it RED on the unfixed code (or with the guard mutated).
