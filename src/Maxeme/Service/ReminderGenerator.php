@@ -34,6 +34,24 @@ final class ReminderGenerator
     /** @return int how many reminders were created */
     public function generate(?\DateTimeImmutable $now = null): int
     {
+        // #934: two requests opening the Reminders page at once both found nothing there and both created the day's
+        // reminders. One at a time per app: the second waits, then sees what the first made and skips it.
+        $lock = @fopen(sys_get_temp_dir() . '/maxeme-reminders-' . md5(__DIR__) . '.lock', 'c');
+        if ($lock !== false) {
+            flock($lock, LOCK_EX);
+        }
+        try {
+            return $this->generateLocked($now);
+        } finally {
+            if ($lock !== false) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
+        }
+    }
+
+    private function generateLocked(?\DateTimeImmutable $now): int
+    {
         $utc = new \DateTimeZone('UTC');
         $today = ($now ?? new \DateTimeImmutable())->setTimezone($this->appSettings->timezone())->setTime(0, 0);
         $dayStart = $today->modify(sprintf('-%d months', $this->afterMonths));
