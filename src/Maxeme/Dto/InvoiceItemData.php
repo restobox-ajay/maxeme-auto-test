@@ -28,6 +28,9 @@ final class InvoiceItemData
     #[Assert\Range(min: 1, max: 99, notInRangeMessage: 'Quantities go from {{ min }} to {{ max }}.')]
     public int $quantity = 1;
 
+    /** The quantity as typed: "1.5" becomes 1 as an int, which used to save silently (#926). */
+    public string $quantityText = '1';
+
     #[Formatted(InputRule::Money)]
     public ?string $price = null;
 
@@ -47,6 +50,7 @@ final class InvoiceItemData
         $item->id = self::id($row['id'] ?? null);
         $item->name = self::text($row['name'] ?? null);
         $item->quantity = (int) ($row['quantity'] ?? 1);
+        $item->quantityText = trim((string) (is_scalar($row['quantity'] ?? null) ? $row['quantity'] : '1'));
         $item->price = \App\Maxeme\Validation\FormattedInput::money(self::text($row['price'] ?? null));
 
         foreach (is_array($row['parts'] ?? null) ? $row['parts'] : [] as $part) {
@@ -57,6 +61,21 @@ final class InvoiceItemData
         }
 
         return $item;
+    }
+
+    #[Assert\Callback]
+    public function validateAmounts(\Symfony\Component\Validator\Context\ExecutionContextInterface $context): void
+    {
+        // #926: a fractional quantity ("1.5") was cut to 1 with no message. The builder's quantity is whole units.
+        if (preg_match('/^\d+$/', $this->quantityText) !== 1) {
+            $context->buildViolation('Quantities are whole numbers from 1 to 99.')->atPath('quantity')->addViolation();
+
+            return;
+        }
+        // #924: the RO form holds a line to AmountTier::LineTotal (#806); the builder did not.
+        if ($this->price !== null && ($error = \App\Maxeme\Service\ServiceLineBuilder::lineTotalError((string) $this->quantity, $this->price)) !== null) {
+            $context->buildViolation($error)->atPath('price')->addViolation();
+        }
     }
 
     /** A row nobody filled in (the builder always shows at least one). */

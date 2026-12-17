@@ -91,6 +91,12 @@ final class InvoiceService
         if (Money::toCents($totals->subtotal) < 0) {
             throw new \DomainException(\App\Maxeme\Accounting\BelowZero::message(Money::toCents($discount) !== 0));
         }
+        // #924: the totals must fit the DECIMAL(10,2) columns they are stored in, as on the RO form (#806).
+        foreach ([$totals->subtotal, $totals->total] as $sum) {
+            if (\App\Maxeme\Validation\AmountTier::DocumentTotal->exceeds($sum)) {
+                throw new \DomainException(\App\Maxeme\Validation\AmountTier::DocumentTotal->message());
+            }
+        }
         $invoice->applyTotals($totals, $discount, $gst, $pst);
 
         $this->entityManager->persist($invoice);
