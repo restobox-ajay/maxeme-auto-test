@@ -114,7 +114,6 @@ final class ClientController extends AbstractMaxemeController
     public function create(Request $request, RecordRules $rules): Response
     {
         $data = ClientData::fromRequest($request);
-        $data->sharedPhoneOk = $request->request->getBoolean('shared_phone_ok');
         $errors = $this->records->validate($data);
         // #936: the duplicate check and the insert run one request at a time, so two saves of the same form at once
         // cannot both pass the check and both insert. (Not BEGIN IMMEDIATE: Doctrine's flush starts its own transaction.)
@@ -259,7 +258,6 @@ final class ClientController extends AbstractMaxemeController
         $this->denyUnlessActive($client);
 
         $data = ClientData::fromRequest($request);
-        $data->sharedPhoneOk = $request->request->getBoolean('shared_phone_ok');
         $errors = $this->records->validate($data);
         // QA #32: a client brought over from the old app with no name at all can still be saved
         // (e.g. to add a phone) without making one up; a name is asked for once one is typed.
