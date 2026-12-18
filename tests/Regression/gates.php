@@ -276,4 +276,7 @@ return [
     612 => ['title' => "Invoice totals: Subtotal after the discount, one shared totals partial", 'tests' => [
         'tests/Maxeme/Service/InvoiceTotalsLayoutTest.php',
     ]],
+    'ADR-017' => ['title' => "No GitHub Actions / CI in this repo (org owner decision)", 'tests' => [
+        'tests/Architecture/NoCiWorkflowsTest.php',
+    ]],
 ];

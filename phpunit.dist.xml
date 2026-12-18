@@ -30,6 +30,7 @@
             <file>tests/Maxeme/Legacy/LegacyMoneyTest.php</file>
             <file>tests/Maxeme/Service/NegativeTotalsAndMoneyTextTest.php</file>
             <file>tests/Maxeme/Service/InvoiceTotalsLayoutTest.php</file>
+            <file>tests/Architecture/NoCiWorkflowsTest.php</file>
             <file>tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php</file>
             <file>tests/Maxeme/Schedule/ImpossibleDatesTest.php</file>
             <file>tests/Maxeme/Concurrency/ArrayVersionParamTest.php</file>
