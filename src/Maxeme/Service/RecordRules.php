@@ -65,15 +65,17 @@ final class RecordRules
             ?? ($self === null && $email === '' && $phones === [] && $name !== '' ? $found('name (and no email or phone to tell them apart)', static fn (array $row): bool => mb_strtolower(trim((string) $row['firstName']) . ' ' . trim((string) $row['lastName'])) === $name) : null);
     }
 
-    /** One VIN, one vehicle (a vehicle without a VIN is fine; the VIN the vehicle already holds is left alone). */
-    public function vinTaken(?string $vin, ?Vehicle $self = null): ?string
+    /**
+     * Owner decision: a shared VIN never blocks or disables a vehicle (the car sold to a new owner who
+     * comes to the shop too; old records imported as they were). This only finds the other active
+     * vehicle with the same VIN, so the page can show a notice; callers must never refuse on it.
+     */
+    public function vinAlsoOn(?string $vin, ?Vehicle $self = null): ?string
     {
         $vin = strtoupper(trim((string) $vin));
         if ($vin === '' || ($self !== null && strtoupper(trim((string) $self->getVin())) === $vin)) {
             return null;
         }
-        // QA #30: an inactive vehicle (sold, or deleted) does not hold its VIN: the car sold and entered
-        // again for its new owner is allowed, and the old record keeps the past owner's history.
         $other = $this->entityManager->getRepository(Vehicle::class)->createQueryBuilder('v')
             ->andWhere('UPPER(TRIM(v.vin)) = :vin')->setParameter('vin', $vin)
             ->andWhere('v.active = true')
@@ -83,7 +85,7 @@ final class RecordRules
             return null;
         }
 
-        return sprintf('The VIN %s is already on %s (%s): open that vehicle instead of adding another. If the car was sold, open that vehicle and press Mark Sold first.', $vin, $other->getFullName() ?: 'vehicle #' . $other->getId(), $other->getClient()->getFullName());
+        return sprintf('Note: the VIN %s is also on %s (%s).', $vin, $other->getFullName() ?: 'vehicle #' . $other->getId(), $other->getClient()->getFullName());
     }
 
     /**

@@ -50,7 +50,7 @@ final class RegressionGatesTest extends TestCase
         foreach (self::gates() as $task => $gate) {
             foreach ($gate['tests'] as $file) {
                 if (str_ends_with($file, 'Test.php')) {
-                    self::assertContains($file, $listed, "#$task's gate test $file is not in the regression suite, so bin/regression-gate and CI skip it");
+                    self::assertContains($file, $listed, "#$task's gate test $file is not in the regression suite, so bin/regression-gate skips it");
                 }
             }
         }

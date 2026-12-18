@@ -416,9 +416,6 @@ final class RepairOrderWriter
             if ($form->newVehicle->manufacturer === null && $form->newVehicle->model === null && $form->newVehicle->licensePlate === null && $form->newVehicle->vin === null) {
                 $errors['new_vehicle.model'] = 'Enter the new vehicle\'s make, model, licence plate or VIN.';
             }
-            if ($errors === [] && ($taken = $this->rules->vinTaken($form->newVehicle->vin)) !== null) {
-                $errors['new_vehicle.vin'] = $taken;
-            }
             $vehicle = new Vehicle($client);
             if ($errors === []) {
                 $form->newVehicle->applyTo($vehicle);

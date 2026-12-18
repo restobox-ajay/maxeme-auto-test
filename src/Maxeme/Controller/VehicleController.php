@@ -186,12 +186,10 @@ final class VehicleController extends AbstractMaxemeController
     {
         $data = VehicleData::fromRequest($request);
         $errors = $this->records->validate($data);
-        if ($errors === [] && ($taken = $rules->vinTaken($data->vin)) !== null) {
-            $errors['vin'] = $taken;
-        }
         if ($errors !== []) {
             $this->flashErrors($errors);
         } else {
+            $this->flashVinAlsoOn($rules->vinAlsoOn($data->vin));
             $this->records->save($vehicle = new Vehicle($client), $data);
             $this->addFlash('success', sprintf('%s added.', $vehicle->getFullName()));
         }
@@ -205,12 +203,10 @@ final class VehicleController extends AbstractMaxemeController
     {
         $data = VehicleData::fromRequest($request);
         $errors = $this->records->validateEdit($data, $vehicle, $kept);
-        if ($errors === [] && ($taken = $rules->vinTaken($data->vin, $vehicle)) !== null) {
-            $errors['vin'] = $taken;
-        }
         if ($errors !== []) {
             $this->flashErrors($errors);
         } else {
+            $this->flashVinAlsoOn($rules->vinAlsoOn($data->vin, $vehicle));
             $this->flashKeptLegacyValues($kept);
             $this->records->save($vehicle, $data);
             $this->addFlash('success', sprintf('%s saved.', $vehicle->getFullName()));
@@ -219,7 +215,7 @@ final class VehicleController extends AbstractMaxemeController
         return $this->toVehiclesTab($vehicle->getClient());
     }
 
-    /** QA #30: the car was sold (or is gone): inactive, out of the lists and searches, its VIN free for the new owner's record. */
+    /** QA #30: the car was sold (or is gone): inactive, out of the lists and searches. Never required before the new owner's record with the same VIN is saved. */
     #[Route('/admin/vehicles/{id}/sold', name: 'maxeme_vehicle_sold', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[RequiresPermission(Permission::CAR_EDIT)]
     public function sold(#[MapEntity] Vehicle $vehicle): JsonResponse
@@ -229,16 +225,15 @@ final class VehicleController extends AbstractMaxemeController
         return $this->json(['message' => sprintf('%s marked sold: it is inactive now.', $vehicle->getFullName())]);
     }
 
-    /** QA #37: an inactive vehicle back in the lists, when its VIN is not on another active vehicle. */
+    /** QA #37: an inactive vehicle back in the lists. A VIN shared with another vehicle only adds a notice (#607 owner decision). */
     #[Route('/admin/vehicles/{id}/reactivate', name: 'maxeme_vehicle_reactivate', requirements: ['id' => '\d+'], methods: ['POST'])]
     #[RequiresPermission(Permission::CAR_EDIT)]
     public function reactivate(#[MapEntity] Vehicle $vehicle): Response
     {
         if (!$vehicle->getClient()->isActive()) {
             $this->addFlash('error', sprintf('%s is inactive: reactivate the client first.', $vehicle->getClient()->getFullName()));
-        } elseif (($taken = $this->rules->vinTaken($vehicle->getVin(), null)) !== null) {
-            $this->addFlash('error', $taken);
         } else {
+            $this->flashVinAlsoOn($this->rules->vinAlsoOn($vehicle->getVin(), $vehicle));
             $vehicle->reactivate();
             $this->entityManager->flush();
             $this->addFlash('success', sprintf('%s is active again.', $vehicle->getFullName()));
@@ -277,8 +272,8 @@ final class VehicleController extends AbstractMaxemeController
             if ($client === null) {
                 $errors['clientId'] = 'Choose the client the vehicle belongs to.';
             }
-            if (!isset($errors['vin']) && ($taken = $this->rules->vinTaken($data->vin, $vehicle)) !== null) {
-                $errors['vin'] = $taken;
+            if ($errors === []) {
+                $this->flashVinAlsoOn($this->rules->vinAlsoOn($data->vin, $vehicle));
             }
             if ($errors === [] && $client !== null) {
                 if ($vehicle === null) {
@@ -340,5 +335,13 @@ final class VehicleController extends AbstractMaxemeController
     private function toVehiclesTab(Client $client): RedirectResponse
     {
         return $this->redirectToRoute('maxeme_client_show', ['id' => $client->getId(), 'tab' => ClientProfileTab::Vehicles->value]);
+    }
+
+    /** A shared VIN is shown, never refused (owner decision). */
+    private function flashVinAlsoOn(?string $notice): void
+    {
+        if ($notice !== null) {
+            $this->addFlash('warning', $notice);
+        }
     }
 }
