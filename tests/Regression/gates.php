@@ -273,4 +273,7 @@ return [
         'tests/Maxeme/Legacy/LegacyFieldCleaningTest.php',
         'tests/Maxeme/Service/LegacyValueDoesNotBlockEditTest.php',
     ]],
+    'ADR-017' => ['title' => "No GitHub Actions / CI in this repo (org owner decision)", 'tests' => [
+        'tests/Architecture/NoCiWorkflowsTest.php',
+    ]],
 ];

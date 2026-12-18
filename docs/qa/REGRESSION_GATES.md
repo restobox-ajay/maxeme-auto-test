@@ -1,7 +1,7 @@
 # Regression gates
 
 Every bug fixed from the TO FIX board has at least one test that fails if the bug comes back.
-Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression-gate` (CI runs it on every push: `.github/workflows/regression-gate.yml`).
+Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression-gate` (locally, before every merge; there is no CI in this repo, see ADR-017 in docs/maxeme/DECISIONS.md).
 
 **How each gate was accepted:** the fix was reverted (or its guard mutated) and the test had to go RED, then green with the fix restored. A test that stays green without its fix is not a gate.
 
@@ -71,3 +71,4 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 2. Add the task number, title and test path to `tests/Regression/gates.php`.
 3. Add a `Test.php` file to the `regression` suite in `phpunit.dist.xml` (Cests are picked up from gates.php by `bin/regression-gate`).
 4. `RegressionGatesTest` fails until 2 and 3 agree.
+| ADR-017 | No GitHub Actions / CI in this repo (org owner decision) | `tests/Architecture/NoCiWorkflowsTest.php` |
