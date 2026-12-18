@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Legacy\Importer;
 
+use App\Maxeme\Legacy\LegacyClientFields;
 use App\Maxeme\Legacy\LegacyImporterInterface;
 use App\Maxeme\Legacy\LegacyTableCopier;
 use App\Maxeme\Legacy\LegacyText;
@@ -20,6 +21,8 @@ use Symfony\Component\Console\Style\SymfonyStyle;
  */
 final class ClientImporter implements LegacyImporterInterface
 {
+    private const NOTE_PREFIX = 'Imported from the old app: ';
+
     public function __construct(
         private readonly LegacyTableCopier $copier,
         private readonly EntityManagerInterface $entityManager,
@@ -48,19 +51,9 @@ final class ClientImporter implements LegacyImporterInterface
                    FROM client ORDER BY id',
             );
             foreach ($result as $row) {
-                foreach (['phone_1', 'phone_2', 'phone_3'] as $phone) {
-                    if (in_array(strtoupper(trim((string) $row[$phone])), ['N/A', 'NA', 'NONE', '-', '--', '0'], true)) {
-                        $row[$phone] = null;
-                    }
-                }
-                $email = trim((string) LegacyText::repair($row['email']));
-                if ($email === '') {
-                    $row['email'] = null;
-                } elseif (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-                    $row['email'] = null;
-                    $notes[(int) $row['id']] = sprintf('Imported from the old app: email as typed there (not a valid address): %s', $email);
-                } else {
-                    $row['email'] = $email;
+                [$row, $lines] = LegacyClientFields::clean($row);
+                if ($lines !== []) {
+                    $notes[(int) $row['id']] = self::NOTE_PREFIX . implode(' ', $lines);
                 }
                 yield $row;
             }

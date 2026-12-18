@@ -276,6 +276,10 @@ return [
     612 => ['title' => "Invoice totals: Subtotal after the discount, one shared totals partial", 'tests' => [
         'tests/Maxeme/Service/InvoiceTotalsLayoutTest.php',
     ]],
+    607 => ['title' => "Old vehicle/client data fails the new rules on import and on edit", 'tests' => [
+        'tests/Maxeme/Legacy/LegacyFieldCleaningTest.php',
+        'tests/Maxeme/Service/LegacyValueDoesNotBlockEditTest.php',
+    ]],
     'ADR-017' => ['title' => "No GitHub Actions / CI in this repo (org owner decision)", 'tests' => [
         'tests/Architecture/NoCiWorkflowsTest.php',
     ]],
