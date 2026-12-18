@@ -37,10 +37,15 @@ final class VehicleData extends FormData
     #[Assert\Callback([self::class, 'validateYear'])]
     public ?string $year = null;
 
-    #[Formatted(InputRule::Vin)]
+    /**
+     * Owner decision (#607): VIN and licence plate are free text, like phones. The app does not judge
+     * what a VIN is: pre-1981 cars and imports registered in Canada carry chassis numbers that are not
+     * 17-character VINs. Only the column length is enforced.
+     */
+    #[Assert\Length(max: 255)]
     public ?string $vin = null;
 
-    #[Formatted(InputRule::LicensePlate)]
+    #[Assert\Length(max: 255)]
     public ?string $licensePlate = null;
 
     /** Kilometres or miles as a whole number ("150000" or "150,000"); legacy rows also hold "84436 MILES". */
