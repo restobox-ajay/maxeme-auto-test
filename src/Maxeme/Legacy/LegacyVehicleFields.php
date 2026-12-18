@@ -14,13 +14,19 @@ namespace App\Maxeme\Legacy;
  *    (O, I, Q) read as the digits they were meant to be (O/Q → 0, I → 1); still not a VIN → the note
  *  - mileage "84436 MILE", "219823 MILES", "103379 MI" → 84436, unit miles; "N/A" → blank; other
  *    text ("151NPR", "51.100") → the note
- *  - a year outside 1900 … next year → blank, the old one in the note
+ *  - a year: 1900 … this year + 2 kept; a two-digit one (20, 98) → 2020 / 1998 by a pivot; else blank, the old one in the note
  *  - "SOLD" typed into the make or model ("CR-V - SOLD", "ACURA (SOLD)") → taken out, and the
  *    vehicle is inactive (sold), so it no longer prints on invoices or blocks its VIN
  */
 final class LegacyVehicleFields
 {
-    private const BLANK = ['', 'N/A', 'NA', 'N.A.', 'NONE', 'NIL', '-', '--', '0', 'UNKNOWN', 'TBA', 'TBD'];
+    private const BLANK = ['', 'N/A', 'NA', 'N.A.', 'NONE', 'NIL', '-', '--', '0', 'UNKNOWN', 'TBA', 'TBD', 'IMPORT', 'IMPORTED'];
+
+    /** A placeholder the old app used for "nothing" (N/A, none, -, IMPORT, unknown …), whatever its case or spacing. */
+    public static function isPlaceholder(string $value): bool
+    {
+        return in_array(strtoupper((string) preg_replace('/\s+/u', ' ', trim($value))), self::BLANK, true);
+    }
 
     /**
      * @param array<string, mixed> $row a legacy vehicle row (manufacturer, model, year, vin, license_plate, mileage, active, …)
@@ -49,7 +55,7 @@ final class LegacyVehicleFields
 
         // Licence plate.
         $plate = $text('license_plate');
-        if (in_array(strtoupper($plate), self::BLANK, true)) {
+        if (self::isPlaceholder($plate)) {
             $row['license_plate'] = null;
         } elseif (!preg_match('/^[A-Za-z0-9][A-Za-z0-9 \-]{0,9}$/', $plate)) {
             $row['license_plate'] = null;
@@ -62,13 +68,17 @@ final class LegacyVehicleFields
         $original = $text('vin');
         $vin = strtoupper((string) preg_replace('/\s*-\s*[A-Z ]+$/iu', '', $original));
         $vin = str_replace([' ', '-'], '', $vin);
-        if (in_array($vin, array_merge(self::BLANK, ['IMPORT', 'IMPORTED']), true)) {
+        if (self::isPlaceholder($vin)) {
             $row['vin'] = null;
         } else {
-            $vin = strtr($vin, ['O' => '0', 'Q' => '0', 'I' => '1']);
+            // O / I / Q are never in a VIN: a 17-character one is read as the digits meant (O/Q → 0,
+            // I → 1), but only when that makes it valid. Any other length is not guessed at.
+            if (strlen($vin) === 17) {
+                $vin = strtr($vin, ['O' => '0', 'Q' => '0', 'I' => '1']);
+            }
             if (preg_match('/^[A-HJ-NPR-Z0-9]{11,17}$/', $vin)) {
                 $row['vin'] = $vin;
-                if ($vin !== strtoupper($original)) {
+                if ($vin !== str_replace([' ', '-'], '', strtoupper($original))) {
                     $notes[] = sprintf('Old VIN as typed: %s', $original);
                 }
             } else {
@@ -79,7 +89,7 @@ final class LegacyVehicleFields
 
         // Mileage.
         $mileage = $text('mileage');
-        if (in_array(strtoupper($mileage), self::BLANK, true)) {
+        if (self::isPlaceholder($mileage)) {
             $row['mileage'] = null;
         } elseif (preg_match('/^(\d{1,3}(?:,?\d{3}){0,2})\s*(MILES?|MIL|MI)?\.?$/iu', $mileage, $match)) {
             $row['mileage'] = str_replace(',', '', $match[1]);
@@ -94,12 +104,39 @@ final class LegacyVehicleFields
         }
 
         // Year.
-        $year = (int) ($row['year'] ?? 0);
-        if ($year !== 0 && ($year < 1900 || $year > (int) date('Y') + 1)) {
+        if (($row['year'] ?? null) !== null && trim((string) $row['year']) !== '') {
+            $original = trim((string) $row['year']);
+            $year = self::year($original);
+            $row['year'] = $year;
+            if ($year === null) {
+                $notes[] = sprintf('Old year: %s', $original);
+            }
+        } else {
             $row['year'] = null;
-            $notes[] = sprintf('Old year: %d', $year);
         }
 
         return [$row, $notes];
+    }
+
+    /**
+     * A year the new rules keep: 1900 … this year + 2 as it is; a two-digit one (20, 98) in the century
+     * that puts it no later than next year (<= this year's last two digits + 1 → 20xx, else 19xx).
+     * Anything else (0, 216, 1664, text) is null.
+     */
+    public static function year(string $value, ?int $currentYear = null): ?int
+    {
+        $current = $currentYear ?? (int) date('Y');
+        if (preg_match('/^\d{1,4}$/', trim($value)) !== 1) {
+            return null;
+        }
+        $year = (int) $value;
+        if ($year >= 1900 && $year <= $current + 2) {
+            return $year;
+        }
+        if (strlen(trim($value)) === 2) {
+            return $year <= $current % 100 + 1 ? 2000 + $year : 1900 + $year;
+        }
+
+        return null;
     }
 }

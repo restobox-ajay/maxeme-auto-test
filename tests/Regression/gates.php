@@ -269,4 +269,8 @@ return [
     940 => ['title' => "Category deleted while its only service is deleted (restorable)", 'tests' => [
         'tests/Maxeme/Service/ServiceCategoryDeleteTest.php',
     ]],
+    607 => ['title' => "Old vehicle/client data fails the new rules on import and on edit", 'tests' => [
+        'tests/Maxeme/Legacy/LegacyFieldCleaningTest.php',
+        'tests/Maxeme/Service/LegacyValueDoesNotBlockEditTest.php',
+    ]],
 ];

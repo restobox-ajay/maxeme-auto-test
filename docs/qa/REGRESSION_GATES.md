@@ -61,6 +61,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #908 | RO taxability read live from the catalogue | `tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php`<br>`tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php` |
 | #930 | Impossible dates (Dec 32, 25:00) pass the gate, roll over or 500 | `tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Maxeme/Schedule/ImpossibleDatesTest.php`<br>`tests/Validation/DateParseSitesTest.php`<br>`tests/Validation/StrictDateTest.php` |
 | #932 | Unreadable appointment start 500s the booking form re-render | `tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php` |
+| #607 | Old vehicle/client data (N/A plates, bad VINs, "84436 MILE", odd years, phones with notes, bad emails) fails the new rules on import and blocks editing | `tests/Maxeme/Legacy/LegacyFieldCleaningTest.php`<br>`tests/Maxeme/Service/LegacyValueDoesNotBlockEditTest.php` |
 | #913 | Product Default Price unvalidated | `tests/Validation/Constraint/ProductDefaultPriceTest.php` |
 | #926 | Invoice builder refused/truncated fractional quantities | `tests/Maxeme/Service/InvoiceFractionalQuantityTest.php` |
 | #940 | Category deleted while its only service is deleted (restorable) | `tests/Maxeme/Service/ServiceCategoryDeleteTest.php` |

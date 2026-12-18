@@ -258,7 +258,7 @@ final class ClientController extends AbstractMaxemeController
         $this->denyUnlessActive($client);
 
         $data = ClientData::fromRequest($request);
-        $errors = $this->records->validate($data);
+        $errors = $this->records->validateEdit($data, $client, $kept);
         // QA #32: a client brought over from the old app with no name at all can still be saved
         // (e.g. to add a phone) without making one up; a name is asked for once one is typed.
         if (isset($errors['firstName']) && !self::hasName($client->getFirstName(), $client->getLastName(), $client->getPreferredName())
@@ -273,6 +273,10 @@ final class ClientController extends AbstractMaxemeController
         } else {
             $this->records->save($client, $data);
             $this->addFlash('success', sprintf('%s saved.', $client->getFullName()));
+            if ($kept !== []) {
+                // #607: an old value the rules refuse, left as stored: saved, but flagged.
+                $this->addFlash('warning', sprintf('Old data kept as it was, please correct it when you can: %s.', implode('; ', array_keys($kept))));
+            }
         }
 
         return $this->redirectBack($request, 'maxeme_client_show', ['id' => $client->getId()]);
