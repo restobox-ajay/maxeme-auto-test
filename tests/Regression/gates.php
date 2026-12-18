@@ -269,4 +269,7 @@ return [
     940 => ['title' => "Category deleted while its only service is deleted (restorable)", 'tests' => [
         'tests/Maxeme/Service/ServiceCategoryDeleteTest.php',
     ]],
+    'ADR-017' => ['title' => "No GitHub Actions / CI in this repo (org owner decision)", 'tests' => [
+        'tests/Architecture/NoCiWorkflowsTest.php',
+    ]],
 ];
