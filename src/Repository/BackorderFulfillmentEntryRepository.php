@@ -8,6 +8,7 @@ use App\Entity\BackorderFulfillmentEntry;
 use App\Entity\ProductCore;
 use App\Entity\SalesOrder;
 use App\Entity\Warehouse;
+use App\Validation\StrictDate;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -127,11 +128,11 @@ class BackorderFulfillmentEntryRepository extends ServiceEntityRepository
             $qb->andWhere('IDENTITY(e.warehouse) = :warehouse')->setParameter('warehouse', (int) $filters['warehouse']);
         }
         if (($filters['etaBy'] ?? '') !== '') {
-            $eta = \DateTimeImmutable::createFromFormat('!Y-m-d', $filters['etaBy']);
+            $eta = StrictDate::date((string) $filters['etaBy']);
 
             // A date the browser did not produce is not a date. Ignored rather than guessed at,
             // so a hand-edited URL narrows nothing instead of narrowing to something arbitrary.
-            if ($eta instanceof \DateTimeImmutable) {
+            if ($eta !== null) {
                 $qb->andWhere('l.restockEta IS NOT NULL AND l.restockEta <= :etaBy')->setParameter('etaBy', $eta);
             }
         }

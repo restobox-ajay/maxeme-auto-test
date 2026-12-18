@@ -50,13 +50,46 @@ final class DateBounds
         return $this->label;
     }
 
+    /**
+     * A typed date for a column Doctrine has to read back (#918: a lot saved with year 0 became
+     * "-0001-11-30" and every page that listed lots then answered 500). Only YYYY-MM-DD text
+     * inside the loose range gets through.
+     *
+     * @throws \InvalidArgumentException for anything else
+     */
+    public static function parseStored(string $raw): \DateTimeImmutable
+    {
+        $raw = trim($raw);
+        if (!self::looksLikeDate($raw) || !self::loose()->containsString($raw)) {
+            throw new \InvalidArgumentException(sprintf('"%s" is not a date between 1900 and 9999.', $raw));
+        }
+
+        return new \DateTimeImmutable($raw);
+    }
+
     /** Whether the text looks like a date or date-time at all (a five-digit year included). */
     public static function looksLikeDate(string $value): bool
     {
         return preg_match(self::SHAPE, trim($value)) === 1;
     }
 
-    /** Whether the text is a date or date-time inside the range; false for text that is not one. */
+    /**
+     * Whether date-shaped text names a day and time that exist: no month 13, no Dec 32 or Feb 30, no
+     * 25:00 or minute 61. The range check alone let "2027-12-32" through (it sorts inside the range),
+     * and PHP then rolled it over or threw deeper down (#930).
+     */
+    public static function isRealDate(string $value): bool
+    {
+        if (preg_match(self::SHAPE, trim($value), $m) !== 1) {
+            return false;
+        }
+        [$year, $month, $day] = [(int) $m[1], (int) $m[2], (int) $m[3]];
+        [$hour, $minute, $second] = [(int) ($m[4] ?? 0), (int) ($m[5] ?? 0), (int) ($m[6] ?? 0)];
+
+        return $year >= 1 && checkdate($month, $day, $year) && $hour <= 23 && $minute <= 59 && $second <= 59;
+    }
+
+    /** Whether the text is a real date or date-time inside the range; false for text that is not one. */
     public function containsString(string $value): bool
     {
         $key = self::keyOf($value);
@@ -84,13 +117,21 @@ final class DateBounds
 
     public function message(): string
     {
-        return sprintf('Enter a date between %s and %s.', substr($this->minKey, 0, 10), substr($this->maxKey, 0, 10));
+        return sprintf('Enter a date between %s and %s.', self::shown($this->minKey), self::shown($this->maxKey));
+    }
+
+    /** #920: the key's year is zero-padded to six digits for sorting; show a plain YYYY-MM-DD. */
+    private static function shown(string $key): string
+    {
+        $dash = (int) strpos($key, '-');
+
+        return sprintf('%04d%s', (int) substr($key, 0, $dash), substr($key, $dash, 6));
     }
 
     /** A sortable "YYYYYY-MM-DD HH:MM:SS" key, the year zero-padded so a long year sorts after a short one. */
     private static function keyOf(string $value): ?string
     {
-        if (preg_match(self::SHAPE, trim($value), $m) !== 1) {
+        if (!self::isRealDate($value) || preg_match(self::SHAPE, trim($value), $m) !== 1) {
             return null;
         }
 

@@ -204,13 +204,14 @@ final class VehicleController extends AbstractMaxemeController
     public function update(#[MapEntity] Vehicle $vehicle, Request $request, RecordRules $rules): RedirectResponse
     {
         $data = VehicleData::fromRequest($request);
-        $errors = $this->records->validate($data);
+        $errors = $this->records->validateEdit($data, $vehicle, $kept);
         if ($errors === [] && ($taken = $rules->vinTaken($data->vin, $vehicle)) !== null) {
             $errors['vin'] = $taken;
         }
         if ($errors !== []) {
             $this->flashErrors($errors);
         } else {
+            $this->flashKeptLegacyValues($kept);
             $this->records->save($vehicle, $data);
             $this->addFlash('success', sprintf('%s saved.', $vehicle->getFullName()));
         }
@@ -255,6 +256,14 @@ final class VehicleController extends AbstractMaxemeController
         return $this->json(['message' => sprintf('%s deleted.', $vehicle->getFullName())]);
     }
 
+    /** #607: an old value the rules refuse, left as stored: saved, but flagged so staff can fix it. */
+    private function flashKeptLegacyValues(array $kept): void
+    {
+        if ($kept !== []) {
+            $this->addFlash('warning', sprintf('Saved. Old data kept as it was, please correct it when you can: %s.', implode('; ', array_map(static fn (string $field, string $why): string => $field . ' (' . $why . ')', array_keys($kept), $kept))));
+        }
+    }
+
     private function form(Request $request, ?Vehicle $vehicle, ?Client $client, string $title): Response
     {
         $data = $vehicle !== null ? VehicleData::fromEntity($vehicle) : new VehicleData();
@@ -262,7 +271,7 @@ final class VehicleController extends AbstractMaxemeController
 
         if ($request->isMethod('POST')) {
             $data = VehicleData::fromRequest($request);
-            $errors = $this->records->validate($data);
+            $errors = $vehicle !== null ? $this->records->validateEdit($data, $vehicle, $kept) : $this->records->validate($data);
             $clientId = self::idParam($request->request, 'client_id');
             $client = $clientId !== null ? $this->entityManager->getRepository(Client::class)->findOneBy(['id' => $clientId, 'active' => true]) : null;
             if ($client === null) {
@@ -278,6 +287,7 @@ final class VehicleController extends AbstractMaxemeController
                     $vehicle->assignTo($client);
                 }
                 $isNew = $vehicle->getId() === null;
+                $this->flashKeptLegacyValues($kept ?? []);
                 $this->records->save($vehicle, $data);
                 $this->addFlash('success', sprintf('%s saved.', $vehicle->getFullName() ?: 'Vehicle'));
                 // The create-client flow (mockup 8b7138d): carry on to what was being made, with this client and vehicle.

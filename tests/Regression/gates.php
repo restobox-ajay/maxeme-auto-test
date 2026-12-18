@@ -90,6 +90,8 @@ return [
         'tests/Maxeme/Listing/ListQueryTest.php',
     ]],
     826 => ['title' => "Board array params 400 HTML", 'tests' => [
+        'tests/EventSubscriber/ArrayParameterSubscriberTest.php',
+        'tests/Maxeme/Concurrency/ArrayVersionParamTest.php',
         'tests/Maxeme/Controller/RepairOrderBoardControllerTest.php',
     ]],
     828 => ['title' => "Declined-work add-back race", 'tests' => [
@@ -184,6 +186,7 @@ return [
         'tests/Upload/UploadTooLargeTest.php',
     ]],
     876 => ['title' => "Directory listings under /uploads /assets", 'tests' => [
+        'tests/Asset/HtaccessDisablesDirectoryListingTest.php',
         'tests/Asset/PublicFoldersHaveABlankIndexTest.php',
     ]],
     878 => ['title' => "Admin login throttling", 'tests' => [
@@ -247,5 +250,37 @@ return [
     908 => ['title' => "RO taxability read live from the catalogue", 'tests' => [
         'tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php',
         'tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php',
+    ]],
+    930 => ['title' => "Impossible dates (Dec 32, 25:00) pass the gate, roll over or 500", 'tests' => [
+        'tests/EventSubscriber/InputGateSubscriberTest.php',
+        'tests/Maxeme/Schedule/ImpossibleDatesTest.php',
+        'tests/Validation/DateParseSitesTest.php',
+        'tests/Validation/StrictDateTest.php',
+    ]],
+    932 => ['title' => "Unreadable appointment start 500s the booking form re-render", 'tests' => [
+        'tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php',
+    ]],
+    913 => ['title' => "Product Default Price unvalidated", 'tests' => [
+        'tests/Validation/Constraint/ProductDefaultPriceTest.php',
+    ]],
+    926 => ['title' => "Invoice builder refused/truncated fractional quantities", 'tests' => [
+        'tests/Maxeme/Service/InvoiceFractionalQuantityTest.php',
+    ]],
+    940 => ['title' => "Category deleted while its only service is deleted (restorable)", 'tests' => [
+        'tests/Maxeme/Service/ServiceCategoryDeleteTest.php',
+    ]],
+    632 => ['title' => "Refund invoices: negative totals refused; \"$80\" / \"1,250.00\" prices; blank legacy price", 'tests' => [
+        'tests/Maxeme/Legacy/LegacyMoneyTest.php',
+        'tests/Maxeme/Service/NegativeTotalsAndMoneyTextTest.php',
+    ]],
+    612 => ['title' => "Invoice totals: Subtotal after the discount, one shared totals partial", 'tests' => [
+        'tests/Maxeme/Service/InvoiceTotalsLayoutTest.php',
+    ]],
+    607 => ['title' => "Old vehicle/client data fails the new rules on import and on edit", 'tests' => [
+        'tests/Maxeme/Legacy/LegacyFieldCleaningTest.php',
+        'tests/Maxeme/Service/LegacyValueDoesNotBlockEditTest.php',
+    ]],
+    'ADR-017' => ['title' => "No GitHub Actions / CI in this repo (org owner decision)", 'tests' => [
+        'tests/Architecture/NoCiWorkflowsTest.php',
     ]],
 ];

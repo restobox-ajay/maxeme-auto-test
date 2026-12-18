@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Service;
 
+use App\Validation\StrictDate;
+
 /**
  * Single source of truth for "blank-as-null, trimmed" text field normalization (issue #303).
  *
@@ -132,10 +134,6 @@ final class TextInput
             return null;
         }
 
-        $parsed = \DateTimeImmutable::createFromFormat('Y-m-d|', $normalized, new \DateTimeZone('UTC'));
-
-        return $parsed instanceof \DateTimeImmutable && $parsed->format('Y-m-d') === $normalized
-            ? $normalized
-            : null;
+        return StrictDate::parse($normalized, 'Y-m-d|', new \DateTimeZone('UTC')) !== null ? $normalized : null;
     }
 }

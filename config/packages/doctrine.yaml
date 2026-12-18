@@ -13,6 +13,8 @@ doctrine:
             # Overrides the built-in type: an unreadable stored datetime ("10000-01-01 ...") is
             # clamped and reported instead of 500ing every page that loads the row (#796 read side).
             datetime_immutable: App\Doctrine\Type\TolerantDateTimeImmutableType
+            # Same for a date column (#918: a lot with the date "-0001-11-30" made every lots page a 500).
+            date_immutable: App\Doctrine\Type\TolerantDateImmutableType
     orm:
         auto_generate_proxy_classes: true
         enable_lazy_ghost_objects: true

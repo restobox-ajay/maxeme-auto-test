@@ -114,18 +114,31 @@ final class ClientController extends AbstractMaxemeController
     public function create(Request $request, RecordRules $rules): Response
     {
         $data = ClientData::fromRequest($request);
-        $data->sharedPhoneOk = $request->request->getBoolean('shared_phone_ok');
         $errors = $this->records->validate($data);
-        if ($errors === [] && ($duplicate = $rules->clientDuplicate($data)) !== null) {
-            $errors['email'] = $duplicate;
+        // #936: the duplicate check and the insert run one request at a time, so two saves of the same form at once
+        // cannot both pass the check and both insert. (Not BEGIN IMMEDIATE: Doctrine's flush starts its own transaction.)
+        $lock = @fopen(sys_get_temp_dir() . '/maxeme-client-create-' . md5(__DIR__) . '.lock', 'c');
+        if ($lock !== false) {
+            flock($lock, LOCK_EX);
+        }
+        try {
+            if ($errors === [] && ($duplicate = $rules->clientDuplicate($data)) !== null) {
+                $errors['email'] = $duplicate;
+            }
+            if ($errors === []) {
+                $this->records->save($client = new Client(), $data);
+            }
+        } finally {
+            if ($lock !== false) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+            }
         }
         if ($errors !== []) {
             $this->flashErrors($errors);
 
             return $this->redirectBack($request, 'maxeme_client_index');
         }
-
-        $this->records->save($client = new Client(), $data);
 
         // Created from Choose a client (mockup 258fdc2): carry on to what was being made, for this client;
         // "Save and add vehicle" (mockup 8b7138d) adds a vehicle first, then carries on.
@@ -245,8 +258,7 @@ final class ClientController extends AbstractMaxemeController
         $this->denyUnlessActive($client);
 
         $data = ClientData::fromRequest($request);
-        $data->sharedPhoneOk = $request->request->getBoolean('shared_phone_ok');
-        $errors = $this->records->validate($data);
+        $errors = $this->records->validateEdit($data, $client, $kept);
         // QA #32: a client brought over from the old app with no name at all can still be saved
         // (e.g. to add a phone) without making one up; a name is asked for once one is typed.
         if (isset($errors['firstName']) && !self::hasName($client->getFirstName(), $client->getLastName(), $client->getPreferredName())
@@ -261,6 +273,10 @@ final class ClientController extends AbstractMaxemeController
         } else {
             $this->records->save($client, $data);
             $this->addFlash('success', sprintf('%s saved.', $client->getFullName()));
+            if ($kept !== []) {
+                // #607: an old value the rules refuse, left as stored: saved, but flagged.
+                $this->addFlash('warning', sprintf('Old data kept as it was, please correct it when you can: %s.', implode('; ', array_keys($kept))));
+            }
         }
 
         return $this->redirectBack($request, 'maxeme_client_show', ['id' => $client->getId()]);

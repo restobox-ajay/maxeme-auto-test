@@ -97,7 +97,6 @@
                         <input type="text" name="new_client[first_name]" value="{{ form.newClient.firstName }}" placeholder="First name" maxlength="255" class="{{ errors['new_client.firstName'] is defined ? 'is-invalid' }}" aria-label="New customer first name">
                         <input type="text" name="new_client[last_name]" value="{{ form.newClient.lastName }}" placeholder="Last name" maxlength="255" aria-label="New customer last name">
                         <input type="text" name="new_client[phone_1]" value="{{ form.newClient.phone1 }}" placeholder="Phone" maxlength="40" aria-label="New customer phone">
-                        <label class="check-row mx-shared-phone"><input type="checkbox" name="new_client[shared_phone_ok]" value="1" {{ form.newClient.sharedPhoneOk ? 'checked' }}> Shared phone</label>
                         <input type="email" name="new_client[email]" value="{{ form.newClient.email }}" placeholder="Email" aria-label="New customer email">
                     </div>
                     {% if is_granted('/people/edit') %}<button id="ro-client-toggle" type="button" class="button mx-btn-sm outline" data-new-label="+ New customer" data-search-label="Search customers">{{ data.clientId == 'new' ? 'Search customers' : '+ New customer' }}</button>{% endif %}
@@ -234,7 +233,7 @@
             <div class="wide-table-wrap">
                 <table class="mx-ro-totals">
                     <tbody>
-                        <tr><td colspan="2" class="mx-ro-label">Subtotal</td><td class="num" id="ro-subtotal">{{ mx.money(repairOrder.subtotal) }}</td><td></td></tr>
+                        <tr><td colspan="2" class="mx-ro-label">Items</td><td class="num" id="ro-items">{{ mx.money(repairOrder.subtotal) }}</td><td></td></tr>
                     </tbody>
                     <tbody id="ro-charge-body" data-next="{{ form.charges|length }}">
                         {% for charge in form.charges %}
@@ -244,6 +243,8 @@
                     <tbody>
                         <tr><td colspan="4" class="mx-ro-label"><button type="button" id="ro-charge-add" class="button mx-btn-sm outline">+ Add discount</button></td></tr>
                         <tr><td colspan="4" class="mx-ro-label"><p class="mx-field-error" id="ro-charge-warn" role="alert" {{ errors.charges is defined ? '' : 'hidden' }}>{{ errors.charges ?? '' }}</p></td></tr>
+                        {# #612: Subtotal is after the discounts and fees, as on the printed documents and in the old app. #}
+                        <tr><td colspan="2" class="mx-ro-label">Subtotal</td><td class="num" id="ro-subtotal">{{ mx.money((repairOrder.total - repairOrder.gst - repairOrder.pst)|number_format(2, '.', '')) }}</td><td></td></tr>
                         {# This repair order's own rates (mockup 55f432c): 0 for none. #}
                         <tr><td colspan="2" class="mx-ro-label">GST <input class="mx-rate-input {{ errors.gstRate is defined ? 'is-invalid' }}" type="number" name="gst_rate" id="ro-gst-rate" value="{{ data.gstRate ?? repairOrder.gstRate }}" min="0" max="100" step="1" aria-label="GST %" title="This repair order's GST rate (0 for none)"> %</td><td class="num" id="ro-gst">{{ mx.money(repairOrder.gst) }}</td><td></td></tr>
                         <tr><td colspan="2" class="mx-ro-label">PST <input class="mx-rate-input {{ errors.pstRate is defined ? 'is-invalid' }}" type="number" name="pst_rate" id="ro-pst-rate" value="{{ data.pstRate ?? repairOrder.pstRate }}" min="0" max="100" step="1" aria-label="PST %" title="This repair order's PST rate (0 for none)"> %</td><td class="num" id="ro-pst">{{ mx.money(repairOrder.pst) }}</td><td></td></tr>

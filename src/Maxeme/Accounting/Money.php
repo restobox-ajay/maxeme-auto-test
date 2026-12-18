@@ -41,4 +41,17 @@ final class Money
     {
         return (int) round($cents * $rate / 100);
     }
+
+    /**
+     * What a tax is charged on: the taxable lines plus the document-level fees and discounts. A
+     * discount only reduces a base that exists (a GST-only invoice never gets negative PST), but a
+     * base that is negative because of negative (refund / prepayment) lines stays negative, so the
+     * tax on it is negative too (#632).
+     */
+    public static function taxBase(int $linesCents, int $chargesCents): int
+    {
+        $base = $linesCents + $chargesCents;
+
+        return $linesCents < 0 ? $base : max(0, $base);
+    }
 }

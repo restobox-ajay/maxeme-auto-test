@@ -17,6 +17,7 @@ use App\Service\Product\ProductPicker;
 use App\Service\QuantityScale;
 use App\Service\TextInput;
 use App\Service\Uom\LineDenomination;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use ProcurementBundle\Entity\AbstractPurchaseDocument;
 use ProcurementBundle\Entity\AbstractPurchaseDocumentAddress;
@@ -316,9 +317,7 @@ abstract class AbstractProcurementController extends AbstractController
             return null;
         }
 
-        $date = \DateTimeImmutable::createFromFormat('Y-m-d', $value);
-
-        return ($date instanceof \DateTimeImmutable && $date->format('Y-m-d') === $value) ? $value : null;
+        return StrictDate::date($value) !== null ? $value : null;
     }
 
     /**

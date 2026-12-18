@@ -34,7 +34,7 @@
             <form id="{{ isEdit ? 'make_edit_appointment_form' : 'make_new_appointment_form' }}" class="form-grid appt-form-grid" method="post"
                   action="{{ isEdit ? path('maxeme_appointment_edit', { id: appointment.id }) : path('maxeme_appointment_new', { id: client.id }) }}"
                   data-appointment-form="{{ {
-                      initialDate: data.start ? data.start|slice(0, 10) : null,
+                      initialDate: data.startDay,
                       daysUrl: path('maxeme_appointment_days'),
                       slotsUrl: path('maxeme_appointment_slots'),
                       slotUrl: path('maxeme_appointment_slot'),
@@ -64,7 +64,7 @@
                     </select>
                 </label>
                 <label>Start time:
-                    <span id="a_start_time" class="appt-start-time">{{ data.start ? data.start|date('Y-m-d g:i A', false) : 'Pick from the calendar' }}</span>
+                    <span id="a_start_time" class="appt-start-time">{{ data.startLabel ?? 'Pick from the calendar' }}</span>
                 </label>
                 <label for="appointment_duration">Duration:
                     <span class="appt-duration"><input id="appointment_duration" value="{{ duration }}" type="number" min="0.5" max="24" step="0.5"> hours</span>

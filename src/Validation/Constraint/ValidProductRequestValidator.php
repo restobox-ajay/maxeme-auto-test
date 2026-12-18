@@ -6,6 +6,7 @@ namespace App\Validation\Constraint;
 
 use App\Entity\ProductCategory;
 use App\Entity\ProductCore;
+use App\Maxeme\Validation\AmountTier;
 use App\Service\UploadLimit;
 use Symfony\Component\Validator\Constraint;
 use Symfony\Component\Validator\ConstraintValidator;
@@ -98,6 +99,7 @@ final class ValidProductRequestValidator extends ConstraintValidator
             'original_price' => ['Original Price', $constraint->originalPrice],
             'sale_price' => ['Sale Price', $constraint->salePrice],
             'deposit' => ['Deposit', $constraint->deposit],
+            'default_price' => ['Price', $constraint->defaultPrice],
         ] as $field => [$label, $raw]) {
             if ($raw !== '' && !self::isNonNegativeNumeric($raw)) {
                 $this->context->buildViolation(sprintf('%s must be a valid non-negative number.', $label))->atPath($field)->addViolation();
@@ -106,10 +108,22 @@ final class ValidProductRequestValidator extends ConstraintValidator
                 $this->context->buildViolation(sprintf('%s is at most %s.', $label, number_format(self::MAX_AMOUNT, 2)))->atPath($field)->addViolation();
             }
         }
+
+        // #913: Default Price is what a repair order or invoice line is charged, so it is also held to
+        // the AmountTier::LinePrice ceiling (the loop above only checks it is a number below 999,999.99).
+        $plain = str_replace(',', '', $constraint->defaultPrice);
+        if ($constraint->defaultPrice !== '' && self::isNonNegativeNumeric($constraint->defaultPrice) && AmountTier::LinePrice->exceeds($plain) && (float) $plain <= self::MAX_AMOUNT) {
+            $this->context->buildViolation(sprintf('Default Price is at most %s.', number_format(AmountTier::LinePrice->maxCents() / 100, 2)))->atPath('default_price')->addViolation();
+        }
     }
 
     private static function isNonNegativeNumeric(string $value): bool
     {
+        // #910: only a well-formed amount: digits with an optional decimal part, thousands commas only in
+        // groups of three. "1,5" (read as 15), "1e3" (1000) and "1,2,3,4" (1234) are refused, not guessed at.
+        if (preg_match('/^(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$/', trim($value)) !== 1) {
+            return false;
+        }
         $normalized = str_replace(',', '', $value);
         if (!is_numeric($normalized)) {
             return false;

@@ -75,6 +75,13 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
     public function issueInvoice(int $id, Request $request, RepairOrderInvoicing $invoicing, InvoicePayments $payments): RedirectResponse
     {
         $repairOrder = $this->repairOrder($id);
+        // QA #45: Cancelled is a repair order where no work was done, so there is nothing to bill: it used
+        // to issue an invoice for the full estimate. Reopen it first if the customer went ahead after all.
+        if ($repairOrder->getStatus() === RepairOrderStatus::Cancelled) {
+            $this->addFlash('error', sprintf('%s is Cancelled, so no invoice can be issued for it. Change its status first if the work went ahead.', $this->numbers->repairOrderNumber($repairOrder)));
+
+            return $this->redirectToRoute('maxeme_repair_order_invoices', ['id' => $id]);
+        }
         // QA #3: nothing is approved yet while the estimate is being built or waits on the customer,
         // so the invoice is issued only once that is confirmed (a deposit or prepayment still can be).
         if (in_array($repairOrder->getStatus(), [RepairOrderStatus::EstimateBeingBuilt, RepairOrderStatus::EstimateApproval], true)
@@ -107,7 +114,7 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             // #798: the page's version is claimed under one lock, so of several simultaneous "Issue
             // invoice" posts only the first issues; the rest are refused and told to submit again.
             $invoice = $this->versions->run(
-                [[$repairOrder, VersionGuard::expected($request->request->get('version'), $this->numbers->repairOrderNumber($repairOrder))]],
+                [[$repairOrder, VersionGuard::expected(VersionGuard::posted($request), $this->numbers->repairOrderNumber($repairOrder))]],
                 static fn (): \App\Maxeme\Entity\Invoice => $invoicing->issue($repairOrder, $pick),
                 what: $this->numbers->repairOrderNumber($repairOrder),
             );
@@ -194,7 +201,7 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
             if (!$approve && $note === '') {
                 throw new \DomainException('Enter the reason for declining.');
             }
-            $version = VersionGuard::expected($request->request->get('version'), $this->numbers->repairOrderNumber($repairOrder));
+            $version = VersionGuard::expected(VersionGuard::posted($request), $this->numbers->repairOrderNumber($repairOrder));
             // #800: approve and decline are one decision made under one lock on the repair order's version:
             // the first to claim it wins, the other is refused as stale (never both recorded).
             $this->versions->run([[$repairOrder, $version]], function () use ($repairOrder, $note, $approve, $via, $notes, $declinedWork, &$outcome): void {

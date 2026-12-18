@@ -20,6 +20,7 @@ use App\Service\DocumentActor;
 use App\Service\QuantityScale;
 use App\Service\TextInput;
 use App\Service\Uom\LineDenomination;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use PaymentBundle\Payment\PaymentMethodResolver;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -69,18 +70,9 @@ abstract class AbstractAdminController extends AbstractController
 
         // HTML <input type="date"> should yield YYYY-MM-DD, but be forgiving.
         $candidates = ['Y-m-d', 'm/d/Y', 'm-d-Y', 'd/m/Y', 'd-m-Y'];
-        foreach ($candidates as $fmt) {
-            $dt = \DateTimeImmutable::createFromFormat($fmt, $v);
-            if ($dt instanceof \DateTimeImmutable) {
-                return $dt;
-            }
-        }
-
-        try {
-            return new \DateTimeImmutable($v);
-        } catch (\Exception $e) {
-            return null;
-        }
+        // StrictDate refuses what createFromFormat() would roll over ("2027-12-32", "02/30/2027") and,
+        // as the last resort, what PHP's free-text reading would (#930): those are no filter.
+        return StrictDate::parseLoose($v, $candidates);
     }
 
     /**

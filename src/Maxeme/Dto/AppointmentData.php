@@ -10,6 +10,7 @@ use App\Maxeme\Enum\AppointmentType;
 use App\Maxeme\Schedule\ScheduleSettings;
 use App\Validation\Constraint\ValidDateRange;
 use App\Validation\MaxInterval;
+use App\Validation\StrictDate;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Validator\Constraints as Assert;
 use Symfony\Component\Validator\Context\ExecutionContextInterface;
@@ -84,6 +85,26 @@ final class AppointmentData
         return $data;
     }
 
+    /**
+     * #932: the start as the form shows it ("2026-12-17 9:00 AM"), or null when it is blank or not a real
+     * date and time. A re-render of a refused post holds whatever was typed ("1e5", "abc-01-01",
+     * Arabic digits, a five-digit year), and the template's |date filter threw on those: a 500.
+     */
+    public function startLabel(): ?string
+    {
+        $real = $this->start !== null ? ScheduleSettings::realDateTime($this->start) : null;
+
+        return $real !== null ? (new \DateTimeImmutable($real))->format('Y-m-d g:i A') : null;
+    }
+
+    /** #932: the day the booking calendar opens on: the start's, when it is a real one. */
+    public function startDay(): ?string
+    {
+        $real = $this->start !== null ? ScheduleSettings::realDateTime($this->start) : null;
+
+        return $real !== null ? substr($real, 0, 10) : null;
+    }
+
     public function appointmentType(): AppointmentType
     {
         return AppointmentType::tryFrom((string) $this->type) ?? AppointmentType::Repair;
@@ -96,9 +117,9 @@ final class AppointmentData
         if ($this->vehicleId === null && $this->appointmentType()->needsVehicle()) {
             $context->buildViolation(sprintf('Choose the vehicle: a %s appointment needs one.', $this->appointmentType()->label()))->atPath('vehicleId')->addViolation();
         }
-        $start = $this->start !== null ? \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $this->start) : false;
-        $end = $this->end !== null ? \DateTimeImmutable::createFromFormat('Y-m-d H:i:s', $this->end) : false;
-        if ($start !== false && $end !== false) {
+        $start = $this->start !== null ? StrictDate::dateTime($this->start) : null;
+        $end = $this->end !== null ? StrictDate::dateTime($this->end) : null;
+        if ($start !== null && $end !== null) {
             $seconds = $end->getTimestamp() - $start->getTimestamp();
             if (!MaxInterval::appointment()->allows($seconds)) {
                 $context->buildViolation('The duration must be between 0.5 and 24 hours.')->atPath('end')->addViolation();

@@ -7,6 +7,7 @@ namespace App\Maxeme\Service;
 use App\Validation\DateBounds;
 use App\Validation\MaxInterval;
 use App\Maxeme\Security\Permission;
+use App\Validation\StrictDate;
 use Symfony\Bundle\SecurityBundle\Security;
 use App\Entity\AdminUser;
 use App\Maxeme\Dto\AppointmentData;
@@ -309,9 +310,7 @@ final class AppointmentService
         // Strict "Y-m-d H:i:s" only: no free-form text ("tomorrow", "@1900000000"), no rollover (2028-02-30),
         // and an empty or missing time is refused, never read as "now".
         foreach (['start' => $start, 'end' => $end] as $name => $text) {
-            $parsed = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $text);
-            $errors = \DateTimeImmutable::getLastErrors();
-            if ($parsed === false || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0)) || $parsed->format('Y-m-d H:i:s') !== $text) {
+            if (StrictDate::parse($text, '!Y-m-d H:i:s') === null) {
                 throw new \DomainException(sprintf('Enter the %s time as a date and time (Y-m-d H:i:s).', $name));
             }
         }

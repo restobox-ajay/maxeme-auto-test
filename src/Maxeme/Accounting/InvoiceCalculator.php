@@ -23,13 +23,19 @@ final class InvoiceCalculator
     /** @param string $discount negative or zero */
     public function calculate(Invoice $invoice, string $discount, int $gstRate, int $pstRate): InvoiceTotals
     {
-        // Taxed both: the parts, the discount, the custom fees and discounts.
-        $both = array_sum(array_map(static fn (InvoicePartLine $line): int => $line->totalCents(), $invoice->getPartLines()->toArray()))
-            + Money::toCents($discount)
+        // Taxed both: the discount, the custom fees and discounts.
+        $both = Money::toCents($discount)
             + array_sum(array_map(static fn (InvoiceCharge $charge): int => $charge->getSignedCents(), $invoice->getCharges()));
         $subtotal = $both;
-        $gstBase = $both;
-        $pstBase = $both;
+        $gstBase = 0;
+        $pstBase = 0;
+        // Standalone parts carry the taxes of their product's class, frozen when added (#915).
+        foreach ($invoice->getPartLines() as $part) {
+            $cents = $part->totalCents();
+            $subtotal += $cents;
+            $gstBase += $part->getTax()->gst ? $cents : 0;
+            $pstBase += $part->getTax()->pst ? $cents : 0;
+        }
         foreach ($invoice->getServiceLines() as $line) {
             $cents = $line->totalCents();
             $subtotal += $cents;
@@ -37,8 +43,9 @@ final class InvoiceCalculator
             $pstBase += $line->chargesPst() ? $cents : 0;
         }
         // A discount only reduces a base that exists (mockup 8b30420): a GST-only invoice never gets negative PST.
-        $gst = Money::percentOf(max(0, $gstBase), $gstRate);
-        $pst = Money::percentOf(max(0, $pstBase), $pstRate);
+        // Negative lines (a refund, a prepayment) are taxed negative (#632).
+        $gst = Money::percentOf(Money::taxBase($gstBase, $both), $gstRate);
+        $pst = Money::percentOf(Money::taxBase($pstBase, $both), $pstRate);
 
         return new InvoiceTotals(
             Money::fromCents($subtotal),

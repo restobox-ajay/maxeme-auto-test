@@ -24,7 +24,7 @@ use App\Maxeme\Entity\RepairOrderJob;
  */
 final class RepairOrderCalculator
 {
-    /** @return bool false when its discounts are more than subtotal + fees, or its subtotal is below zero (the save is refused) */
+    /** @return bool false when its discounts are more than subtotal + fees (the save is refused). A negative subtotal from negative lines is allowed (#632) */
     public function apply(RepairOrder $repairOrder): bool
     {
         $subtotal = 0;
@@ -50,8 +50,8 @@ final class RepairOrderCalculator
         }
         $discount = min($discounts, max(0, $subtotal + $fees));
         $charges = $fees - $discount;
-        $gst = Money::percentOf(max(0, $gstBase + $charges), $repairOrder->getGstRate());
-        $pst = Money::percentOf(max(0, $pstBase + $charges), $repairOrder->getPstRate());
+        $gst = Money::percentOf(Money::taxBase($gstBase, $charges), $repairOrder->getGstRate());
+        $pst = Money::percentOf(Money::taxBase($pstBase, $charges), $repairOrder->getPstRate());
         $repairOrder->setTotals(
             Money::fromCents($subtotal),
             Money::fromCents($charges),
@@ -60,7 +60,7 @@ final class RepairOrderCalculator
             Money::fromCents($subtotal + $charges + $gst + $pst),
         );
 
-        return $discount === $discounts && $subtotal >= 0;
+        return $discount === $discounts;
     }
 
     public static function serviceTax(RepairOrderJob $job): LineTax

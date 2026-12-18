@@ -1,7 +1,7 @@
 # Regression gates
 
 Every bug fixed from the TO FIX board has at least one test that fails if the bug comes back.
-Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression-gate` (CI runs it on every push: `.github/workflows/regression-gate.yml`).
+Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression-gate` (locally, before every merge; there is no CI in this repo, see ADR-017 in docs/maxeme/DECISIONS.md).
 
 **How each gate was accepted:** the fix was reverted (or its guard mutated) and the test had to go RED, then green with the fix restored. A test that stays green without its fix is not a gate.
 
@@ -21,7 +21,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #818 | Issued invoice far-future date 500s pages | `tests/Doctrine/TolerantDateTimeImmutableTypeTest.php`<br>`tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Functional/AppointmentDateGateCest.php`<br>`tests/Functional/AppointmentTimeAndReminderDateCest.php`<br>`tests/Functional/UnreadableDateRowDoesNotTakeThePageDownCest.php`<br>`tests/Validation/DateBoundsTest.php`<br>`tests/Validation/DateRangeOnDtosTest.php` |
 | #820 | Dashboard owed ignores payments | `tests/Maxeme/Service/DashboardOwedTest.php` |
 | #822 | Page/id overflow 500s; pager label start>end | `tests/EventSubscriber/NumericRouteIdSubscriberTest.php`<br>`tests/Maxeme/Controller/ListFamilyParamsTest.php`<br>`tests/Maxeme/Listing/ListPageClampTest.php`<br>`tests/Maxeme/Listing/ListQueryTest.php` |
-| #826 | Board array params 400 HTML | `tests/Maxeme/Controller/RepairOrderBoardControllerTest.php` |
+| #826 | Board array params 400 HTML; array `version[]` on declined-work add, reminder status, category toggle | `tests/EventSubscriber/ArrayParameterSubscriberTest.php`<br>`tests/Maxeme/Concurrency/ArrayVersionParamTest.php`<br>`tests/Maxeme/Controller/RepairOrderBoardControllerTest.php` |
 | #828 | Declined-work add-back race | `tests/EventSubscriber/ConcurrentEditRefusedSubscriberTest.php`<br>`tests/Maxeme/Concurrency/DeclinedWorkAddBackRaceTest.php`<br>`tests/Maxeme/Concurrency/VersionGuardTest.php` |
 | #830 | Declined-work search "First Last" | `tests/Maxeme/Repository/DeclinedWorkSearchTest.php` |
 | #832 | Appointment /time free-form dates | `tests/Doctrine/TolerantDateTimeImmutableTypeTest.php`<br>`tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Functional/AppointmentDateGateCest.php`<br>`tests/Functional/AppointmentTimeAndReminderDateCest.php`<br>`tests/Functional/UnreadableDateRowDoesNotTakeThePageDownCest.php`<br>`tests/Validation/DateBoundsTest.php`<br>`tests/Validation/DateRangeOnDtosTest.php` |
@@ -44,7 +44,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #870 | Custom invoice number ahead of sequence | `tests/Maxeme/Service/InvoiceCustomNumberAheadTest.php` |
 | #872 | Cancel with payments; tax-share drift; negative fee; impossible dates | `tests/Maxeme/Service/InvoiceAccountingGuardsTest.php` |
 | #874 | Oversized upload gives the wrong error | `tests/Upload/UploadTooLargeTest.php` |
-| #876 | Directory listings under /uploads /assets | `tests/Asset/PublicFoldersHaveABlankIndexTest.php` |
+| #876 | Directory listings under /uploads /assets | `tests/Asset/PublicFoldersHaveABlankIndexTest.php`<br>`tests/Asset/HtaccessDisablesDirectoryListingTest.php` |
 | #878 | Admin login throttling | `tests/Security/AdminLoginThrottlingTest.php` |
 | #880 | Staff cannot reset their own password | `tests/Maxeme/Security/OwnProfileAccessTest.php` |
 | #882 | Reports 500 on large ranges | `tests/Maxeme/Accounting/ReportsStreamTest.php` |
@@ -59,9 +59,18 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #903 | One unreadable datetime row 500s whole pages | `tests/Doctrine/TolerantDateTimeImmutableTypeTest.php`<br>`tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Functional/AppointmentDateGateCest.php`<br>`tests/Functional/AppointmentTimeAndReminderDateCest.php`<br>`tests/Functional/UnreadableDateRowDoesNotTakeThePageDownCest.php`<br>`tests/Validation/DateBoundsTest.php`<br>`tests/Validation/DateRangeOnDtosTest.php` |
 | #906 | Editing a past invoice re-taxes it at today's rate | `tests/Maxeme/Service/InvoiceKeepsItsRatesTest.php` |
 | #908 | RO taxability read live from the catalogue | `tests/Maxeme/Accounting/RepairOrderKeepsItsTaxesTest.php`<br>`tests/Migrations/RepairOrderTaxesFrozenBackfillTest.php` |
+| #930 | Impossible dates (Dec 32, 25:00) pass the gate, roll over or 500 | `tests/EventSubscriber/InputGateSubscriberTest.php`<br>`tests/Maxeme/Schedule/ImpossibleDatesTest.php`<br>`tests/Validation/DateParseSitesTest.php`<br>`tests/Validation/StrictDateTest.php` |
+| #932 | Unreadable appointment start 500s the booking form re-render | `tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php` |
+| #607 | Old vehicle/client data (N/A plates, bad VINs, "84436 MILE", odd years, phones with notes, bad emails) fails the new rules on import and blocks editing | `tests/Maxeme/Legacy/LegacyFieldCleaningTest.php`<br>`tests/Maxeme/Service/LegacyValueDoesNotBlockEditTest.php` |
+| #913 | Product Default Price unvalidated | `tests/Validation/Constraint/ProductDefaultPriceTest.php` |
+| #926 | Invoice builder refused/truncated fractional quantities | `tests/Maxeme/Service/InvoiceFractionalQuantityTest.php` |
+| #940 | Category deleted while its only service is deleted (restorable) | `tests/Maxeme/Service/ServiceCategoryDeleteTest.php` |
+| #632 | Refund invoices: negative totals refused; "$80" / "1,250.00" prices; blank legacy price | `tests/Maxeme/Legacy/LegacyMoneyTest.php`<br>`tests/Maxeme/Service/NegativeTotalsAndMoneyTextTest.php` |
+| #612 | Invoice totals: Subtotal after the discount, one shared totals partial | `tests/Maxeme/Service/InvoiceTotalsLayoutTest.php` |
 
 ## Adding a gate
 1. Write the test first; prove it RED on the unfixed code (or with the guard mutated).
 2. Add the task number, title and test path to `tests/Regression/gates.php`.
 3. Add a `Test.php` file to the `regression` suite in `phpunit.dist.xml` (Cests are picked up from gates.php by `bin/regression-gate`).
 4. `RegressionGatesTest` fails until 2 and 3 agree.
+| ADR-017 | No GitHub Actions / CI in this repo (org owner decision) | `tests/Architecture/NoCiWorkflowsTest.php` |

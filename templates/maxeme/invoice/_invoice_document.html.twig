@@ -41,14 +41,9 @@
                     {% endif %}
                 </td>
                 <td class="footer-totals">
-                    <table class="totals-inner">
-                        {% if invoice.discountAmount != 0 %}<tr><td>Discount:</td><td class="r"><strong>{{ mx.money(invoice.discountAmount) }}</strong></td></tr>{% endif %}
-                        <tr><td>Subtotal:</td><td class="r"><strong>{{ mx.money(invoice.subtotal) }}</strong></td></tr>
-                        <tr><td>GST: <strong>{{ invoice.gstRate }}%</strong></td><td class="r"><strong>{{ mx.money(invoice.gstAmount) }}</strong></td></tr>
-                        <tr><td>PST: <strong>{{ invoice.pstRate }}%</strong></td><td class="r"><strong>{{ mx.money(invoice.pstAmount) }}</strong></td></tr>
-                        <tr class="grand-total-row"><td>Total:</td><td class="r">{{ mx.money(invoice.totalPrice) }}</td></tr>
-                        {% if not isQuote %}{{ mx.payment_rows(invoice_payment(invoice)) }}{% endif %}
-                    </table>
+                    {% set printedCharges = [] %}
+                    {% for charge in invoice.charges %}{% set printedCharges = printedCharges|merge([{ label: charge.label, amount: (charge.signedCents / 100)|number_format(2, '.', '') }]) %}{% endfor %}
+                    {% include 'maxeme/document/_totals.html.twig' with { items: invoice.linesTotal, discount: invoice.discountAmount, charges: printedCharges, subtotal: invoice.subtotal, gstRate: invoice.gstRate, gst: invoice.gstAmount, pstRate: invoice.pstRate, pst: invoice.pstAmount, total: invoice.totalPrice, totalLabel: 'Total', payment: isQuote ? null : invoice_payment(invoice) } only %}
                 </td>
             </tr>
         </table>

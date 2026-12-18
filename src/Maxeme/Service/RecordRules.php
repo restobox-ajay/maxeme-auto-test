@@ -11,6 +11,8 @@ use App\Maxeme\Entity\ServiceItem;
 use App\Maxeme\Entity\ServiceReminderTemplate;
 use App\Maxeme\Entity\Vehicle;
 use App\Maxeme\Validation\ContactFormat;
+use App\Maxeme\Validation\Text;
+use App\Maxeme\Validation\TextTier;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
@@ -25,14 +27,13 @@ final class RecordRules
     }
 
     /**
-     * A client the form would duplicate: the same email, the same phone number (its last ten digits),
-     * or, when adding, the same first and last name with no email or phone to tell them apart. What the
-     * client already holds is never a new clash.
+     * A client the form would duplicate: the same email, or, when adding, the same first and last name
+     * with no email or phone to tell them apart. A phone number is never a key (#631): family, spouses and
+     * a company and its owner share numbers, so a shared number is never refused. What the client already
+     * holds is never a new clash.
      */
     public function clientDuplicate(ClientData $data, ?Client $self = null): ?string
     {
-        // QA #32: a number shared on purpose (family, company) is saved when "Shared phone number" is ticked.
-        $sharedPhoneOk = $data->sharedPhoneOk;
         $email = mb_strtolower(trim((string) $data->email));
         if ($self !== null && $email === mb_strtolower(trim((string) $self->getEmail()))) {
             $email = '';
@@ -61,14 +62,7 @@ final class RecordRules
         };
 
         return ($email !== '' ? $found('email', static fn (array $row): bool => mb_strtolower(trim((string) $row['email'])) === $email) : null)
-            ?? ($phones !== [] && !$sharedPhoneOk ? self::sharedHint($found('phone number', static fn (array $row): bool => array_intersect($phones, array_map(ContactFormat::phoneKey(...), [$row['phone1'], $row['phone2'], $row['phone3'], $row['phone4']])) !== [])) : null)
             ?? ($self === null && $email === '' && $phones === [] && $name !== '' ? $found('name (and no email or phone to tell them apart)', static fn (array $row): bool => mb_strtolower(trim((string) $row['firstName']) . ' ' . trim((string) $row['lastName'])) === $name) : null);
-    }
-
-    /** QA #32: how to save a number that is shared on purpose. */
-    private static function sharedHint(?string $message): ?string
-    {
-        return $message !== null ? $message . ' If the number is shared (family, company), tick "Shared phone number" and save again.' : null;
     }
 
     /** One VIN, one vehicle (a vehicle without a VIN is fine; the VIN the vehicle already holds is left alone). */
@@ -135,7 +129,10 @@ final class RecordRules
      */
     private function nameTaken(string $class, string $alias, ?string $name, ?object $self, string $what, ?callable $scope = null): ?string
     {
-        $name = trim((string) $name);
+        // #894: compare the name as it will be stored (invisible / zero-width characters and odd spaces
+        // removed), not as typed, so "Brakes" and "Brakes<U+200B>" are the same name.
+        [$cleaned] = Text::clean($name, TextTier::Name);
+        $name = trim((string) ($cleaned ?? $name));
         if ($name === '') {
             return null;
         }

@@ -79,7 +79,8 @@ final class Csrf
             $submitted[] = $request->headers->get(self::HEADER);
         }
         if ($request->request->has(self::FIELD)) {
-            $submitted[] = $request->request->get(self::FIELD);
+            // all(), not get(): `_token[]=x` must be an invalid token (a refusal), not a BadRequestException.
+            $submitted[] = $request->request->all()[self::FIELD] ?? null;
         }
 
         if ($submitted === []) {

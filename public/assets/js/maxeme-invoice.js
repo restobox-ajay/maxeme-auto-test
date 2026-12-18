@@ -34,8 +34,8 @@
     function calculate() {
         var lines = 0, gstBase = 0, pstBase = 0;
         body.querySelectorAll('tr.item-row').forEach(function (row) {
-            var qty = parseInt($('.item-quantity-field', row).value, 10) || 0;
-            var amount = qty * cents($('.item-price-field', row).value);
+            var qty = parseFloat($('.item-quantity-field', row).value) || 0;
+            var amount = Math.round(qty * cents($('.item-price-field', row).value));
             var tax = serviceTax(row);
             lines += amount;
             if (tax.gst) { gstBase += amount; }
@@ -48,9 +48,9 @@
                 gstBase += parseInt(kept.dataset.gstCents, 10) || 0;
                 pstBase += parseInt(kept.dataset.pstCents, 10) || 0;
             } else {
-                lines += qty * (parseInt(row.dataset.chargeThroughCents, 10) || 0);
-                gstBase += qty * (parseInt(row.dataset.chargeThroughGstCents, 10) || 0);
-                pstBase += qty * (parseInt(row.dataset.chargeThroughPstCents, 10) || 0);
+                lines += Math.round(qty * (parseInt(row.dataset.chargeThroughCents, 10) || 0));
+                gstBase += Math.round(qty * (parseInt(row.dataset.chargeThroughGstCents, 10) || 0));
+                pstBase += Math.round(qty * (parseInt(row.dataset.chargeThroughPstCents, 10) || 0));
             }
         });
         var discountInput = $('#total-discount-amount');
@@ -58,8 +58,11 @@
         var subtotal = lines + discount;
         // Same as InvoiceCalculator: a discount only reduces a base that exists, so a GST-only
         // invoice never shows negative PST (mockup 8b30420).
-        var gst = Math.round(Math.max(0, gstBase + discount) * (parseInt($('#tax-gst-amount').value, 10) || 0) / 100);
-        var pst = Math.round(Math.max(0, pstBase + discount) * (parseInt($('#tax-pst-amount').value, 10) || 0) / 100);
+        // Negative lines (a refund, a prepayment) tax negative (#632).
+        var taxBase = function (base) { return base < 0 ? base + discount : Math.max(0, base + discount); };
+        var roundAway = function (x) { return x < 0 ? -Math.round(-x) : Math.round(x); };
+        var gst = roundAway(taxBase(gstBase) * (parseInt($('#tax-gst-amount').value, 10) || 0) / 100);
+        var pst = roundAway(taxBase(pstBase) * (parseInt($('#tax-pst-amount').value, 10) || 0) / 100);
         var total = subtotal + gst + pst;
 
         $('#total-discount-display').textContent = money(discount);

@@ -82,7 +82,7 @@
                 }
             });
         });
-        /* App\Maxeme\Accounting\RepairOrderCalculator: discounts never more than subtotal + fees, tax bases never below zero. */
+        /* App\Maxeme\Accounting\RepairOrderCalculator: discounts never more than subtotal + fees, a discount only reduces a tax base that exists; negative lines tax negative (#632). */
         var fees = 0, discounts = 0;
         $$('#ro-charge-body tr').forEach(function (row) {
             var amount = Math.abs(cents($('.charge-amount', row).value));
@@ -92,16 +92,19 @@
         var charges = fees - discount;
         var taxable = subtotal + charges;
         var gstRate = rate('ro-gst-rate', defaultGst), pstRate = rate('ro-pst-rate', defaultPst);
-        var gst = Math.round(Math.max(0, gstBase + charges) * gstRate / 100);
-        var pst = Math.round(Math.max(0, pstBase + charges) * pstRate / 100);
+        var taxBase = function (lines) { return lines < 0 ? lines + charges : Math.max(0, lines + charges); };
+        var roundAway = function (x) { return x < 0 ? -Math.round(-x) : Math.round(x); };
+        var gst = roundAway(taxBase(gstBase) * gstRate / 100);
+        var pst = roundAway(taxBase(pstBase) * pstRate / 100);
         var warn = $('#ro-charge-warn');
         if (warn) {
-            var over = discount < discounts || subtotal < 0;
+            var over = discount < discounts;
             warn.hidden = !over;
             warn.textContent = over ? 'The discounts are more than the subtotal plus fees ($' + money(Math.max(0, subtotal + fees)) + "): a discount can't take the total below zero." : '';
         }
 
-        $('#ro-subtotal').textContent = money(subtotal);
+        $('#ro-items').textContent = money(subtotal);
+        $('#ro-subtotal').textContent = money(taxable);
         $('#ro-gst').textContent = money(gst);
         $('#ro-pst').textContent = money(pst);
         $('#ro-total').textContent = money(taxable + gst + pst);

@@ -19,6 +19,7 @@ use App\Service\SuggestedPriceCalculator;
 use App\Service\StripeOrderPaymentApplier;
 use App\Service\OrderTaxBreakdownService;
 use App\Service\TextInput;
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use PaymentStripeBundle\Service\StripeConfigProvider;
 use Stripe\StripeClient;
@@ -333,13 +334,10 @@ final class OrderController extends AbstractCustomerController
             return null;
         }
 
-        try {
-            $date = new \DateTimeImmutable($normalized);
-        } catch (\Throwable) {
-            return $normalized;
-        }
+        // Strict (#930): "2027-02-30" is not rolled to Mar 2; it is shown as typed like any other free text.
+        $date = StrictDate::parseLoose($normalized);
 
-        return $date->format('M j, Y');
+        return $date === null ? $normalized : $date->format('M j, Y');
     }
 
     private function requestedOrderPhone(SalesOrder $order): ?string

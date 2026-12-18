@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ProcurementBundle\Reporting;
 
+use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use ProcurementBundle\Entity\VendorBill;
 use ProcurementBundle\Enum\VendorBillStatus;
@@ -186,8 +187,6 @@ final class ApAgingReport
             return null;
         }
 
-        $date = \DateTimeImmutable::createFromFormat('Y-m-d', $value);
-
-        return ($date instanceof \DateTimeImmutable && $date->format('Y-m-d') === $value) ? $date : null;
+        return StrictDate::date($value);
     }
 }

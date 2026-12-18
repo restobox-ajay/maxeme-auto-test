@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Legacy;
 
+use App\Validation\StrictDate;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
 use Doctrine\DBAL\Platforms\SQLitePlatform;
@@ -73,7 +74,19 @@ final class LegacyTableCopier
 
         foreach ($localDateTimeColumns as $column) {
             if (is_string($row[$column] ?? null) && $row[$column] !== '') {
-                $row[$column] = (new \DateTimeImmutable($row[$column], $this->legacyZone))
+                // #930 sweep, adjusted: legacy MySQL writes "0000-00-00 ..." for "no date"; that is no date,
+                // not year -1. Any other unreadable stamp is copied as text, so an import of years of
+                // history never stops on one bad row.
+                if (str_starts_with($row[$column], '0000-00-00')) {
+                    $row[$column] = null;
+                    continue;
+                }
+                $local = StrictDate::parseLoose($row[$column], ['!Y-m-d H:i:s', '!Y-m-d H:i', '!Y-m-d'], $this->legacyZone, false);
+                if ($local === null) {
+                    // Copied untouched; TolerantDateTimeImmutableType clamps it on read instead of a 500.
+                    continue;
+                }
+                $row[$column] = $local
                     ->setTimezone(new \DateTimeZone('UTC'))
                     ->format('Y-m-d H:i:s');
             }

@@ -32,7 +32,7 @@ final class InvoicePartImporter implements LegacyImporterInterface
 
     public function import(Connection $legacy, SymfonyStyle $io): int
     {
-        return $this->copier->upsert('maxeme_invoice_part', $legacy->iterateAssociative(
+        return $this->copier->upsert('maxeme_invoice_part', \App\Maxeme\Legacy\LegacyMoney::rows($legacy->iterateAssociative(
             "SELECT l.id, l.invoice_id, p.id AS part_id, s.id AS service_line_id, l.parts_name AS name,
                     COALESCE(l.quantity, 1) AS quantity, NULLIF(l.current_unit_price, '') AS unit_price,
                     NULLIF(l.current_sale_price, '') AS sale_price, COALESCE(l.created_on, i.created_on, NOW()) AS created_on
@@ -41,6 +41,6 @@ final class InvoicePartImporter implements LegacyImporterInterface
                LEFT JOIN parts p ON p.id = l.parts_id
                LEFT JOIN invoicehasservices s ON s.id = l.invoice_has_service_id
               ORDER BY l.id",
-        ), ['created_on']);
+        ), ['sale_price'], ['unit_price']), ['created_on']);
     }
 }

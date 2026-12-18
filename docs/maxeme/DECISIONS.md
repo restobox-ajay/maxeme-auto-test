@@ -75,3 +75,13 @@ Accepted. Rows are dated by `Invoice.lastModified`, which is set when the invoic
 
 ## ADR-016 Legacy invoice and work order pages kept
 Accepted. The appointment-based invoice builder, print and work order pages stay alongside the RO so imported history opens as it did. New work starts from the Repair Order. · 07695c5
+
+## ADR-017 No GitHub Actions / CI in this repository (ORG OWNER DECISION)
+**ORG OWNER DECISION, 2026-12-18. Final. Not to be overridden by Claude, Ajay or anyone else.** Only the org owner can reverse it, in writing.
+
+- This repository runs **no** GitHub Actions or any other hosted CI. The org does not have the CI minutes for it.
+- `.github/workflows/` stays absent or empty. Nobody may add, restore or re-enable a workflow file, a reusable workflow, a composite action, a scheduled run or any other workflow trigger, on any branch.
+- The `Regression gate` workflow was deleted and disabled on GitHub on 2026-12-18.
+- The regression gates still run, **locally**, before every merge: `php bin/regression-gate`. "Keep main green" means that local run, not CI.
+- Enforced by `tests/Architecture/NoCiWorkflowsTest.php`, which is part of the regression gate. It fails if any file appears under `.github/workflows/`. Do not delete or weaken that test.
+- Automated agents (Claude or any other) must not propose CI as a fix, a follow-up or a "nice to have".

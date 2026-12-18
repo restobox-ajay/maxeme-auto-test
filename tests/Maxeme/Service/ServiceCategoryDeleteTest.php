@@ -9,7 +9,7 @@ use App\Maxeme\Entity\ServiceCategory;
 use App\Maxeme\Entity\ServiceItem;
 use App\Tests\DoctrineIntegrationTestCase;
 
-/** QA 888: a category in use by a switched-off (reactivatable) service is not deleted; a deleted service does not hold it. */
+/** QA 888: a category in use by a switched-off (reactivatable) service is not deleted; a deleted (restorable) one holds it too (#940). */
 final class ServiceCategoryDeleteTest extends DoctrineIntegrationTestCase
 {
     private function delete(ServiceCategory $category): int
@@ -33,7 +33,8 @@ final class ServiceCategoryDeleteTest extends DoctrineIntegrationTestCase
         self::assertNotNull($this->em->getRepository(ServiceCategory::class)->findOneBy(['name' => 'Brakes']));
     }
 
-    public function testOnlyDeletedServicesAreLetGoOfTheCategory(): void
+    /** #940: a service removed with the Delete button can be restored, so it holds its category too. */
+    public function testDeletedServiceBlocksDeleteAndKeepsItsCategory(): void
     {
         $category = (new ServiceCategory())->setName('Brakes');
         $service = (new ServiceItem())->setName('Old service')->setCategory($category);
@@ -44,8 +45,38 @@ final class ServiceCategoryDeleteTest extends DoctrineIntegrationTestCase
         $this->em->flush();
 
         $this->em->clear(); // as on a fresh request
-        self::assertSame(200, $this->delete($this->em->getRepository(ServiceCategory::class)->findOneBy(['name' => 'Brakes'])));
+        $response = self::getContainer()->get(ServiceCategoryController::class)->delete($this->em->getRepository(ServiceCategory::class)->findOneBy(['name' => 'Brakes']), $this->em);
+        self::assertSame(409, $response->getStatusCode());
+        self::assertStringContainsString('1 deleted', (string) $response->getContent());
         $this->em->clear();
-        self::assertNull($this->em->getRepository(ServiceItem::class)->findOneBy(['name' => 'Old service'])->getCategory());
+        self::assertNotNull($this->em->getRepository(ServiceItem::class)->findOneBy(['name' => 'Old service'])->getCategory());
+        self::assertNotNull($this->em->getRepository(ServiceCategory::class)->findOneBy(['name' => 'Brakes']));
+    }
+
+    public function testEmptyCategoryIsDeleted(): void
+    {
+        $category = (new ServiceCategory())->setName('Empty');
+        $this->em->persist($category);
+        $this->em->flush();
+
+        self::assertSame(200, $this->delete($category));
+        $this->em->clear();
+        self::assertNull($this->em->getRepository(ServiceCategory::class)->findOneBy(['name' => 'Empty']));
+    }
+
+    public function testRestoredServiceStillHasItsCategory(): void
+    {
+        $category = (new ServiceCategory())->setName('Brakes');
+        $service = (new ServiceItem())->setName('Back again')->setCategory($category);
+        $this->em->persist($category);
+        $this->em->persist($service);
+        $this->em->flush();
+        $service->deactivate();
+        $this->em->flush();
+        self::assertSame(409, $this->delete($category));
+        $service->setActive(true);
+        $this->em->flush();
+        $this->em->clear();
+        self::assertSame('Brakes', $this->em->getRepository(ServiceItem::class)->findOneBy(['name' => 'Back again'])->getCategory()->getName());
     }
 }

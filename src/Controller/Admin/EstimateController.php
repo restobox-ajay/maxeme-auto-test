@@ -704,7 +704,7 @@ final class EstimateController extends AbstractAdminController
                 // -1 for an unreadable value rather than 0: a version column starts at 1 and only
                 // ever climbs, so -1 can never collide with a real one and a junk `version` is
                 // refused rather than waved through.
-                $submittedVersion = $request->request->getInt('version', -1);
+                $submittedVersion = \App\Maxeme\Validation\Param::int($request->request, 'version', -1);
                 try {
                     $entityManager->lock($estimate, LockMode::OPTIMISTIC, $submittedVersion);
                 } catch (OptimisticLockException) {

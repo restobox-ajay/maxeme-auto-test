@@ -237,6 +237,14 @@ final class AdjustmentController extends AbstractInventoryDepthController
             return $this->back($product, $reason);
         }
 
+        // #922: the product form stops stock at 999,999; a movement of 999999999999999999 corrupted the on-hand figure
+        // and 9223372036854775807 was a 500. Integer compare only, so nothing here goes through a float.
+        if ($quantity > 999999) {
+            $this->addFlash('error', 'A single movement can be at most 999,999 units. Nothing was recorded.');
+
+            return $this->back($product, $reason);
+        }
+
         // The reason rows are configurable, so their two statuses are untrusted input by the time
         // they reach here. An admin editing "Damaged" to write `sold` would hand this screen exactly
         // the power #581 took away from it: stock that is sold with no invoice billing it, held by
@@ -645,7 +653,7 @@ final class AdjustmentController extends AbstractInventoryDepthController
         }
 
         try {
-            return new \DateTimeImmutable($raw);
+            return \App\Validation\DateBounds::parseStored($raw);
         } catch (\Exception) {
             throw new \InvalidArgumentException(sprintf('"%s" is not a date this can read. Use YYYY-MM-DD, which is what the date box sends.', $raw));
         }
@@ -682,7 +690,7 @@ final class AdjustmentController extends AbstractInventoryDepthController
 
         if ($rawExpiry !== '') {
             try {
-                $expiry = new \DateTimeImmutable($rawExpiry);
+                $expiry = \App\Validation\DateBounds::parseStored($rawExpiry);
             } catch (\Exception) {
                 throw new \InvalidArgumentException(sprintf('"%s" is not a date this can read. Use YYYY-MM-DD, which is what the date box sends.', $rawExpiry));
             }

@@ -1,0 +1,19 @@
+{# The totals block of every printed invoice / quote (#612, as in the old app): the items, then the
+   discount and any custom fees, then Subtotal AFTER them, then GST, PST and the total. The one
+   partial for the invoice, quote and PDF, whatever record they are read from.
+   Vars: items (what the lines come to), discount (negative or 0), charges (list of {label, amount}),
+   subtotal (after the discount and fees, before tax), gstRate, gst, pstRate, pst, total,
+   totalLabel, payment (the payment summary, or null for none). #}
+{% import 'maxeme/_macros.html.twig' as mx %}
+<table class="totals-inner">
+    {% if discount != 0 or charges is not empty %}
+        <tr class="totals-items"><td>Items:</td><td class="r">{{ mx.money(items) }}</td></tr>
+        {% if discount != 0 %}<tr class="totals-discount"><td>Discount:</td><td class="r">{{ mx.money(discount) }}</td></tr>{% endif %}
+        {% for charge in charges %}<tr class="totals-charge"><td>{{ charge.label }}:</td><td class="r">{{ mx.money(charge.amount) }}</td></tr>{% endfor %}
+    {% endif %}
+    <tr class="totals-subtotal"><td>Subtotal:</td><td class="r"><strong>{{ mx.money(subtotal) }}</strong></td></tr>
+    <tr><td>GST: <strong>{{ gstRate }}%</strong></td><td class="r"><strong>{{ mx.money(gst) }}</strong></td></tr>
+    <tr><td>PST: <strong>{{ pstRate }}%</strong></td><td class="r"><strong>{{ mx.money(pst) }}</strong></td></tr>
+    <tr class="grand-total-row"><td>{{ totalLabel }}:</td><td class="r">{{ mx.money(total) }}</td></tr>
+    {% if payment is not null %}{{ mx.payment_rows(payment) }}{% endif %}
+</table>
