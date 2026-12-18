@@ -9,20 +9,16 @@
     {% include 'maxeme/invoice/_band.html.twig' with { label: 'REPAIR ORDER / 維修單', detail: maxeme_company.name ~ ' · ' ~ maxeme_company.address ~ ' · Company Phone: ' ~ maxeme_company.phone } only %}
     <div class="invoice-body">
         <table class="wo-table">
+            {# QA #26: which key is the car's, and when it was promised. MA-038: no repair name here any more.
+               MA-043: each one prints only when it is filled in, under the work order number / first
+               printed date in the same row (no row of its own), so the five repair items stay on one page. #}
+            {% set job = document.jobDetails %}
             <tr>
-                <td style="width:50%"><strong>Work Order Number:</strong> {{ document.number }}</td>
-                <td style="width:50%"><strong>First Printed On:</strong> <span id="wo-first-printed" {{ document.firstPrinted ? '' : 'data-unset' }}>{% if document.firstPrinted %}{{ document.firstPrinted|date('m/d/Y h:i a') }}{% else %}<span class="muted-line no-print">set when first printed</span>{% endif %}</span></td>
+                <td style="width:50%"><strong>Work Order Number:</strong> {{ document.number }}{% if job and job.tagKey %}<br><strong>Tag / Key:</strong> {{ job.tagKey }}{% endif %}</td>
+                <td style="width:50%"><strong>First Printed On:</strong> <span id="wo-first-printed" {{ document.firstPrinted ? '' : 'data-unset' }}>{% if document.firstPrinted %}{{ document.firstPrinted|date('m/d/Y h:i a') }}{% else %}<span class="muted-line no-print">set when first printed</span>{% endif %}</span>{% if job and job.promised %}<br><strong>Promised:</strong> {{ job.promised|date('m/d/Y h:i a') }}{% endif %}</td>
             </tr>
             {% if document.masterTechnician %}
                 <tr><td colspan="2" class="wo-master"><strong>Assigned Technician:</strong> {{ document.masterTechnician }}</td></tr>
-            {% endif %}
-            {# QA #26: which key is the car's, and when it was promised. MA-038: no repair name here any more. #}
-            {% set job = document.jobDetails %}
-            {% if job and (job.tagKey or job.promised) %}
-                <tr class="wo-job">
-                    <td><strong>Tag / Key:</strong> {{ job.tagKey }}</td>
-                    <td><strong>Promised:</strong> {{ job.promised ? job.promised|date('m/d/Y h:i a') }}</td>
-                </tr>
             {% endif %}
             <tr>
                 <td>

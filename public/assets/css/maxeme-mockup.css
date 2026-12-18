@@ -146,7 +146,8 @@
 .site-admin .content-frame:has(#calendar[data-calendar]) .admin-titlebar .eyebrow,
 .site-admin .content-frame:has(#calendar[data-calendar]) .compact-panel .eyebrow { margin: 0 !important; }
 .mx-calendar[data-calendar] .fc-toolbar.fc-header-toolbar { margin-bottom: 8px; }
-.mx-calendar[data-calendar] .fc-toolbar-title { font-size: .85rem; }
+/* MA-042: the date above the grid two sizes bigger again (.85rem → 1.1rem, about +4px). */
+.mx-calendar[data-calendar] .fc-toolbar-title { font-size: 1.1rem; }
 .mx-calendar[data-calendar] .fc .fc-button, .mx-calendar[data-calendar].fc .fc-button { height: 24px; padding: 0 8px; font-size: .68rem; }
 .mx-calendar[data-calendar] .fc-timegrid .fc-col-header-cell-cushion { font-size: .7rem; padding: 3px 4px; }
 .site-admin .content-frame .mx-calendar[data-calendar] .fc-scrollgrid-section-header th { padding: 0 !important; }

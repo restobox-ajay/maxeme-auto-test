@@ -421,8 +421,10 @@ td.mx-inline input, td.mx-inline select { width: 100%; min-width: 80px; min-heig
     .invoice-document select { background-image: none !important; min-height: 0 !important; height: auto !important; font: inherit !important; color: inherit !important; box-shadow: none !important; }
     .invoice-table tr { page-break-inside: avoid; }
     /* MA-025: a work order with its five repair items fills one Letter page (10.2in inside the
-       browser's default 0.4in margins): the header takes about 3.7in, each item row 1.15in. */
-    .wo-items tbody td { height: 1.15in; }
+       browser's default 0.4in margins): the header takes about 3.7in, each item row 1.15in.
+       MA-043: the Concern row (MA-036) made the header taller and pushed item 5 onto page 2, so
+       each item row is now 0.95in (still room to write the result). */
+    .wo-items tbody td { height: 0.95in; }
     .wo-items tr { page-break-inside: avoid; }
 }
 
