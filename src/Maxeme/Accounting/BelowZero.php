@@ -5,16 +5,14 @@ declare(strict_types=1);
 namespace App\Maxeme\Accounting;
 
 /**
- * Why a document whose total would go below $0.00 is refused (mockup 8b30420), worded after what
- * took it there: a discount, or (QA #12) negative lines with no discount at all, which used to get
- * the discount message although there was none.
+ * Why a discount is refused (mockup 8b30420): it can't be more than the positive work it comes off.
+ * A total that is negative only because of negative lines (a refund, a prepayment) is allowed (#632,
+ * and #862: a negative invoice is not a bug), so this is only ever about a discount.
  */
 final class BelowZero
 {
-    public static function message(bool $hasDiscount): string
+    public static function message(): string
     {
-        return $hasDiscount
-            ? "A discount can't be more than the subtotal plus fees: it would take the total below zero."
-            : "The total can't go below \$0.00. A negative line (a refund or prepayment) needs at least as much charged beside it.";
+        return "A discount can't be more than the subtotal plus fees: it would take the total below zero.";
     }
 }

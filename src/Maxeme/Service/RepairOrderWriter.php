@@ -183,9 +183,7 @@ final class RepairOrderWriter
         $repairOrder->replaceJobs($jobs);
         $repairOrder->replaceCharges($charges);
         if (!$this->calculator->apply($repairOrder)) {
-            $hasDiscount = array_filter($charges, static fn (RepairOrderCharge $charge): bool => $charge->getKind() === \App\Maxeme\Enum\DocumentChargeKind::Discount) !== [];
-
-            return ['charges' => \App\Maxeme\Accounting\BelowZero::message($hasDiscount)];
+            return ['charges' => \App\Maxeme\Accounting\BelowZero::message()];
         }
         // #806: the totals must fit the DECIMAL(10,2) columns they are stored in.
         foreach ([$repairOrder->getSubtotal(), $repairOrder->getTotal()] as $sum) {

@@ -27,6 +27,8 @@
         </testsuite>
         <!-- Regression gates for fixed bugs: tests/Regression/gates.php is the source; RegressionGatesTest keeps this list in step. Run: bin/regression-gate -->
         <testsuite name="regression">
+            <file>tests/Maxeme/Legacy/LegacyMoneyTest.php</file>
+            <file>tests/Maxeme/Service/NegativeTotalsAndMoneyTextTest.php</file>
             <file>tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php</file>
             <file>tests/Maxeme/Schedule/ImpossibleDatesTest.php</file>
             <file>tests/Maxeme/Concurrency/ArrayVersionParamTest.php</file>

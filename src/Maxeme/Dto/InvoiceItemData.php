@@ -31,7 +31,8 @@ final class InvoiceItemData
     #[Assert\Range(min: 0.01, max: 99, notInRangeMessage: 'Quantities go from {{ min }} to {{ max }}.', invalidMessage: 'Enter a quantity, e.g. 1 or 1.5.')]
     public string $quantity = '1';
 
-    #[Formatted(InputRule::Money)]
+    /** Either sign (#632): a negative line is a refund or a prepayment. "1,250.00" and "$80" are read by FormattedInput. */
+    #[Formatted(InputRule::SignedMoney)]
     public ?string $price = null;
 
     /** @var list<array{id: ?int, name: ?string, quantity: int}> */

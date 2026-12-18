@@ -90,9 +90,10 @@ final class InvoiceService
         $gst = $this->settings->gst($data->gstRate, $saved ? $invoice->getGstRate() : null, $repairOrder?->getGstRate());
         $pst = $this->settings->pst($data->pstRate, $saved ? $invoice->getPstRate() : null, $repairOrder?->getPstRate());
         $totals = $this->calculator->calculate($invoice, $discount, $gst, $pst);
-        // A discount is never more than the items plus fees: it would take the total below zero (mockup 8b30420).
-        if (Money::toCents($totals->subtotal) < 0) {
-            throw new \DomainException(\App\Maxeme\Accounting\BelowZero::message(Money::toCents($discount) !== 0));
+        // A discount is never more than the items plus fees (mockup 8b30420). A total that is negative because
+        // of negative lines (a refund, a prepayment) with no discount is allowed (#632).
+        if (Money::toCents($totals->subtotal) < 0 && Money::toCents($discount) !== 0) {
+            throw new \DomainException(\App\Maxeme\Accounting\BelowZero::message());
         }
         // #924: the totals must fit the DECIMAL(10,2) columns they are stored in, as on the RO form (#806).
         foreach ([$totals->subtotal, $totals->total] as $sum) {

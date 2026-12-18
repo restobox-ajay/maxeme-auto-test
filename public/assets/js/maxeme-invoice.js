@@ -58,8 +58,11 @@
         var subtotal = lines + discount;
         // Same as InvoiceCalculator: a discount only reduces a base that exists, so a GST-only
         // invoice never shows negative PST (mockup 8b30420).
-        var gst = Math.round(Math.max(0, gstBase + discount) * (parseInt($('#tax-gst-amount').value, 10) || 0) / 100);
-        var pst = Math.round(Math.max(0, pstBase + discount) * (parseInt($('#tax-pst-amount').value, 10) || 0) / 100);
+        // Negative lines (a refund, a prepayment) tax negative (#632).
+        var taxBase = function (base) { return base < 0 ? base + discount : Math.max(0, base + discount); };
+        var roundAway = function (x) { return x < 0 ? -Math.round(-x) : Math.round(x); };
+        var gst = roundAway(taxBase(gstBase) * (parseInt($('#tax-gst-amount').value, 10) || 0) / 100);
+        var pst = roundAway(taxBase(pstBase) * (parseInt($('#tax-pst-amount').value, 10) || 0) / 100);
         var total = subtotal + gst + pst;
 
         $('#total-discount-display').textContent = money(discount);

@@ -64,6 +64,7 @@ Source of truth: `tests/Regression/gates.php`. Run them all with `bin/regression
 | #913 | Product Default Price unvalidated | `tests/Validation/Constraint/ProductDefaultPriceTest.php` |
 | #926 | Invoice builder refused/truncated fractional quantities | `tests/Maxeme/Service/InvoiceFractionalQuantityTest.php` |
 | #940 | Category deleted while its only service is deleted (restorable) | `tests/Maxeme/Service/ServiceCategoryDeleteTest.php` |
+| #632 | Refund invoices: negative totals refused; "$80" / "1,250.00" prices; blank legacy price | `tests/Maxeme/Legacy/LegacyMoneyTest.php`<br>`tests/Maxeme/Service/NegativeTotalsAndMoneyTextTest.php` |
 
 ## Adding a gate
 1. Write the test first; prove it RED on the unfixed code (or with the guard mutated).

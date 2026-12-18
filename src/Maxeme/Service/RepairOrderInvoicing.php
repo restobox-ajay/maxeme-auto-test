@@ -327,10 +327,11 @@ final class RepairOrderInvoicing
                 $amount = abs(Money::toCents((string) Money::rounded($row->amount)));
                 $cents += $row->getKind() === DocumentChargeKind::Discount ? -$amount : $amount;
             }
-            if ($cents < 0) {
-                $hasDiscount = Money::toCents($invoice->getDiscountAmount()) !== 0
-                    || array_filter($form->charges, static fn ($row): bool => $row->getKind() === DocumentChargeKind::Discount) !== [];
-                $errors['charges'] = \App\Maxeme\Accounting\BelowZero::message($hasDiscount);
+            $hasDiscount = Money::toCents($invoice->getDiscountAmount()) !== 0
+                || array_filter($form->charges, static fn ($row): bool => $row->getKind() === DocumentChargeKind::Discount) !== [];
+            // Negative lines alone (a refund) may take it below zero (#632); a discount may not.
+            if ($cents < 0 && $hasDiscount) {
+                $errors['charges'] = \App\Maxeme\Accounting\BelowZero::message();
             }
         }
 

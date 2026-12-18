@@ -269,4 +269,8 @@ return [
     940 => ['title' => "Category deleted while its only service is deleted (restorable)", 'tests' => [
         'tests/Maxeme/Service/ServiceCategoryDeleteTest.php',
     ]],
+    632 => ['title' => "Refund invoices: negative totals refused; \"$80\" / \"1,250.00\" prices; blank legacy price", 'tests' => [
+        'tests/Maxeme/Legacy/LegacyMoneyTest.php',
+        'tests/Maxeme/Service/NegativeTotalsAndMoneyTextTest.php',
+    ]],
 ];
