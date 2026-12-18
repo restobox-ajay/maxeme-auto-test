@@ -273,4 +273,7 @@ return [
         'tests/Maxeme/Legacy/LegacyMoneyTest.php',
         'tests/Maxeme/Service/NegativeTotalsAndMoneyTextTest.php',
     ]],
+    612 => ['title' => "Invoice totals: Subtotal after the discount, one shared totals partial", 'tests' => [
+        'tests/Maxeme/Service/InvoiceTotalsLayoutTest.php',
+    ]],
 ];

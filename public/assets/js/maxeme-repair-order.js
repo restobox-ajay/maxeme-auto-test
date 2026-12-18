@@ -103,7 +103,8 @@
             warn.textContent = over ? 'The discounts are more than the subtotal plus fees ($' + money(Math.max(0, subtotal + fees)) + "): a discount can't take the total below zero." : '';
         }
 
-        $('#ro-subtotal').textContent = money(subtotal);
+        $('#ro-items').textContent = money(subtotal);
+        $('#ro-subtotal').textContent = money(taxable);
         $('#ro-gst').textContent = money(gst);
         $('#ro-pst').textContent = money(pst);
         $('#ro-total').textContent = money(taxable + gst + pst);

@@ -233,7 +233,7 @@
             <div class="wide-table-wrap">
                 <table class="mx-ro-totals">
                     <tbody>
-                        <tr><td colspan="2" class="mx-ro-label">Subtotal</td><td class="num" id="ro-subtotal">{{ mx.money(repairOrder.subtotal) }}</td><td></td></tr>
+                        <tr><td colspan="2" class="mx-ro-label">Items</td><td class="num" id="ro-items">{{ mx.money(repairOrder.subtotal) }}</td><td></td></tr>
                     </tbody>
                     <tbody id="ro-charge-body" data-next="{{ form.charges|length }}">
                         {% for charge in form.charges %}
@@ -243,6 +243,8 @@
                     <tbody>
                         <tr><td colspan="4" class="mx-ro-label"><button type="button" id="ro-charge-add" class="button mx-btn-sm outline">+ Add discount</button></td></tr>
                         <tr><td colspan="4" class="mx-ro-label"><p class="mx-field-error" id="ro-charge-warn" role="alert" {{ errors.charges is defined ? '' : 'hidden' }}>{{ errors.charges ?? '' }}</p></td></tr>
+                        {# #612: Subtotal is after the discounts and fees, as on the printed documents and in the old app. #}
+                        <tr><td colspan="2" class="mx-ro-label">Subtotal</td><td class="num" id="ro-subtotal">{{ mx.money((repairOrder.total - repairOrder.gst - repairOrder.pst)|number_format(2, '.', '')) }}</td><td></td></tr>
                         {# This repair order's own rates (mockup 55f432c): 0 for none. #}
                         <tr><td colspan="2" class="mx-ro-label">GST <input class="mx-rate-input {{ errors.gstRate is defined ? 'is-invalid' }}" type="number" name="gst_rate" id="ro-gst-rate" value="{{ data.gstRate ?? repairOrder.gstRate }}" min="0" max="100" step="1" aria-label="GST %" title="This repair order's GST rate (0 for none)"> %</td><td class="num" id="ro-gst">{{ mx.money(repairOrder.gst) }}</td><td></td></tr>
                         <tr><td colspan="2" class="mx-ro-label">PST <input class="mx-rate-input {{ errors.pstRate is defined ? 'is-invalid' }}" type="number" name="pst_rate" id="ro-pst-rate" value="{{ data.pstRate ?? repairOrder.pstRate }}" min="0" max="100" step="1" aria-label="PST %" title="This repair order's PST rate (0 for none)"> %</td><td class="num" id="ro-pst">{{ mx.money(repairOrder.pst) }}</td><td></td></tr>
