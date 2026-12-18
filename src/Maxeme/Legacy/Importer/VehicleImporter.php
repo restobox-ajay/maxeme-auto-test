@@ -13,13 +13,12 @@ use Symfony\Component\Console\Style\SymfonyStyle;
 
 /**
  * Legacy `vehicles` → maxeme_vehicle, ids kept (after clients: every vehicle has an owner). The
- * legacy `active` is a '1'/'0' string, and a year of 0 meant "not entered".
+ * legacy `active` is a '1'/'0' string.
  *
- * QA #10 / #31: each row goes through LegacyVehicleFields, so the new Add / Edit Vehicle rules accept
- * it (N/A plates, bad VINs, "84436 MILE", impossible years); what had to be set aside becomes a
- * vehicle note. QA #30: "SOLD" in the make / model makes the vehicle inactive (sold), and of the
- * active vehicles sharing one VIN (the car sold and re-entered for its new owner) only the latest
- * stays active, so the VIN is not blocked and the history stays with each owner.
+ * #607 (owner decision): every value is imported exactly as typed (LegacyVehicleFields): no plate,
+ * VIN, make, model, mileage or year is corrected or blanked. Of the active vehicles sharing one VIN
+ * (the car sold and re-entered for its new owner) only the latest stays active, so the VIN is not
+ * blocked and the history stays with each owner.
  */
 final class VehicleImporter implements LegacyImporterInterface
 {
@@ -46,7 +45,7 @@ final class VehicleImporter implements LegacyImporterInterface
         $notes = [];
         $rows = (static function () use ($legacy, &$notes): \Generator {
             $result = $legacy->iterateAssociative(
-                "SELECT id, owner_id AS client_id, manufacturer, model, NULLIF(year, 0) AS year, vin, license_plate,
+                "SELECT id, owner_id AS client_id, manufacturer, model, year, vin, license_plate,
                         mileage, 'km' AS mileage_unit, color, note, active = '1' AS active, last_updated
                    FROM vehicles ORDER BY id",
             );
