@@ -156,14 +156,14 @@
         <section class="form-card">
             <div class="form-grid">
                 <label class="span-2"><span>Repair Name <small class="muted-line">(a short description: used internally, on the calendar and the repair order list)</small></span>
-                    <input type="text" name="name" value="{{ data.name }}" maxlength="255" placeholder="e.g. Front brakes + diagnose clunk">
+                    <input type="text" name="name" value="{{ data.name }}" maxlength="255">
                 </label>
                 {# MA-036: printed on the work order, not shown on the appointments. #}
                 <label class="span-2"><span>Concern <small class="muted-line">(what the customer wants us to double check: printed on the work order, not shown on appointments)</small></span>
-                    <textarea name="customer_concern" rows="3" maxlength="2000" class="{{ errors.customerConcern is defined ? 'is-invalid' }}" placeholder="e.g. customer hears a noise from the front left when braking">{{ data.customerConcern }}</textarea>
+                    <textarea name="customer_concern" rows="3" maxlength="2000" class="{{ errors.customerConcern is defined ? 'is-invalid' }}">{{ data.customerConcern }}</textarea>
                 </label>
                 <label class="span-2"><span>Internal Comment <small class="muted-line">(for staff only: never printed on the work order, quote or invoice)</small></span>
-                    <textarea name="concern" rows="3" placeholder="e.g. customer says clunk over bumps, brakes squeal when cold">{{ data.concern }}</textarea>
+                    <textarea name="concern" rows="3">{{ data.concern }}</textarea>
                 </label>
             </div>
         </section>
@@ -222,7 +222,7 @@
             <h2>Work order notes</h2>
             <div class="form-grid">
                 <label><span>Recommendations <small class="muted-line">(for the customer: printed on the work order and carried onto the invoice)</small></span>
-                    <textarea name="recommendations" rows="3" maxlength="2000" placeholder="e.g. Front rotors scored, resurface at next visit.">{{ data.recommendations }}</textarea>
+                    <textarea name="recommendations" rows="3" maxlength="2000">{{ data.recommendations }}</textarea>
                 </label>
             </div>
         </section>
@@ -319,5 +319,6 @@
 {% block javascripts %}
     {{ parent() }}
     <script src="/assets/js/maxeme-service-lines.js?v=2"></script>
-    <script src="/assets/js/maxeme-repair-order.js?v=12"></script>
+    <script src="/assets/js/maxeme-quarter-time.js?v=1"></script>
+    <script src="/assets/js/maxeme-repair-order.js?v=13"></script>
 {% endblock %}

@@ -31,7 +31,7 @@
         <td data-label="Appointment">
             <input type="hidden" name="{{ base }}[id]" value="{{ data ? data.id }}">
             <label class="mx-appt-field"><span class="mx-appt-label">Appt {{ number }} starts</span>
-                <input class="appt-start {{ errors[errorAt ~ 'start'] is defined ? 'is-invalid' }}" type="datetime-local" name="{{ base }}[start]" value="{{ data ? data.start|replace({ ' ': 'T' }) }}" aria-label="Appointment {{ number }} time">
+                <input class="appt-start {{ errors[errorAt ~ 'start'] is defined ? 'is-invalid' }}" type="datetime-local" data-quarter-time name="{{ base }}[start]" value="{{ data ? data.start|replace({ ' ': 'T' }) }}" aria-label="Appointment {{ number }} time">
             </label>
         </td>
         <td data-label="Duration">
@@ -42,7 +42,7 @@
         </td>
         <td data-label="Promised">
             <label class="mx-appt-field"><span class="mx-appt-label">Promised {{ number }} (ready for pickup)</span>
-                <input class="{{ errors[errorAt ~ 'promised'] is defined ? 'is-invalid' }}" type="datetime-local" name="{{ base }}[promised]" value="{{ data ? data.promised|replace({ ' ': 'T' }) }}" aria-label="Promised {{ number }} time">
+                <input class="{{ errors[errorAt ~ 'promised'] is defined ? 'is-invalid' }}" type="datetime-local" data-quarter-time name="{{ base }}[promised]" value="{{ data ? data.promised|replace({ ' ': 'T' }) }}" aria-label="Promised {{ number }} time">
                 <small class="muted-line">The time promised to the customer for when the car is ready for pickup.</small>
             </label>
         </td>

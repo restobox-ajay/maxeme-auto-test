@@ -65,3 +65,25 @@
 /* MA-030: no grey text on a printable document: every word is black on the page, in print and in the
    PDF (the app's own `p { color: muted }` greyed the customer, vehicle and header details). */
 .invoice-document, .invoice-document * { color: #000000 !important; }
+/* MA-048: on the invoice and quote the company name is the main title and the document's label beside
+   it is smaller; every other size is two steps bigger (they were too small to read). */
+.inv-band .site { font-size: 24px; }
+.inv-band .label { font-size: 15px; letter-spacing: 0.08em; }
+.sales-document .inv-meta-col, .sales-document .address-box { font-size: 13.5px; }
+.sales-document .address-box h3 { font-size: 14px; }
+.sales-document .invoice-section-title { font-size: 14px; }
+.sales-document .invoice-table th, .sales-document .invoice-table td { font-size: 13.5px; }
+.sales-document .footer-note, .sales-document .totals-inner td { font-size: 13.5px; }
+.sales-document .footer-totals { width: 320px; }
+.sales-document .grand-total-row td { font-size: 16px; }
+/* MA-044: on the work order the company name is the title and "Repair Order" its subtitle; every other
+   size is one step bigger. The repair item rows keep their height, so the five items stay on one page
+   (MA-043). */
+.inv-band-stacked .site { font-size: 24px; font-weight: bold; }
+.inv-band-stacked .label { font-size: 15px; font-weight: 700; letter-spacing: 0.08em; margin-top: 1px; }
+.inv-band-stacked .detail { font-size: 12px; }
+.wo-document .wo-table th, .wo-document .wo-table td { font-size: 13px; }
+.wo-document .wo-master { font-size: 14px; }
+.wo-document .invoice-section-title { font-size: 13px; }
+.wo-document .wo-items td { height: 0.85in; }
+.wo-document .wo-recommendations { font-size: 13px; }

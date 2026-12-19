@@ -1,9 +1,11 @@
 {# The document's header, black on white with a rule under it (documents print black and white,
-   mockup e533d51). Side by side: the company name left, the document's label right. Stacked (the work
-   order): the label on top, then the company, its address and phone on one line underneath.
+   mockup e533d51). Side by side: the company name left (the main title, MA-048), the document's label
+   right, smaller. Stacked (the work order, MA-044): the company name as the title, the label as its
+   subtitle, then the address and phone on one line underneath.
    Vars: label, detail (optional: the stacked line). #}
 {% if detail|default(null) %}
 <div class="inv-band inv-band-stacked">
+    <div class="site">{{ maxeme_company.name }}</div>
     <div class="label">{{ label }}</div>
     <div class="detail">{{ detail }}</div>
 </div>

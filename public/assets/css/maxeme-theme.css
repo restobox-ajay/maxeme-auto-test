@@ -606,6 +606,10 @@ td.mx-inline input, td.mx-inline select { width: 100%; min-width: 80px; min-heig
 .mx-appt-field strong, .mx-appt-label { white-space: nowrap; }
 .mx-appt-label { display: block; font-size: 0.72rem; font-weight: 600; color: var(--muted); }
 .mx-appt-field .appt-duration { width: 6em; }
+/* MA-049: date, hour (9 AM to 6 PM) and minute (00/15/30/45) instead of the browser's time box. */
+.mx-quarter-time { display: flex; gap: 4px; align-items: center; }
+.mx-quarter-time input[type=date] { flex: 1 1 9.5em; min-width: 9.5em; }
+.mx-quarter-time select { flex: 0 0 auto; width: auto; }
 /* Totals, with the custom fee / discount rows between the subtotal and the taxes. */
 .mx-ro-totals .mx-ro-label { text-align: right; font-weight: 600; }
 .mx-ro-totals td.num { width: 140px; }

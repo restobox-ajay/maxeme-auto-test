@@ -162,6 +162,10 @@ class RepairOrder implements HasNotes
     #[ORM\Column(name: 'quote_declined_at', nullable: true)]
     private ?\DateTimeImmutable $quoteDeclinedAt = null;
 
+    /** MA-045: when someone pressed Create Quote; null = no quote yet (opening the Quote tab no longer makes one). */
+    #[ORM\Column(name: 'quote_created_at', nullable: true)]
+    private ?\DateTimeImmutable $quoteCreatedAt = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdOn;
 
@@ -402,7 +406,9 @@ class RepairOrder implements HasNotes
     {
         // QA #45: a Cancelled one with a paid invoice (a cancellation or diagnosis fee) locks too.
         if ($hasPaidInvoice && in_array($this->status, [RepairOrderStatus::Completed, RepairOrderStatus::CompletedPickedUp, RepairOrderStatus::Cancelled], true)) {
-            $this->statusBeforeInvoiced = $this->status;
+            // MA-050: paid means the customer has taken the car, so a Completed one counts as picked up
+            // (off Ready for pick up), and goes back to Completed, Picked Up on a refund.
+            $this->statusBeforeInvoiced = $this->status === RepairOrderStatus::Completed ? RepairOrderStatus::CompletedPickedUp : $this->status;
             $this->setStatus(RepairOrderStatus::Invoiced);
             $this->touch();
 
@@ -446,6 +452,47 @@ class RepairOrder implements HasNotes
         }
 
         return false;
+    }
+
+    public function getQuoteCreatedAt(): ?\DateTimeImmutable { return $this->quoteCreatedAt; }
+
+    /**
+     * MA-045: a quote exists only once it was created on purpose (Create Quote). One already sent
+     * (Pending on Estimate), approved or declined counts as created, so older repair orders keep theirs.
+     */
+    public function hasQuote(): bool
+    {
+        return $this->quoteCreatedAt !== null || $this->quoteApprovedAt !== null || $this->quoteDeclinedAt !== null
+            || $this->status === RepairOrderStatus::EstimateApproval;
+    }
+
+    /** MA-045: Create Quote. False when it already had one. */
+    public function createQuote(\DateTimeImmutable $at = new \DateTimeImmutable()): bool
+    {
+        if ($this->hasQuote()) {
+            return false;
+        }
+        $this->quoteCreatedAt = $at;
+        $this->touch();
+
+        return true;
+    }
+
+    /** MA-045: a quote made by mistake can be removed while nobody has sent it or answered it. */
+    public function canRemoveQuote(): bool
+    {
+        return $this->quoteCreatedAt !== null && $this->quoteApprovedAt === null && $this->quoteDeclinedAt === null
+            && $this->status !== RepairOrderStatus::EstimateApproval;
+    }
+
+    /** MA-045: Remove Quote (one made by mistake). */
+    public function removeQuote(): void
+    {
+        if (!$this->canRemoveQuote()) {
+            throw new \DomainException('This quote has been sent to the customer or answered, so it cannot be removed.');
+        }
+        $this->quoteCreatedAt = null;
+        $this->touch();
     }
 
     /** The quote still waits on the customer's answer: at the estimate, or checked in before it was approved (MA-037). */

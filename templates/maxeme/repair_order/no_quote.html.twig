@@ -1,0 +1,33 @@
+{# MA-045: the Quote tab of a repair order with no quote yet. Opening it no longer makes one: Create
+   Quote does, on purpose. Vars: repairOrder, canCreate, backUrl. #}
+{% extends 'admin/_main/layout.html.twig' %}
+{% block title %}Quote · {{ ro_number(repairOrder) }} | {{ site_name() }}{% endblock %}
+{% block admin_body %}
+    <section class="panel compact-panel no-print mx-doc-head">
+        <div class="panel-title-row">
+            <div>
+                <p class="eyebrow">Repair Order {{ ro_number(repairOrder) }} · Quote</p>
+                <div class="title-with-status">
+                    <h1>Quote</h1>
+                    <span class="badge {{ repairOrder.status.badge }}">{{ repairOrder.status.label }}</span>
+                    {% include 'maxeme/repair_order/_docnav.html.twig' with { repairOrder: repairOrder, current: 'quote', invoice: null } only %}
+                </div>
+            </div>
+            <div class="panel-actions mx-doc-actions">
+                <a class="button outline" href="{{ backUrl }}">Back</a>
+            </div>
+        </div>
+    </section>
+    <section class="form-card" id="no-quote">
+        <h2>No quote yet</h2>
+        {% if canCreate %}
+            <p class="muted-line">This repair order has no quote. Create one when the customer needs an estimate: you can then print, email, approve or decline it. A quote created by mistake can be removed until it is sent or answered.</p>
+            <form method="post" action="{{ path('maxeme_repair_order_quote_create', { id: repairOrder.id }) }}">
+                {{ csrf_field() }}
+                <button class="button primary" type="submit" id="quote-create">Create Quote</button>
+            </form>
+        {% else %}
+            <p class="muted-line">This repair order has no quote.</p>
+        {% endif %}
+    </section>
+{% endblock %}

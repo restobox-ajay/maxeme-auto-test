@@ -154,7 +154,52 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
     #[RequiresPermission(Permission::WORK_ORDER_VIEW)]
     public function quote(int $id): Response
     {
-        return $this->page($this->repairOrder($id), DocumentKind::Quote);
+        $repairOrder = $this->repairOrder($id);
+        // MA-045: opening the Quote tab no longer makes a quote: it is created on purpose.
+        if (!$repairOrder->hasQuote()) {
+            return $this->render('maxeme/repair_order/no_quote.html.twig', [
+                'repairOrder' => $repairOrder,
+                'canCreate' => $this->isGranted(Permission::WORK_ORDER_EDIT) && !$repairOrder->isLocked() && $repairOrder->getStatus() !== RepairOrderStatus::Cancelled,
+                'backUrl' => $this->isGranted(Permission::WORK_ORDER_EDIT)
+                    ? $this->generateUrl('maxeme_repair_order_edit', ['id' => $repairOrder->getId()])
+                    : $this->generateUrl('maxeme_repair_order_index'),
+            ]);
+        }
+
+        return $this->page($repairOrder, DocumentKind::Quote);
+    }
+
+    /** MA-045: Create Quote, on purpose. */
+    #[Route('/quote/create', name: 'quote_create', methods: ['POST'])]
+    #[RequiresPermission(Permission::WORK_ORDER_EDIT)]
+    public function quoteCreate(int $id, EntityManagerInterface $entityManager): RedirectResponse
+    {
+        $repairOrder = $this->repairOrder($id);
+        if ($repairOrder->isLocked() || $repairOrder->getStatus() === RepairOrderStatus::Cancelled) {
+            $this->addFlash('error', sprintf('%s is %s, so no quote is created for it.', $this->numbers->repairOrderNumber($repairOrder), $repairOrder->getStatus()->label()));
+        } elseif ($repairOrder->createQuote()) {
+            $entityManager->flush();
+            $this->addFlash('success', 'Quote created.');
+        }
+
+        return $this->redirectToRoute('maxeme_repair_order_quote', ['id' => $id]);
+    }
+
+    /** MA-045: Remove Quote, one created by mistake (not sent or answered yet). */
+    #[Route('/quote/remove', name: 'quote_remove', methods: ['POST'])]
+    #[RequiresPermission(Permission::WORK_ORDER_EDIT)]
+    public function quoteRemove(int $id, EntityManagerInterface $entityManager): RedirectResponse
+    {
+        $repairOrder = $this->repairOrder($id);
+        try {
+            $repairOrder->removeQuote();
+            $entityManager->flush();
+            $this->addFlash('success', 'Quote removed.');
+        } catch (\DomainException $exception) {
+            $this->addFlash('error', $exception->getMessage());
+        }
+
+        return $this->redirectToRoute('maxeme_repair_order_quote', ['id' => $id]);
     }
 
     #[Route('/quote.pdf', name: 'quote_pdf', methods: ['GET'])]
@@ -162,6 +207,9 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
     public function quotePdf(int $id, PdfRenderer $pdf, ActivityRecorder $activity): Response
     {
         $repairOrder = $this->repairOrder($id);
+        if (!$repairOrder->hasQuote()) {
+            return $this->redirectToRoute('maxeme_repair_order_quote', ['id' => $id]);
+        }
 
         return $this->downloadPrinted($this->documents->quote($repairOrder), $pdf, $activity, 'RepairOrder', $repairOrder->getId());
     }
@@ -172,6 +220,9 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
     public function quoteEmail(int $id, Request $request, DocumentMailer $mailer, ValidatorInterface $validator, RepairOrderInvoicing $invoicing): Response
     {
         $repairOrder = $this->repairOrder($id);
+        if (!$repairOrder->hasQuote()) {
+            return $this->redirectToRoute('maxeme_repair_order_quote', ['id' => $id]);
+        }
 
         return $this->emailPrinted(
             $this->documents->quote($repairOrder), $request, $mailer, $validator, $this->company['name'], 'RepairOrder', $repairOrder->getId(),
@@ -195,6 +246,9 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
         $via = QuoteApproval::tryFrom((string) $request->request->get('via', ''));
         $outcome = [];
         try {
+            if (!$repairOrder->hasQuote()) {
+                throw new \DomainException('There is no quote yet: create it first.');
+            }
             if ($approve && $via === null) {
                 throw new \DomainException('Choose how the quote was approved.');
             }
@@ -309,6 +363,8 @@ final class RepairOrderDocumentController extends AbstractMaxemeController
                 'url' => $this->generateUrl('maxeme_repair_order_quote_decision', ['id' => $repairOrder->getId()]),
                 'ways' => QuoteApproval::cases(),
                 'version' => $repairOrder->getVersion(),
+                'removeUrl' => $repairOrder->canRemoveQuote() && $this->isGranted(Permission::WORK_ORDER_EDIT)
+                    ? $this->generateUrl('maxeme_repair_order_quote_remove', ['id' => $repairOrder->getId()]) : null,
             ] : null,
             'numberChange' => $kind === DocumentKind::WorkOrder && $this->isGranted(Permission::WORK_ORDER_EDIT) ? [
                 'label' => 'Change Work Order #',

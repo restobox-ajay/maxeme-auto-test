@@ -84,6 +84,8 @@ final class Dashboard
         $completed = $of(RepairOrderStatus::Completed);
         $invoices = $this->liveInvoices($completed);
         $ready = array_map(static fn (RepairOrder $ro): array => ['repairOrder' => $ro, 'invoice' => $invoices[$ro->getId()] ?? null], $completed);
+        // MA-050: paid means the customer has taken the car: only Completed and not yet paid waits for pick up.
+        $ready = array_values(array_filter($ready, static fn (array $row): bool => $row['invoice'] === null || !$row['invoice']->isPaid()));
         $notInvoiced = count(array_filter($ready, static fn (array $row): bool => $row['invoice'] === null));
 
         $unpaid = [];

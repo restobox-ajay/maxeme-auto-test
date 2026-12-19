@@ -25,7 +25,7 @@
                 </select>
             </label>
             <label><span>Date and time</span><input type="datetime-local" name="paid_at" value="{{ values.paid_at }}" max="{{ paidAtMax }}"></label>
-            <label><span>Note</span><input type="text" name="note" value="{{ values.note }}" maxlength="255" placeholder="e.g. Deposit"></label>
+            <label><span>Note</span><input type="text" name="note" value="{{ values.note }}" maxlength="255"></label>
         </div>
         <div class="form-actions">
             <a class="button outline" href="{{ path('maxeme_invoice_payments', { invoiceKey: invoice.invoiceKey }) }}">Cancel</a>

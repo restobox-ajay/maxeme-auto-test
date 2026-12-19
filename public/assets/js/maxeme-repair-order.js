@@ -236,7 +236,9 @@
     if (addAppointment) addAppointment.addEventListener('click', function () {
         var row = fromTemplate('ro-appointment-template', 'tbody', { '__APPT__': nextIndex(appointments), '__NUMBER__': String(appointments.rows.length + 1) });
         appointments.appendChild(row);
-        $('input[type=datetime-local]', row).focus();
+        // MA-049: the date / hour / minute picker; focus() on the hidden time moves to its date box.
+        if (window.MxQuarterTime) { window.MxQuarterTime.enhance(row); }
+        $('.appt-start', row).focus();
     });
     appointments.addEventListener('click', function (event) {
         if (event.target.closest('.appointment-remove')) { event.target.closest('tr').remove(); }

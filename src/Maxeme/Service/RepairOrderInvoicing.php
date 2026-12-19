@@ -392,13 +392,21 @@ final class RepairOrderInvoicing
 
     /**
      * The repair order follows its invoices (RepairOrder::followPaidInvoice, mockup 8b30420): Invoiced
-     * while it is settled (isSettled(), Task 812) and its work is done; back to Completed (or Picked Up)
-     * when it is not. A settled repair order still open (paid ahead of time) is not closed: the
-     * operator is asked (paidWhileOpen()).
+     * while it is settled (isSettled(), Task 812); back to Completed, Picked Up (or Cancelled) when it is
+     * not. MA-046: a settled repair order still open becomes Completed (its appointments with it) when
+     * it is paid in full, and stays Completed, instead of asking (mockup 84d136d's question).
      */
     public function followInvoices(RepairOrder $repairOrder): void
     {
-        if ($repairOrder->followPaidInvoice($this->isSettled($repairOrder))) {
+        $settled = $this->isSettled($repairOrder);
+        if ($settled && $repairOrder->getStatus()->isOpen()) {
+            $repairOrder->setStatus(RepairOrderStatus::Completed);
+            $repairOrder->touch();
+            $this->entityManager->flush();
+
+            return;
+        }
+        if ($repairOrder->followPaidInvoice($settled)) {
             $this->entityManager->flush();
         }
     }

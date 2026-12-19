@@ -76,6 +76,10 @@
                     <div class="mx-menu-list" role="menu">
                         {% if numberChange|default(null) %}<button role="menuitem" type="button" id="change-number" data-modal-open="#change-number-modal">{{ numberChange.label }}</button>{% endif %}
                         {{ mx.logs_link(logsTarget, '') }}
+                        {% if decision and decision.removeUrl|default(null) %}
+                            {# MA-045: a quote created by mistake goes, while nobody has sent or answered it. #}
+                            <form method="post" action="{{ decision.removeUrl }}" class="mx-inline-form" data-mx-confirm="Remove quote" data-mx-confirm-text="Remove this quote? The repair order and its services stay as they are; the Quote tab goes back to Create Quote.">{{ csrf_field() }}<button role="menuitem" type="submit" id="quote-remove">Remove quote</button></form>
+                        {% endif %}
                         <a role="menuitem" href="{{ backUrl }}">Back</a>
                     </div>
                 </details>
