@@ -122,8 +122,8 @@
                         <input type="text" name="new_vehicle[year]" value="{{ form.newVehicle.year }}" placeholder="Year" maxlength="4" inputmode="numeric" aria-label="New vehicle year">
                         <input type="text" name="new_vehicle[manufacturer]" value="{{ form.newVehicle.manufacturer }}" placeholder="Make" aria-label="New vehicle make">
                         <input type="text" name="new_vehicle[model]" value="{{ form.newVehicle.model }}" placeholder="Model" class="{{ errors['new_vehicle.model'] is defined ? 'is-invalid' }}" aria-label="New vehicle model">
-                        <input type="text" name="new_vehicle[license_plate]" value="{{ form.newVehicle.licensePlate }}" placeholder="Licence plate" {{ input_rule('license_plate') }} aria-label="New vehicle licence plate">
-                        <input type="text" name="new_vehicle[vin]" value="{{ form.newVehicle.vin }}" placeholder="VIN" {{ input_rule('vin') }} aria-label="New vehicle VIN">
+                        <input type="text" name="new_vehicle[license_plate]" value="{{ form.newVehicle.licensePlate }}" placeholder="Licence plate" maxlength="255" aria-label="New vehicle licence plate">
+                        <input type="text" name="new_vehicle[vin]" value="{{ form.newVehicle.vin }}" placeholder="VIN" maxlength="255" aria-label="New vehicle VIN">
                     </div>
                     <label class="mx-ro-field"><span>Odometer</span>
                         <span class="mx-mileage"><input type="text" name="mileage" value="{{ data.mileage }}" maxlength="20" inputmode="numeric" class="{{ errors.mileage is defined ? 'is-invalid' }}" placeholder="Mileage"><select name="mileage_unit" class="mx-unit-select" aria-label="KM or miles"><option value="km">KM</option><option value="miles" {{ data.mileageUnit == 'miles' ? 'selected' }}>MILES</option></select></span>

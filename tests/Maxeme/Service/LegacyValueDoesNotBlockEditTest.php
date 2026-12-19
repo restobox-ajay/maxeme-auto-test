@@ -38,18 +38,33 @@ final class LegacyValueDoesNotBlockEditTest extends TestCase
         self::assertNotSame([], $this->records->validate($data), 'the stored values are refused by the rules');
         $kept = [];
         self::assertSame([], $this->records->validateEdit($data, $vehicle, $kept));
-        self::assertEqualsCanonicalizing(['licensePlate', 'vin', 'mileage', 'year'], array_keys($kept));
+        self::assertEqualsCanonicalizing(['mileage', 'year'], array_keys($kept), 'VIN and plate are free text: nothing to waive');
     }
 
     public function testAChangedValueIsStillValidated(): void
     {
         $vehicle = $this->oldVehicle();
         $data = VehicleData::fromEntity($vehicle);
-        $data->licensePlate = 'NOT A PLATE!!';
+        $data->mileage = 'about a lot';
 
         $errors = $this->records->validateEdit($data, $vehicle, $kept);
-        self::assertArrayHasKey('licensePlate', $errors);
-        self::assertArrayNotHasKey('vin', $errors);
+        self::assertArrayHasKey('mileage', $errors);
+        self::assertArrayNotHasKey('year', $errors);
+    }
+
+    /** Owner decision: the app does not judge what a VIN or a plate is (old cars, Canadian imports). */
+    public function testAnyVinOrPlateIsAccepted(): void
+    {
+        $data = VehicleData::fromEntity($this->oldVehicle());
+        $data->year = '2015';
+        $data->mileage = '150000';
+        foreach (['JZA80-0012345', 'IMPORT', '1HGCM82633AOO4352', 'AB 123 Ö', 'N/A', 'SOLD 2019'] as $text) {
+            $data->vin = $text;
+            $data->licensePlate = $text;
+            self::assertSame([], $this->records->validate($data), $text);
+        }
+        $data->vin = str_repeat('V', 256);
+        self::assertNotSame([], $this->records->validate($data), 'only the column length is enforced');
     }
 
     public function testClientWithAnOldEmailCanBeEdited(): void

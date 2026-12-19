@@ -32,6 +32,7 @@
             <file>tests/Maxeme/Service/InvoiceTotalsLayoutTest.php</file>
             <file>tests/Maxeme/Legacy/LegacyFieldCleaningTest.php</file>
             <file>tests/Maxeme/Service/LegacyValueDoesNotBlockEditTest.php</file>
+            <file>tests/Maxeme/Concurrency/SharedVinNeverBlocksTest.php</file>
             <file>tests/Architecture/NoCiWorkflowsTest.php</file>
             <file>tests/Maxeme/Schedule/AppointmentFormUnreadableStartTest.php</file>
             <file>tests/Maxeme/Schedule/ImpossibleDatesTest.php</file>

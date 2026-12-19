@@ -41,8 +41,8 @@ final class ClientImporter implements LegacyImporterInterface
 
     public function import(Connection $legacy, SymfonyStyle $io): int
     {
-        // QA #10 / #32: an email the new rules refuse ("7788810569", "name@hotmailcom") is kept in a
-        // client note instead, and a phone of "N/A" is blank, so staff can still save the client.
+        // #607 (owner decision): emails and phones are imported exactly as typed, never corrected;
+        // an edit validates only the fields the user changes, so staff can still save the client.
         $notes = [];
         $rows = (static function () use ($legacy, &$notes): \Generator {
             $result = $legacy->iterateAssociative(
