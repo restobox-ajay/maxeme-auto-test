@@ -87,3 +87,11 @@
 .wo-document .invoice-section-title { font-size: 13px; }
 .wo-document .wo-items td { height: 0.85in; }
 .wo-document .wo-recommendations { font-size: 13px; }
+/* MA-044 (screenshot): the labels stand out from what is filled in: Bill to, Vehicle and Repair Items
+   are headings, the other labels a step bigger; every other repair item row is shaded, as on the old
+   work order. The rows are a little shorter so the five items still fit on one page. */
+.wo-document .wo-table td > strong, .wo-document .wo-tech > strong { font-size: 13.5px; }
+.wo-document .wo-table td > p:first-child > strong { font-size: 14.5px; text-transform: uppercase; letter-spacing: .04em; }
+.wo-document .wo-section-title { font-size: 14.5px; }
+.wo-document .wo-items td { height: 0.8in; }
+.wo-document .wo-items tbody tr:nth-child(odd) td { background: #ececec; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
