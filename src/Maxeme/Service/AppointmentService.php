@@ -76,11 +76,9 @@ final class AppointmentService
                 }
                 $repairOrder = $this->repairOrders->start($user, $client, $appointment->getVehicle());
                 $repairOrder->setConcern($data->note);
-                // The odometer starts at the vehicle's last reading, as on the new repair order page.
-                // Deleted there, it stays deleted (MA-035): check-in does not fill it in again.
-                if (trim((string) $appointment->getVehicle()->getMileage()) !== '') {
-                    $repairOrder->setMileage($appointment->getVehicle()->getMileage())->setMileageUnit($appointment->getVehicle()->getMileageUnit());
-                }
+                // MA-054: the odometer starts empty, as on the new repair order page (the last visit's
+                // reading printed on the new work order as today's); only its unit is the vehicle's.
+                $repairOrder->setMileageUnit($appointment->getVehicle()->getMileageUnit());
                 // QA #26: the booking note is also the repair name (the calendar shows it).
                 if (trim((string) $data->note) !== '') {
                     $repairOrder->setName(mb_substr(trim((string) $data->note), 0, 255));

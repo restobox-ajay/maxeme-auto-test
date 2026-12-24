@@ -151,15 +151,18 @@
         fillMileage();
     }
 
-    /* The Odometer starts at the chosen vehicle's mileage on file, unless one was typed already (Asana 1221044157583917). */
+    /* MA-054: the Odometer starts empty (the last visit's reading was printed on the new work order as if
+       it were today's). The chosen vehicle's last reading on file shows greyed in the box as a hint,
+       "Last: 165265 KM", and its unit is picked; type today's reading over it. */
     var mileage = form.querySelector('input[name="mileage"]');
     var mileageUnit = form.querySelector('select[name="mileage_unit"]');
     function fillMileage() {
+        if (!mileage || form.hasAttribute('data-locked')) { return; }
         var picked = vehicle.options[vehicle.selectedIndex];
-        var onFile = picked ? picked.getAttribute('data-mileage') : '';
-        if (!mileage || mileage.value.trim() !== '' || !onFile) { return; }
-        mileage.value = onFile;
-        if (mileageUnit && picked.getAttribute('data-mileage-unit')) { mileageUnit.value = picked.getAttribute('data-mileage-unit'); }
+        var onFile = picked ? (picked.getAttribute('data-mileage') || '').trim() : '';
+        var unit = picked ? picked.getAttribute('data-mileage-unit') : '';
+        mileage.placeholder = onFile ? 'Last: ' + onFile + (/^[0-9,. ]+$/.test(onFile) ? ' ' + (unit === 'miles' ? 'MILES' : 'KM') : '') : 'Mileage';
+        if (mileage.value.trim() === '' && mileageUnit && unit && form.hasAttribute('data-new')) { mileageUnit.value = unit; }
     }
 
     /* The pickup address: the chosen customer's address book, none by default (mockup a38e7a2). */
@@ -227,7 +230,7 @@
     });
 
     vehicle.addEventListener('change', function () { newVehicle.hidden = vehicle.value !== 'new'; fillMileage(); });
-    if (form.hasAttribute('data-new')) { fillMileage(); }
+    fillMileage();
 
     /* ── Appointments ──────────────────────────────────────────────────────── */
     var appointments = $('#ro-appointment-body');

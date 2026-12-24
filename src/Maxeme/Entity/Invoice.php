@@ -187,10 +187,10 @@ class Invoice
             : new self($repairOrder->getGstRate(), $repairOrder->getPstRate());
         $invoice->repairOrder = $repairOrder;
         $invoice->issuedFromRepairOrder = true;
-        if ($repairOrder->getMileage() !== null) {
-            $invoice->vehicleMileage = $repairOrder->getMileage();
-            $invoice->vehicleMileageUnit = $repairOrder->getMileageUnit();
-        }
+        // MA-054: only the repair order's own odometer. Left empty there, the invoice shows none: the
+        // vehicle's last reading (copied in by useVehicle) printed as if it were today's.
+        $invoice->vehicleMileage = $repairOrder->getMileage();
+        $invoice->vehicleMileageUnit = $repairOrder->getMileageUnit();
         $invoice->note = $repairOrder->getConcern();
         // Its recommendations for the customer are carried onto the invoice (mockup 169b599).
         $invoice->recommendations = $repairOrder->getRecommendations();
