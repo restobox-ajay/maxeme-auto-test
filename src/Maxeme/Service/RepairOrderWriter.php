@@ -27,6 +27,7 @@ use App\Maxeme\Staff\Technicians;
 use App\Maxeme\Document\DocumentNumbers;
 use App\Maxeme\Entity\Vehicle;
 use App\Maxeme\Enum\AppointmentStatus;
+use App\Maxeme\Enum\AppointmentType;
 use App\Maxeme\Enum\MileageUnit;
 use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Enum\ServiceLineType;
@@ -138,7 +139,7 @@ final class RepairOrderWriter
         }
         // Started from an appointment that has no repair order (?appointment=): it becomes this one's.
         $fromAppointment = $repairOrder->getId() === null && $form->fromAppointmentId !== null ? $this->entityManager->find(Appointment::class, (int) $form->fromAppointmentId) : null;
-        if ($fromAppointment !== null && ($fromAppointment->getRepairOrder() !== null || !$fromAppointment->getType()->hasRepairOrder() || ($client !== null && $fromAppointment->getClient() !== $client))) {
+        if ($fromAppointment !== null && ($fromAppointment->getRepairOrder() !== null || $fromAppointment->isLocked() || ($client !== null && $fromAppointment->getClient() !== $client))) {
             $fromAppointment = null;
         }
 
@@ -205,6 +206,10 @@ final class RepairOrderWriter
         if ($fromAppointment !== null && $vehicle !== null) {
             if ($fromAppointment->getVehicle() !== $vehicle) {
                 $fromAppointment->changeVehicle($vehicle);
+            }
+            // MA-056: a direct booking (Bodywork, …) that got a repair order is now that repair order's visit.
+            if (!$fromAppointment->getType()->hasRepairOrder()) {
+                $fromAppointment->setType(AppointmentType::Repair);
             }
             $fromAppointment->attachTo($repairOrder);
             $fromAppointment->setTechnician($repairOrder->getMasterTechnician() ?? $fromAppointment->getTechnician());

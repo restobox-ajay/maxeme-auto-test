@@ -90,12 +90,12 @@ final class ScheduleCalendar
                     'time' => $this->urls->generate('maxeme_appointment_time', $id),
                     'delete' => $this->urls->generate('maxeme_appointment_delete', $id),
                     'checkIn' => $this->urls->generate('maxeme_appointment_check_in', $id),
-                    // Its repair order, or a new one for the client and vehicle (mockup 051cc07); none for a direct booking.
-                    'repairOrder' => match (true) {
-                        $repairOrder !== null => $this->urls->generate('maxeme_repair_order_edit', ['id' => $repairOrder->getId()]),
-                        $type->hasRepairOrder() => $this->urls->generate('maxeme_repair_order_new', ['appointment' => $appointment->getId()]),
-                        default => null,
-                    },
+                    // Its repair order, or a new one for the client and vehicle (mockup 051cc07). MA-056: a
+                    // direct booking (Bodywork, Buying/selling, Other) can start one too; it then becomes
+                    // a Repair order appointment.
+                    'repairOrder' => $repairOrder !== null
+                        ? $this->urls->generate('maxeme_repair_order_edit', ['id' => $repairOrder->getId()])
+                        : $this->urls->generate('maxeme_repair_order_new', ['appointment' => $appointment->getId()]),
                 ],
             ],
         ];
@@ -193,25 +193,10 @@ final class ScheduleCalendar
     }
 
     /**
-     * QA #47: the calendar took 3 cars in one 9:00 slot without a word. When the slot $appointment
-     * starts in now holds more than the shop's busy_slot_count, a warning to show (the booking stands).
-     */
-    public function busyWarning(Appointment $appointment): ?string
-    {
-        $local = $this->settings->toLocal($appointment->getStartTime());
-        $slotStart = $this->settings->toUtc($this->slotOf($local));
-        $slotEnd = $slotStart->add(new \DateInterval(sprintf('PT%dM', $this->settings->slotMinutes)));
-        $count = count(self::occupying($this->appointments->startingBetween($slotStart, $slotEnd)));
-        if ($count <= $this->settings->busySlotCount) {
-            return null;
-        }
-
-        return sprintf('Note: %d cars are now booked at %s on %s, more than the %d a time slot takes. Check the bays are free, or move one.', $count, $local->format('g:i A'), $local->format('m/d/Y'), $this->settings->busySlotCount);
-    }
-
-    /**
      * QA 675: an appointment saved over another one with no word. A warning (the booking stands)
-     * naming the same car's other booking at that time, or the bookings filling every bay then.
+     * naming the same car's other booking at that time. MA-056: other cars booked at the same time
+     * are not warned about any more (QA #47's "more than the bays" note kept popping up when the shop
+     * books several cars at one time on purpose); the booking form's slot counts still show them.
      */
     public function overlapWarning(Appointment $appointment): ?string
     {
@@ -223,9 +208,6 @@ final class ScheduleCalendar
         $sameCar = array_values(array_filter($others, static fn (Appointment $other): bool => $appointment->getVehicle() !== null ? $other->getVehicle() === $appointment->getVehicle() : $other->getClient() === $appointment->getClient()));
         if ($sameCar !== []) {
             return sprintf('Note: this car is already booked at that time: %s. Check it is not booked twice.', implode('; ', array_map($label, $sameCar)));
-        }
-        if (count($others) + 1 > $this->settings->busySlotCount) {
-            return sprintf('Note: %d cars are booked at overlapping times, more than the %d bays: %s. Check the bays are free, or move one.', count($others) + 1, $this->settings->busySlotCount, implode('; ', array_map($label, $others)));
         }
 
         return null;

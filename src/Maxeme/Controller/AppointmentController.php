@@ -87,8 +87,8 @@ final class AppointmentController extends AbstractMaxemeController
                         $made = $data->repairOrderId === AppointmentData::NEW_REPAIR_ORDER && $booked->getRepairOrder() !== null;
                         $this->addFlash('success', $made ? sprintf('Appointment booked. Repair order %s created.', $this->numbers->repairOrderNumber($booked->getRepairOrder())) : 'Appointment booked.');
                     }
-                    // QA 675: the same car booked twice, or every bay taken, at that time; else a full slot.
-                    if (($busy = $this->calendar->overlapWarning($appointment ?? $booked) ?? $this->calendar->busyWarning($appointment ?? $booked)) !== null) {
+                    // QA 675: the same car booked twice at that time (MA-056: other cars at that time are fine).
+                    if (($busy = $this->calendar->overlapWarning($appointment ?? $booked)) !== null) {
                         $this->addFlash('warning', $busy);
                     }
 

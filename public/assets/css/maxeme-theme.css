@@ -333,6 +333,10 @@ td.mx-inline input, td.mx-inline select { width: 100%; min-width: 80px; min-heig
 #calendar_event_edit_ui .view_event_btn { background: var(--mx-primary); }
 #calendar_event_edit_ui .checkin_event_btn { background: var(--mx-warning); }
 #calendar_event_edit_ui .delete_event_btn { background: var(--mx-danger); }
+/* MA-056: the Repair Order (wrench) and Check-in buttons had no colour of their own, so their white
+   icons were all but invisible ("no repair order button"). */
+#calendar_event_edit_ui .repair_order_btn { background: #5b6b7f; }
+#calendar_event_edit_ui .check_in_btn { background: var(--mx-warning); }
 
 /* Booking form: form 35% | calendar; in day view the slot detail sits beside the day grid */
 .appt-layout { display: grid; grid-template-columns: minmax(260px, 35%) 1fr; gap: 18px; align-items: start; }

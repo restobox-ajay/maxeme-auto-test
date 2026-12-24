@@ -134,7 +134,8 @@ final class RepairOrderController extends AbstractMaxemeController
         if ($appointment?->getRepairOrder() !== null) {
             return $this->redirectToRoute('maxeme_repair_order_edit', ['id' => $appointment->getRepairOrder()->getId()]);
         }
-        if ($appointment !== null && $appointment->getType()->hasRepairOrder()) {
+        // MA-056: a Bodywork, Buying/selling or Other appointment can start one too (the calendar's Repair Order button).
+        if ($appointment !== null) {
             $repairOrder = $this->writer->start($user instanceof AdminUser ? $user : null, $appointment->getClient(), $appointment->getVehicle());
             if (!$request->isMethod('POST')) {
                 $repairOrder->setName($appointment->getNote() !== null ? mb_substr($appointment->getNote(), 0, 255) : null);
@@ -322,9 +323,9 @@ final class RepairOrderController extends AbstractMaxemeController
             unset($errors[RepairOrderWriter::CONFIRM_MOVE]);
             if ($errors === []) {
                 $this->addFlash('success', sprintf('Repair order %s saved.', $this->numbers->repairOrderNumber($repairOrder)));
-                // QA 675: an appointment added or moved here over another booking is pointed out.
+                // QA 675: the same car booked twice at that time is pointed out (MA-056: other cars are fine).
                 foreach ($this->writer->savedAppointments() as $saved) {
-                    if (($warning = $this->calendar->overlapWarning($saved) ?? $this->calendar->busyWarning($saved)) !== null) {
+                    if (($warning = $this->calendar->overlapWarning($saved)) !== null) {
                         $this->addFlash('warning', $warning);
                     }
                 }
