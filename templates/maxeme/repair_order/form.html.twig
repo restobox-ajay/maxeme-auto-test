@@ -111,7 +111,7 @@
                     <div class="section-label">Vehicle</div>
                     <select id="ro-vehicle" name="vehicle_id" aria-label="Vehicle" class="{{ errors.vehicleId is defined ? 'is-invalid' }}">
                         <option value="">{{ client or data.clientId == 'new' ? '(none)' : 'Choose the customer first' }}</option>
-                        {% for vehicle in clientVehicles %}<option value="{{ vehicle.id }}" data-mileage="{{ vehicle.mileage }}" data-mileage-unit="{{ vehicle.mileageUnit }}" {{ data.vehicleId == vehicle.id ~ '' ? 'selected' }}>{{ vehicle.label }}</option>{% endfor %}
+                        {% for vehicle in clientVehicles %}<option value="{{ vehicle.id }}" data-mileage-unit="{{ vehicle.mileageUnit }}" {{ data.vehicleId == vehicle.id ~ '' ? 'selected' }}>{{ vehicle.label }}</option>{% endfor %}
                         <option value="new" {{ data.vehicleId == 'new' ? 'selected' }}>+ New vehicle</option>
                     </select>
                     <div id="ro-new-vehicle" class="mx-ro-new" {{ data.vehicleId != 'new' ? 'hidden' }}>
@@ -122,7 +122,7 @@
                         <input type="text" name="new_vehicle[vin]" value="{{ form.newVehicle.vin }}" placeholder="VIN" maxlength="255" aria-label="New vehicle VIN">
                     </div>
                     <label class="mx-ro-field"><span>Odometer</span>
-                        <span class="mx-mileage"><input type="text" name="mileage" value="{{ data.mileage }}" maxlength="20" inputmode="numeric" class="{{ errors.mileage is defined ? 'is-invalid' }}" placeholder="Mileage"><select name="mileage_unit" class="mx-unit-select" aria-label="KM or miles"><option value="km">KM</option><option value="miles" {{ data.mileageUnit == 'miles' ? 'selected' }}>MILES</option></select></span>
+                        <span class="mx-mileage"><input type="text" name="mileage" value="{{ data.mileage }}" maxlength="20" inputmode="numeric" class="{{ errors.mileage is defined ? 'is-invalid' }}"><select name="mileage_unit" class="mx-unit-select" aria-label="KM or miles"><option value="km">KM</option><option value="miles" {{ data.mileageUnit == 'miles' ? 'selected' }}>MILES</option></select></span>
                     </label>
                     {# MA-017: one odometer only — Odometer out is gone from the page (a saved value is kept). #}
                     <label class="mx-ro-field"><span>Tag / Key</span><input type="text" name="tag_key" value="{{ data.tagKey }}" maxlength="60"></label>
@@ -318,5 +318,5 @@
     {{ parent() }}
     <script src="/assets/js/maxeme-service-lines.js?v=2"></script>
     <script src="/assets/js/maxeme-quarter-time.js?v=1"></script>
-    <script src="/assets/js/maxeme-repair-order.js?v=14"></script>
+    <script src="/assets/js/maxeme-repair-order.js?v=15"></script>
 {% endblock %}

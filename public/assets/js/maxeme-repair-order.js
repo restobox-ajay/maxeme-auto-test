@@ -147,27 +147,23 @@
             var element = document.createElement('option');
             element.value = option.id;
             element.textContent = option.label;
-            element.setAttribute('data-mileage', option.mileage || '');
             element.setAttribute('data-mileage-unit', option.mileageUnit || '');
             vehicle.appendChild(element);
         });
         vehicle.appendChild(keepNew);
         vehicle.value = vehicles.length === 1 ? String(vehicles[0].id) : '';
         newVehicle.hidden = true;
-        fillMileage();
+        pickMileageUnit();
     }
 
     /* MA-054: the Odometer starts empty (the last visit's reading was printed on the new work order as if
-       it were today's). The chosen vehicle's last reading on file shows greyed in the box as a hint,
-       "Last: 165265 KM", and its unit is picked; type today's reading over it. */
+       it were today's), with no hint in it either; only the chosen vehicle's unit (KM or miles) is picked. */
     var mileage = form.querySelector('input[name="mileage"]');
     var mileageUnit = form.querySelector('select[name="mileage_unit"]');
-    function fillMileage() {
+    function pickMileageUnit() {
         if (!mileage || form.hasAttribute('data-locked')) { return; }
         var picked = vehicle.options[vehicle.selectedIndex];
-        var onFile = picked ? (picked.getAttribute('data-mileage') || '').trim() : '';
         var unit = picked ? picked.getAttribute('data-mileage-unit') : '';
-        mileage.placeholder = onFile ? 'Last: ' + onFile + (/^[0-9,. ]+$/.test(onFile) ? ' ' + (unit === 'miles' ? 'MILES' : 'KM') : '') : 'Mileage';
         if (mileage.value.trim() === '' && mileageUnit && unit && form.hasAttribute('data-new')) { mileageUnit.value = unit; }
     }
 
@@ -235,8 +231,8 @@
         }
     });
 
-    vehicle.addEventListener('change', function () { newVehicle.hidden = vehicle.value !== 'new'; fillMileage(); });
-    fillMileage();
+    vehicle.addEventListener('change', function () { newVehicle.hidden = vehicle.value !== 'new'; pickMileageUnit(); });
+    pickMileageUnit();
 
     /* ── Appointments ──────────────────────────────────────────────────────── */
     var appointments = $('#ro-appointment-body');
