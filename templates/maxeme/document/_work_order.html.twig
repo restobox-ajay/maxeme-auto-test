@@ -40,7 +40,10 @@
         </table>
 
         {# MA-051: no "REPAIR ITEMS" title over the table: its header row says it. #}
-        <table class="wo-table wo-items item-table">
+        {# Taller item rows, using the room at the bottom of the page, unless a long Concern or
+           Recommendations needs it (each new line counts as a full one). #}
+        {% set freeText = (job ? job.concern|default('') : '') ~ '\n' ~ document.recommendations|default('') %}
+        <table class="wo-table wo-items item-table{{ freeText|length + 80 * (freeText|split('\n')|length) <= 320 ? ' wo-items-tall' }}">
             <thead><tr><th style="width:50%">Repair Items</th><th>Results</th></tr></thead>
             <tbody>
                 {% for item in document.repairItems %}
