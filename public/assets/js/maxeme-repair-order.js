@@ -36,7 +36,13 @@
 
     /* Removing something with anything typed in it asks first. */
     function removeAfterConfirm(element, name, done) {
-        var filled = $$('input:not([type=hidden]), textarea', element).some(function (field) { return field.value.trim() !== ''; });
+        // MA-055: a blank service slot deletes without asking. Its Qty starts at 1 (and a part line's
+        // too), so a quantity alone does not count as something typed in.
+        var filled = $$('input:not([type=hidden]), textarea', element).some(function (field) {
+            var value = field.value.trim();
+            if (field.matches('.job-quantity, .line-quantity')) { return value !== '' && value !== '1'; }
+            return value !== '';
+        });
         var remove = function () { element.remove(); if (done) { done(); } };
         if (!filled) { remove(); return; }
         window.WC.confirm('Delete Confirmation', 'Delete ', name, '?', remove);
