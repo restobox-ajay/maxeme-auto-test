@@ -6,15 +6,26 @@
     <meta charset="UTF-8">
     <style>
         @page { margin: 0.8cm 0.8cm 1.2cm; }{# the foot holds "INV-… · client · Page n of m" (QA #34) #}
-        body { font-family: {% if fontFamily %}'{{ fontFamily }}', {% endif %}'DejaVu Sans', Helvetica, sans-serif; font-size: 9px; color: #000000; margin: 0; }
+        body { font-family: {% if fontFamily %}'{{ fontFamily|raw }}', {% endif %}'DejaVu Sans', Helvetica, sans-serif; font-size: 9px; color: #000000; margin: 0; }
         {% include 'maxeme/invoice/_document_styles.html.twig' with { c: { band: '#ffffff', bandInk: '#000000', accent: '#3071a9', ink: '#1e293b', line: '#d8dee9', soft: '#eef1f6', muted: '#64748b', card: '#ffffff' } } only %}
         {# The Chinese font is registered for normal and bold only: weight 800 fell back to Times, which
            printed "QUOTE / 報價單" as "QUOTE / ???" (QA #20). #}
         .inv-band .label { font-weight: bold; }
-        {# MA-051: dompdf adds the cell's padding to its height, so the 0.95in rows came out taller than on
-           the page and item 5 went to page 2. A very
-           long Concern or Recommendations can still need a second page. #}
-        .wo-document .wo-items tbody td { height: 0.7in; }
+        {# The bold font is wider than the Chinese one that stood in for it: the shop's name, address and the
+           column headings stay on one line. #}
+        .inv-band .site, .inv-band .contact, .invoice-table th { white-space: nowrap; }
+        .sales-document .inv-band td.site { font-size: 20px; }
+        {# MA-051: the PDF font has its own space above and below each line, so no more is added between the
+           lines. The item rows use the room at the bottom of the page: tall, or shorter when a long Concern
+           or Recommendations needs it (each new line counts as a full one), so five items stay on one page.
+           A very long one can still need a second page. (dompdf adds the cell's padding to its height.) #}
+        .wo-document .wo-table td, .wo-document .wo-table td > p, .wo-document .wo-recommendations { line-height: 1; }
+        {% set job = document.jobDetails|default(null) %}
+        {% set freeText = (job ? job.concern|default('') : '') ~ '
+' ~ (document.recommendations|default('')) %}
+        {% set freeRoom = freeText|length + 80 * (freeText|split('
+')|length) %}
+        .wo-document .wo-items tbody td { height: {{ freeRoom <= 320 ? '0.85in' : (freeRoom <= 900 ? '0.7in' : '0.58in') }}; }
     </style>
 </head>
 <body>

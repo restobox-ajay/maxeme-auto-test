@@ -23,6 +23,9 @@ final class PdfRenderer
 {
     public const FONT_FAMILY = 'maxeme-cjk';
 
+    /** The same Chinese font under a second name: bold text takes its Chinese characters from here. */
+    public const FONT_FAMILY_FALLBACK = 'maxeme-cjk-fallback';
+
     /** Chinese-capable TrueType fonts commonly installed on Linux servers, tried in order. */
     private const SYSTEM_FONTS = [
         '/usr/share/fonts/google-droid/DroidSansFallback.ttf',
@@ -30,6 +33,11 @@ final class PdfRenderer
         '/usr/share/fonts/truetype/droid/DroidSansFallbackFull.ttf',
         '/usr/share/fonts/wqy-microhei/wqy-microhei.ttf',
         '/usr/share/fonts/truetype/arphic/uming.ttf',
+    ];
+
+    /** Matches the Droid font above; the project's own DejaVu Sans Bold (dompdf) is used where it is missing. */
+    private const SYSTEM_BOLD_FONTS = [
+        '/usr/share/fonts/google-droid/DroidSans-Bold.ttf',
     ];
 
     public function __construct(
@@ -63,7 +71,7 @@ final class PdfRenderer
     {
         $fontPath = $this->font();
         $hasFont = $fontPath !== null;
-        $html = $this->twig->render($template, $context + ['fontFamily' => $hasFont ? self::FONT_FAMILY : null]);
+        $html = $this->twig->render($template, $context + ['fontFamily' => $hasFont ? sprintf("%s', '%s", self::FONT_FAMILY, self::FONT_FAMILY_FALLBACK) : null]);
 
         $fontDir = $this->cacheDir . '/maxeme-dompdf-fonts';
         if (!is_dir($fontDir)) {
@@ -73,12 +81,16 @@ final class PdfRenderer
         $options = new Options();
         $options->setFontDir($fontDir);
         $options->setFontCache($fontDir);
-        $options->setChroot([dirname($fontPath ?? $this->fontPath)]);
+        $boldPath = $hasFont ? $this->boldFont($fontPath, $options->getRootDir()) : null;
+        $options->setChroot(array_values(array_unique(array_map(dirname(...), array_filter([$fontPath ?? $this->fontPath, $boldPath])))));
 
         $dompdf = new Dompdf($options);
         if ($hasFont) {
             $dompdf->getFontMetrics()->registerFont(['family' => self::FONT_FAMILY, 'style' => 'normal', 'weight' => 'normal'], $fontPath);
-            $dompdf->getFontMetrics()->registerFont(['family' => self::FONT_FAMILY, 'style' => 'normal', 'weight' => 'bold'], $fontPath);
+            $dompdf->getFontMetrics()->registerFont(['family' => self::FONT_FAMILY, 'style' => 'normal', 'weight' => 'bold'], $boldPath);
+            foreach (['normal', 'bold'] as $weight) {
+                $dompdf->getFontMetrics()->registerFont(['family' => self::FONT_FAMILY_FALLBACK, 'style' => 'normal', 'weight' => $weight], $fontPath);
+            }
         }
         $dompdf->loadHtml($html);
         $dompdf->setPaper('A4', 'portrait');
@@ -91,6 +103,23 @@ final class PdfRenderer
         }
 
         return (string) $dompdf->output();
+    }
+
+    /**
+     * MA-051: the bold headings printed like normal text, because the Chinese font (regular only) stood in
+     * for bold too. The bold cut beside it ("…-Bold.ttf") when there is one, else a bold font with no
+     * Chinese: the Chinese characters in bold text then come from FONT_FAMILY_FALLBACK, not bold.
+     */
+    private function boldFont(string $fontPath, string $dompdfDir): string
+    {
+        $beside = str_replace('-Regular.', '-Bold.', $fontPath);
+        foreach ([$beside !== $fontPath ? $beside : '', ...self::SYSTEM_BOLD_FONTS, $dompdfDir . '/lib/fonts/DejaVuSans-Bold.ttf'] as $path) {
+            if ($path !== '' && is_file($path) && is_readable($path)) {
+                return $path;
+            }
+        }
+
+        return $fontPath;
     }
 
     /** The configured font when it is there, else the first Chinese-capable system font, else none. */
