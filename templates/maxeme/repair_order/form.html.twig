@@ -44,12 +44,8 @@
             {% endif %}
         </div>
     {% endif %}
-    {% if repairOrder.id and repairOrder.quoteOpen and repairOrder.carCheckedIn %}
-        {# MA-037: checked in, so In Progress; the quote is still to be approved. #}
-        <div class="mx-alert mx-alert-warn" id="ro-car-here" role="status"><div><strong>The car is here (checked in).</strong>
-            <p class="muted-line">The quote is not approved yet. Get the customer's approval before doing the work.</p></div>
-            <div class="mx-alert-actions"><a class="button outline" href="{{ path('maxeme_repair_order_quote', { id: repairOrder.id }) }}">Open the quote</a></div></div>
-    {% endif %}
+    {# MA-052: no "The car is here (checked in) / quote not approved" box (MA-037) any more: not needed.
+       The Quote tab still shows the quote is waiting, and the board still says "Quote not approved". #}
     {% if offerInvoice|default(false) %}
         {# Just Completed with no invoice yet (mockup 88ddf43). #}
         <div class="mx-alert mx-alert-warn" id="ro-offer-invoice" role="status">
