@@ -401,12 +401,17 @@ final class RepairOrderInvoicing
         $settled = $this->isSettled($repairOrder);
         if ($settled && $repairOrder->getStatus()->isOpen()) {
             $repairOrder->setStatus(RepairOrderStatus::Completed);
+            // MA-053: paid in full, so locked, though it stays Completed.
+            $repairOrder->setPaidLock(true);
             $repairOrder->touch();
             $this->entityManager->flush();
 
             return;
         }
-        if ($repairOrder->followPaidInvoice($settled)) {
+        $changed = $repairOrder->followPaidInvoice($settled);
+        // MA-053: the lock of a paid Completed one goes with the payment (a refund unlocks it).
+        $changed = $repairOrder->setPaidLock($settled && $repairOrder->getStatus()->isWorkDone()) || $changed;
+        if ($changed) {
             $this->entityManager->flush();
         }
     }

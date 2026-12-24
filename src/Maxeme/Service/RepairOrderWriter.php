@@ -197,6 +197,10 @@ final class RepairOrderWriter
             $repairOrder->setTotals(...$savedTotals);
         }
 
+        // MA-053: the service slots to show next time: blank rows disappear on Save.
+        if ($form->jobSlots !== null) {
+            $repairOrder->setJobSlots(max($form->jobSlots, count($repairOrder->getJobs())));
+        }
         $this->entityManager->persist($repairOrder);
         if ($fromAppointment !== null && $vehicle !== null) {
             if ($fromAppointment->getVehicle() !== $vehicle) {

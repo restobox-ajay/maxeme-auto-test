@@ -33,6 +33,8 @@ final class RepairOrderForm
         public readonly ?string $fromAppointmentId = null,
         /** #808: why the posted form is refused whole (too many rows, or fields PHP dropped), or null. */
         public readonly ?string $overflow = null,
+        /** MA-053: the service slots to show: the services with something in them, at least one (null: five, as on a new one). */
+        public readonly ?int $jobSlots = null,
     ) {
     }
 
@@ -53,6 +55,11 @@ final class RepairOrderForm
             ($posted['confirm_move'] ?? '') === '1',
             is_string($posted['from_appointment'] ?? null) && ctype_digit($posted['from_appointment']) ? $posted['from_appointment'] : null,
             self::overflow($posted, $jobs, $charges, $appointments),
+            // MA-053: blank service rows disappear on Save (the user, 2026-12-23): the page keeps a slot
+            // only for each service with something in it; declined ones leave on save. One empty slot
+            // stays when there is no service at all, to type the first one in.
+            // (jobs_on_page says the services box was posted.)
+            isset($posted['jobs']) || isset($posted['jobs_on_page']) ? max(1, count(array_filter($jobs, static fn (RepairOrderJobData $job): bool => !$job->declined))) : null,
         );
     }
 
@@ -99,6 +106,7 @@ final class RepairOrderForm
             array_map(RepairOrderJobData::fromEntity(...), $repairOrder->getJobs()),
             array_map(DocumentChargeData::fromEntity(...), $repairOrder->getCharges()),
             [],
+            jobSlots: $repairOrder->getJobSlots(),
         );
     }
 }

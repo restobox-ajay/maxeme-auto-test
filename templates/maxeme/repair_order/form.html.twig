@@ -192,9 +192,11 @@
                     <p class="muted-line">A service's price comes from its default price and can be changed. Its lines are advice only; a line with Charge through <strong>Yes</strong> is added to the total on top of the price.</p>
                 </div>
             </div>
-            {# MA-013 (and MA-001): as in the legacy page, Service 1–5 are always there — a blank slot is
-               not saved, but it comes back after Save instead of disappearing. #}
-            {% set jobSlots = locked ? form.jobs|length : max(form.jobs|length, 5) %}
+            {# MA-013 (and MA-001): as in the legacy page, Service 1–5 are there on a new repair order — a
+               blank slot is not saved, but it comes back after Save instead of disappearing. MA-053: a
+               blank slot deleted by hand stays deleted: the page shows as many slots as it had when saved. #}
+            {% set jobSlots = locked ? form.jobs|length : max(form.jobs|length, form.jobSlots ?? 5) %}
+            {% if not locked %}<input type="hidden" name="jobs_on_page" value="1">{% endif %}
             <div id="ro-jobs" data-next="{{ jobSlots }}">
                 {% for job in form.jobs %}
                     {% include 'maxeme/repair_order/_job.html.twig' with { index: loop.index0, job: job, lineTypes: lineTypes, errors: errors, technicians: jobTechnicians, workStatuses: workStatuses } only %}

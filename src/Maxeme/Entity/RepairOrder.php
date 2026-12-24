@@ -166,6 +166,21 @@ class RepairOrder implements HasNotes
     #[ORM\Column(name: 'quote_created_at', nullable: true)]
     private ?\DateTimeImmutable $quoteCreatedAt = null;
 
+    /**
+     * MA-053: paid in full while it stays Completed (MA-046: paid while still open, it changes to
+     * Completed, not Invoiced), so locked as an Invoiced one is. Follows the invoices
+     * (RepairOrderInvoicing::followInvoices): cleared when an invoice is marked unpaid or cancelled.
+     */
+    #[ORM\Column(name: 'paid_lock', options: ['default' => false])]
+    private bool $paidLock = false;
+
+    /**
+     * MA-053: how many service slots the page showed when it was last saved, blank ones included
+     * (MA-013 keeps blank slots; a slot deleted by hand stays deleted). Null: never saved, five.
+     */
+    #[ORM\Column(name: 'job_slots', type: 'smallint', nullable: true)]
+    private ?int $jobSlots = null;
+
     #[ORM\Column]
     private \DateTimeImmutable $createdOn;
 
@@ -365,7 +380,30 @@ class RepairOrder implements HasNotes
      */
     public function isLocked(): bool
     {
-        return $this->status === RepairOrderStatus::Invoiced;
+        // MA-053: one paid in full that stays Completed (MA-046) is locked too.
+        return $this->status === RepairOrderStatus::Invoiced || ($this->paidLock && $this->status->isWorkDone());
+    }
+
+    public function isPaidLock(): bool { return $this->paidLock; }
+
+    /** MA-053: paid in full (or not any more); true when that changed. */
+    public function setPaidLock(bool $paidLock): bool
+    {
+        if ($paidLock === $this->paidLock) {
+            return false;
+        }
+        $this->paidLock = $paidLock;
+        $this->touch();
+
+        return true;
+    }
+
+    public function getJobSlots(): ?int { return $this->jobSlots; }
+
+    /** MA-053: the service slots shown when saved (at least the services it has). */
+    public function setJobSlots(?int $jobSlots): void
+    {
+        $this->jobSlots = $jobSlots;
     }
 
     /**
@@ -385,6 +423,16 @@ class RepairOrder implements HasNotes
      */
     public function markPickedUp(): bool
     {
+        // MA-053: paid in full while Completed (locked, not Invoiced): it becomes Completed, Picked Up.
+        if ($this->paidLock && $this->status === RepairOrderStatus::Completed) {
+            $this->setStatus(RepairOrderStatus::CompletedPickedUp);
+            $this->touch();
+
+            return true;
+        }
+        if ($this->paidLock && $this->status === RepairOrderStatus::CompletedPickedUp) {
+            return false;
+        }
         if ($this->status !== RepairOrderStatus::Invoiced) {
             throw new \DomainException('Only a paid (Invoiced) repair order is marked picked up here; otherwise set its status to Completed, Picked Up.');
         }
