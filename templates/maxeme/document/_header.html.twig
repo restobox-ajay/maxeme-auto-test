@@ -1,20 +1,17 @@
-{# The top of a printed invoice or quote: the document's own details, the shop's name, address and
-   phone, then Customer Information (Bill to and the vehicle). Embedded by the repair order documents
+{# The top of a printed invoice or quote: the document's own details (the shop's name, address and
+   phone are in the header band since the MA-048 follow-up, as on the old system's invoice), then
+   Customer Information (Bill to and the vehicle). Embedded by the repair order documents
    (maxeme/document/_sales_document.html.twig) and the older invoice print
    (maxeme/invoice/_invoice_document.html.twig), which read their values from different records.
-   Blocks: meta (the first column: number, PST number, date), bill_to (under "Bill to").
+   Blocks: meta (left: number, PST number), meta_date (right: the date), bill_to (under "Bill to").
    Vars: vehicle {name, mileage, mileageUnit, license, vin}. #}
 <table class="inv-meta-table">
     <tr>
         <td class="inv-meta-col">
             {% block meta %}{% endblock %}
         </td>
-        <td class="inv-meta-col">
-            <p><strong>{{ maxeme_company.name }}</strong></p>
-            <p>{{ maxeme_company.address }}</p>
-        </td>
-        <td class="inv-meta-col last">
-            <p><strong>Company Phone:</strong> {{ maxeme_company.phone }}</p>
+        <td class="inv-meta-col last inv-meta-date">
+            {% block meta_date %}{% endblock %}
         </td>
     </tr>
 </table>

@@ -1,6 +1,7 @@
-{# The document's header, black on white with a rule under it (documents print black and white,
-   mockup e533d51). Side by side: the company name left (the main title, MA-048), the document's label
-   right, smaller. Stacked (the work order, MA-044): the company name as the title, the label as its
+{# The document's header, black on white (documents print black and white, mockup e533d51; no rule
+   under it since MA-039 / MA-048). Side by side (invoice, quote): the company name left (the main
+   title, MA-048), the document's label right, smaller, with the shop's address and phone under it, as
+   on the old system's invoice (MA-048 follow-up). Stacked (the work order, MA-044): the company name as the title, the label as its
    subtitle, then the address and phone on one line underneath.
    Vars: label, detail (optional: the stacked line). #}
 {% if detail|default(null) %}
@@ -13,7 +14,11 @@
 <div class="inv-band">
     <table><tr>
         <td class="site">{{ maxeme_company.name }}</td>
-        <td class="label">{{ label }}</td>
+        <td class="label-cell">
+            <div class="label">{{ label }}</div>
+            <div class="contact">{{ maxeme_company.address }}</div>
+            <div class="contact">Company Phone: {{ maxeme_company.phone }}</div>
+        </td>
     </tr></table>
 </div>
 {% endif %}

@@ -95,3 +95,12 @@
 .wo-document .wo-section-title { font-size: 14.5px; }
 .wo-document .wo-items td { height: 0.8in; }
 .wo-document .wo-items tbody tr:nth-child(odd) td { background: #ececec; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+/* MA-039 / MA-048 follow-ups: no black rule under the header on any document. On the invoice and quote
+   the shop's address and phone sit at the top right under the document's label, as on the old
+   system's invoice; the box under the header keeps the number and PST number left, the date right. */
+.inv-band { border-bottom: 0; padding-bottom: 2px; }
+.inv-band .label-cell { text-align: right; vertical-align: top; }
+.inv-band .label-cell .label { text-align: right; }
+.inv-band .contact { font-size: 13px; font-weight: normal; line-height: 1.35; }
+.inv-meta-col { width: 50%; }
+.inv-meta-col.inv-meta-date { text-align: right; }

@@ -10,7 +10,6 @@
             {% block meta %}
             <p><strong>{{ document.kind.title }} Number:</strong> {{ document.number }}</p>
             <p><strong>PST Number:</strong> {{ maxeme_company.pst_number }}</p>
-            <p><strong>{{ isInvoice ? 'Invoice Date' : 'Quote Date' }}:</strong> {{ document.date|date('m/d/Y h:i a') }}</p>
             {% if document.quoteStatus %}
                 {# The customer's answer (mockup 345c037), printed too. #}
                 {% set answer = document.quoteStatus %}
@@ -24,6 +23,9 @@
                     <p class="quote-added"><strong>Added work:</strong> <span style="color:#b54708;font-weight:700">&#10010; ${{ answer.added|number_format(2) }} before tax, awaiting approval</span></p>
                 {% endif %}
             {% endif %}
+            {% endblock %}
+            {% block meta_date %}
+            <p><strong>{{ isInvoice ? 'Invoice Date' : 'Quote Date' }}:</strong> {{ document.date|date('m/d/Y h:i a') }}</p>
             {% endblock %}
             {% block bill_to %}
             <p><strong>{{ document.clientName }}</strong></p>

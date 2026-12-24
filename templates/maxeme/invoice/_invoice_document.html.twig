@@ -10,6 +10,8 @@
             {% block meta %}
             <p><strong>{{ kind.title }} Number:</strong> {{ doc_number(invoice, kind) }}</p>
             <p><strong>PST Number:</strong> {{ maxeme_company.pst_number }}</p>
+            {% endblock %}
+            {% block meta_date %}
             <p><strong>{{ isQuote ? 'Quote Date:' : 'Invoice Completed On:' }}</strong> {{ (isQuote ? 'now' : invoice.documentDate)|date('m/d/Y h:i a') }}</p>
             {% endblock %}
             {% block bill_to %}
