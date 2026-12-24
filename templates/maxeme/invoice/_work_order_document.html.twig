@@ -8,20 +8,21 @@
    pickup-address pick, the client's addresses in the client's order). #}
 {% if vehicles|default([])|length > 1 or addresses|default([])|length > 1 %}<form id="wo-switch" method="get" hidden></form>{% endif %}
 <div class="invoice-document wo-document">
-    {% include 'maxeme/invoice/_band.html.twig' with { label: 'REPAIR ORDER / 維修單', detail: maxeme_company.address ~ ' · Company Phone: ' ~ maxeme_company.phone } only %}
+    {% include 'maxeme/invoice/_band.html.twig' with { label: 'Repair Order / 維修單', detail: maxeme_company.address ~ ' · Company Phone: ' ~ maxeme_company.phone } only %}
     <div class="invoice-body">
         <table class="wo-table">
             <tr>
                 <td style="width:50%"><strong>Work Order Number:</strong> {{ doc_number(invoice, kind) }}</td>
                 <td style="width:50%"><strong>First Printed On:</strong> <span id="wo-first-printed" {{ invoice.workOrderFirstPrintedAt ? '' : 'data-unset' }}>{% if invoice.workOrderFirstPrintedAt %}{{ invoice.workOrderFirstPrintedAt|date('m/d/Y h:i a') }}{% else %}<span class="muted-line no-print">set when first printed</span>{% endif %}</span></td>
             </tr>
-            {% set technician = invoice.repairOrder and invoice.repairOrder.masterTechnician ? invoice.repairOrder.masterTechnician.name %}
+            {# MA-051: the technician's name once (first name; the full name when there is none). #}
+            {% set technician = invoice.repairOrder and invoice.repairOrder.masterTechnician ? (invoice.repairOrder.masterTechnician.firstName|trim ?: invoice.repairOrder.masterTechnician.name) %}
             {% if technician %}
                 <tr><td colspan="2" class="wo-master"><strong>Assigned Technician:</strong> {{ technician }}</td></tr>
             {% endif %}
             <tr>
                 <td>
-                    <p><strong>Bill to</strong></p>
+                    <p><strong>Bill To</strong></p>
                     <p>{{ invoice.clientFullName }}</p>
                     {% for n, phone in invoice.shownPhones %}<p>Phone {{ n }}: {{ phone|phone }}</p>{% else %}<p>Phone: <span class="wo-blank"></span></p>{% endfor %}
                     <p>Address:
@@ -50,7 +51,7 @@
             </tr>
         </table>
 
-        <div class="invoice-section-title wo-section-title">Repair Items</div>
+        {# MA-051: no "REPAIR ITEMS" title over the table: its header row says it. #}
         <table class="wo-table wo-items item-table">
             <thead><tr><th style="width:50%">Repair Items</th><th>Results</th></tr></thead>
             <tbody>

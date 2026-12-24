@@ -11,6 +11,10 @@
         {# The Chinese font is registered for normal and bold only: weight 800 fell back to Times, which
            printed "QUOTE / 報價單" as "QUOTE / ???" (QA #20). #}
         .inv-band .label { font-weight: bold; }
+        {# MA-051: dompdf adds the cell's padding to its height, so the 0.95in rows came out taller than on
+           the page and item 5 went to page 2. A very
+           long Concern or Recommendations can still need a second page. #}
+        .wo-document .wo-items tbody td { height: 0.7in; }
     </style>
 </head>
 <body>

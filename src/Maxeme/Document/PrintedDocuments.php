@@ -81,7 +81,7 @@ final class PrintedDocuments
             payment: $this->payments->summary($invoice),
             note: $invoice->getNote(),
             recommendations: $invoice->getRecommendations(),
-            masterTechnician: $invoice->getRepairOrder()?->getMasterTechnician()?->getName(),
+            masterTechnician: self::technicianName($invoice->getRepairOrder()?->getMasterTechnician()),
             repairItems: array_map(static fn (InvoiceServiceLine $line): array => ['name' => (string) $line->getName(), 'lines' => []], $invoice->getTopServiceLines()),
         );
     }
@@ -161,7 +161,7 @@ final class PrintedDocuments
             note: $repairOrder->getConcern(),
             // QA #25: the quote shows them too (the customer decides on them there).
             recommendations: in_array($kind, [DocumentKind::WorkOrder, DocumentKind::Quote], true) ? $repairOrder->getRecommendations() : null,
-            masterTechnician: $repairOrder->getMasterTechnician()?->getName(),
+            masterTechnician: self::technicianName($repairOrder->getMasterTechnician()),
             repairItems: array_map(static fn (RepairOrderJob $job): array => [
                 'name' => self::billedName($job),
                 'technician' => $job->getTechnician()?->getName(),
@@ -183,6 +183,20 @@ final class PrintedDocuments
                 'promised' => self::promised($repairOrder),
             ] : null,
         );
+    }
+
+    /**
+     * MA-051: the work order names the Assigned Technician once, by first name ("Assigned Technician:
+     * Kent", not "Kent Technician"); the full name when the account has no first name.
+     */
+    private static function technicianName(?\App\Entity\AdminUser $technician): ?string
+    {
+        if ($technician === null) {
+            return null;
+        }
+        $first = trim((string) $technician->getFirstName());
+
+        return $first !== '' ? $first : $technician->getName();
     }
 
     /** When the car was promised ready: the latest appointment (not cancelled) that has a promised time. */
