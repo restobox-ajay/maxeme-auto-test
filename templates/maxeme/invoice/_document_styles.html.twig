@@ -108,7 +108,8 @@
 .wo-document .wo-items thead th { font-size: 14.5px; font-weight: bold; background: none; }
 .wo-document .wo-items { margin-top: 14px; }
 .wo-document .wo-items td { height: 0.95in; }
-.wo-document .wo-items-tall tbody td { height: 1.06in; }
+.wo-document .wo-items-tall tbody td { height: 1.02in; }
+.wo-document .wo-items-short tbody td { height: 0.82in; }
 .wo-document .wo-recommendations { margin-top: 8px; }
 /* MA-039 / MA-048 follow-ups: no black rule under the header on any document. On the invoice and quote
    the shop's address and phone sit at the top right under the document's label, as on the old
@@ -132,3 +133,6 @@
 .invoice-print .item-table { margin-top: 14px; border-left: 0; border-right: 0; }
 .invoice-print .item-table th { background: none; }
 .invoice-print .item-table th, .invoice-print .item-table td { border-left: 0; border-right: 0; }
+/* MA-057: a little gap between the customer and vehicle lines of the work order (MA-051 had removed it all). */
+.wo-document .wo-table td > p, .wo-document .wo-table td > p:first-child { margin-bottom: 5px; }
+.wo-document .wo-table td > p:last-child { margin-bottom: 0; }
