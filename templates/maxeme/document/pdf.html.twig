@@ -15,6 +15,10 @@
            column headings stay on one line. #}
         .inv-band .site, .inv-band .contact, .invoice-table th { white-space: nowrap; }
         .sales-document .inv-band td.site { font-size: 20px; }
+        {# MA-048: the invoice's grey paper, on every page to its edges (past the page margins). #}
+        .invoice-paper { position: fixed; top: -0.8cm; left: -0.8cm; right: -0.8cm; bottom: -1.2cm; background: #f7f7f7; z-index: -1; }
+        .invoice-print { border: 0; background: transparent; }
+        .invoice-print .invoice-body { margin: 0; }
         {# MA-051: the PDF font has its own space above and below each line, so no more is added between the
            lines. The item rows use the room at the bottom of the page: tall, or shorter when a long Concern
            or Recommendations needs it (each new line counts as a full one), so five items stay on one page.
@@ -29,6 +33,7 @@
     </style>
 </head>
 <body>
+    {% if document is defined ? document.kind.value == 'invoice' : (kind is defined and kind.value == 'invoice') %}<div class="invoice-paper"></div>{% endif %}
     {% block document %}
     {% include document.kind.printedTemplate with { document: document } only %}
     {% endblock %}

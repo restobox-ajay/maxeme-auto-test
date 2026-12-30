@@ -1,12 +1,14 @@
 {# An invoice or quote as printed (a PrintedDocument): each service by its name only, its charge-through
    lines under it with their quantity and price per unit, then Subtotal, the custom fees and discounts,
-   GST and PST apart, and the Grand Total. Vars: document. #}
+   GST and PST apart, and the Grand Total. The invoice (MA-048, as on the old system's) has no section
+   titles and no Price per unit (Amount is the line's total), and once paid its date is when it was paid
+   and completed. Vars: document. #}
 {% import 'maxeme/_macros.html.twig' as mx %}
 {% set isInvoice = document.kind.value == 'invoice' %}
-<div class="invoice-document sales-document{{ isInvoice ? '' : ' quote-document' }}">
-    {% include 'maxeme/invoice/_band.html.twig' with { label: isInvoice ? 'INVOICE / 發票' : 'QUOTE / 報價單' } only %}
+<div class="invoice-document sales-document{{ isInvoice ? ' invoice-print' : ' quote-document' }}">
+    {% include 'maxeme/invoice/_band.html.twig' with { label: isInvoice ? 'Invoice' : 'QUOTE / 報價單' } only %}
     <div class="invoice-body">
-        {% embed 'maxeme/document/_header.html.twig' with { vehicle: { name: document.vehicleName, mileage: document.mileage, mileageOut: document.mileageOut, mileageUnit: document.mileageUnit, license: document.vehicleLicense, vin: document.vehicleVin } } %}
+        {% embed 'maxeme/document/_header.html.twig' with { sectionTitles: not isInvoice, vehicle: { name: document.vehicleName, mileage: document.mileage, mileageOut: document.mileageOut, mileageUnit: document.mileageUnit, license: document.vehicleLicense, vin: document.vehicleVin } } %}
             {% block meta %}
             <p><strong>{{ document.kind.title }} Number:</strong> {{ document.number }}</p>
             <p><strong>PST Number:</strong> {{ maxeme_company.pst_number }}</p>
@@ -25,7 +27,7 @@
             {% endif %}
             {% endblock %}
             {% block meta_date %}
-            <p><strong>{{ isInvoice ? 'Invoice Date' : 'Quote Date' }}:</strong> {{ document.date|date('m/d/Y h:i a') }}</p>
+            <p><strong>{{ isInvoice ? (document.payment and document.payment.paid ? 'Invoice Completed On' : 'Invoice Date') : 'Quote Date' }}:</strong> {{ document.date|date('m/d/Y h:i a') }}</p>
             {% endblock %}
             {% block bill_to %}
             <p><strong>{{ document.clientName }}</strong></p>
@@ -35,9 +37,9 @@
             {% endblock %}
         {% endembed %}
 
-        <div class="invoice-section-title">{{ document.kind.title }} Items</div>
+        {% if not isInvoice %}<div class="invoice-section-title">{{ document.kind.title }} Items</div>{% endif %}
         <table class="invoice-table item-table">
-            <thead><tr><th style="width:52%">Item</th><th class="r" style="width:12%">Qty</th><th class="r" style="width:16%">Price per unit</th><th class="r" style="width:20%">Amount</th></tr></thead>
+            <thead><tr><th style="width:{{ isInvoice ? 68 : 52 }}%">Item</th><th class="r" style="width:12%">Qty</th>{% if not isInvoice %}<th class="r" style="width:16%">Price per unit</th>{% endif %}<th class="r" style="width:20%">Amount</th></tr></thead>
             <tbody>
                 {% for row in document.rows %}
                     <tr class="item-row{{ row.chargeThrough ? ' charge-through' }}">
@@ -47,11 +49,11 @@
                                 {% else %}<br><small class="approval-mark added" style="color:#b54708">&#10010; Added after approval: awaiting approval</small>{% endif %}
                             {% endif %}</td>
                         <td class="r">{{ row.quantity }}</td>
-                        <td class="r">{{ row.unitPrice is not null ? mx.money(row.unitPrice) }}</td>
+                        {% if not isInvoice %}<td class="r">{{ row.unitPrice is not null ? mx.money(row.unitPrice) }}</td>{% endif %}
                         <td class="r">{{ mx.money(row.amount) }}</td>
                     </tr>
                 {% else %}
-                    <tr class="item-row"><td colspan="4">Nothing yet.</td></tr>
+                    <tr class="item-row"><td colspan="{{ isInvoice ? 3 : 4 }}">Nothing yet.</td></tr>
                 {% endfor %}
             </tbody>
         </table>

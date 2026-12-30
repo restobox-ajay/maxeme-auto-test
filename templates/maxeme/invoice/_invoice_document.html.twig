@@ -3,16 +3,17 @@
    parts are not billed, so not listed), then the totals. Vars: invoice, kind. #}
 {% set isQuote = kind.value == 'quote' %}
 {% import 'maxeme/_macros.html.twig' as mx %}
-<div class="invoice-document sales-document">
-    {% include 'maxeme/invoice/_band.html.twig' with { label: isQuote ? 'QUOTE / 報價單' : (kind.title|upper == 'INVOICE' ? 'INVOICE / 發票' : kind.title|upper) } only %}
+{% set payment = isQuote ? null : invoice_payment(invoice) %}
+<div class="invoice-document sales-document{{ isQuote ? ' quote-document' : ' invoice-print' }}">
+    {% include 'maxeme/invoice/_band.html.twig' with { label: isQuote ? 'QUOTE / 報價單' : (kind.title|upper == 'INVOICE' ? 'Invoice' : kind.title|upper) } only %}
     <div class="invoice-body">
-        {% embed 'maxeme/document/_header.html.twig' with { vehicle: { name: invoice.vehicleFullName, mileage: invoice.vehicleMileage, mileageUnit: invoice.vehicleMileageUnit ? invoice.vehicleMileageUnit.label, license: invoice.vehicleLicense, vin: invoice.vehicleVin } } %}
+        {% embed 'maxeme/document/_header.html.twig' with { sectionTitles: isQuote, vehicle: { name: invoice.vehicleFullName, mileage: invoice.vehicleMileage, mileageUnit: invoice.vehicleMileageUnit ? invoice.vehicleMileageUnit.label, license: invoice.vehicleLicense, vin: invoice.vehicleVin } } %}
             {% block meta %}
             <p><strong>{{ kind.title }} Number:</strong> {{ doc_number(invoice, kind) }}</p>
             <p><strong>PST Number:</strong> {{ maxeme_company.pst_number }}</p>
             {% endblock %}
             {% block meta_date %}
-            <p><strong>{{ isQuote ? 'Quote Date:' : 'Invoice Completed On:' }}</strong> {{ (isQuote ? 'now' : invoice.documentDate)|date('m/d/Y h:i a') }}</p>
+            <p><strong>{{ isQuote ? 'Quote Date:' : (payment.paid ? 'Invoice Completed On:' : 'Invoice Date:') }}</strong> {{ (isQuote ? 'now' : invoice.documentDate)|date('m/d/Y h:i a') }}</p>
             {% endblock %}
             {% block bill_to %}
             <p><strong>{{ invoice.clientFullName }}</strong></p>
@@ -21,7 +22,7 @@
             {% endblock %}
         {% endembed %}
 
-        <div class="invoice-section-title">{{ kind.title }} Items</div>
+        {% if isQuote %}<div class="invoice-section-title">{{ kind.title }} Items</div>{% endif %}
         <table class="invoice-table item-table">
             <thead><tr><th style="width:64%">Item</th><th class="r" style="width:16%">Quantity</th><th class="r" style="width:20%">Price</th></tr></thead>
             <tbody>
@@ -45,7 +46,7 @@
                 <td class="footer-totals">
                     {% set printedCharges = [] %}
                     {% for charge in invoice.charges %}{% set printedCharges = printedCharges|merge([{ label: charge.label, amount: (charge.signedCents / 100)|number_format(2, '.', '') }]) %}{% endfor %}
-                    {% include 'maxeme/document/_totals.html.twig' with { items: invoice.linesTotal, discount: invoice.discountAmount, charges: printedCharges, subtotal: invoice.subtotal, gstRate: invoice.gstRate, gst: invoice.gstAmount, pstRate: invoice.pstRate, pst: invoice.pstAmount, total: invoice.totalPrice, totalLabel: 'Total', payment: isQuote ? null : invoice_payment(invoice) } only %}
+                    {% include 'maxeme/document/_totals.html.twig' with { items: invoice.linesTotal, discount: invoice.discountAmount, charges: printedCharges, subtotal: invoice.subtotal, gstRate: invoice.gstRate, gst: invoice.gstAmount, pstRate: invoice.pstRate, pst: invoice.pstAmount, total: invoice.totalPrice, totalLabel: 'Total', payment: payment } only %}
                 </td>
             </tr>
         </table>

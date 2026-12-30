@@ -119,3 +119,16 @@
 .inv-band .contact { font-size: 13px; font-weight: normal; line-height: 1.35; }
 .inv-meta-col { width: 50%; }
 .inv-meta-col.inv-meta-date { text-align: right; }
+/* MA-048 (second screenshot): the invoice as the old system printed it (invoice_builder_print.css): a
+   light grey page, on it one white card from the invoice number to the last line, so the company header
+   above and the blank space below are shaded. No box around the number / PST / date, no section titles,
+   no shading on the item header; the items keep their horizontal lines only. */
+.invoice-print { background: #f7f7f7; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.invoice-print .inv-band { background: transparent; padding: 14px 22px 8px; }
+.invoice-print .inv-band .label { letter-spacing: 0.02em; }
+.invoice-print .invoice-body { background: #ffffff; border: 1px solid {{ c.line }}; border-radius: 10px; margin: 0 10px 60px; padding: 10px 12px 14px; }
+.invoice-print .inv-meta-table { border: 0; }
+.invoice-print .inv-meta-col { border: 0; padding: 0 10px 8px; }
+.invoice-print .item-table { margin-top: 14px; border-left: 0; border-right: 0; }
+.invoice-print .item-table th { background: none; }
+.invoice-print .item-table th, .invoice-print .item-table td { border-left: 0; border-right: 0; }

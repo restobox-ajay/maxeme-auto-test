@@ -7,6 +7,13 @@
 {% block head_extra %}
     <style>
         {% include 'maxeme/invoice/_document_styles.html.twig' only %}
+        {% if kind.value == 'invoice' %}
+        {# MA-048: the paper around the invoice's white card is shaded to the end of the last page. #}
+        @media print {
+            html, body, body .app-shell, body .content-frame, body #main-content, body .invoice-page-container { background: #f7f7f7 !important; }
+            .invoice-print .invoice-body { margin-bottom: 0; }
+        }
+        {% endif %}
     </style>
 {% endblock %}
 {% block admin_body %}
