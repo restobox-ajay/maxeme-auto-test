@@ -5,7 +5,7 @@
 {% import 'maxeme/_macros.html.twig' as mx %}
 {% set payment = isQuote ? null : invoice_payment(invoice) %}
 <div class="invoice-document sales-document{{ isQuote ? ' quote-document' : ' invoice-print' }}">
-    {% include 'maxeme/invoice/_band.html.twig' with { label: isQuote ? 'QUOTE / 報價單' : (kind.title|upper == 'INVOICE' ? 'Invoice' : kind.title|upper) } only %}
+    {% include 'maxeme/invoice/_band.html.twig' with { label: isQuote ? 'QUOTE / 報價單' : (kind.title|upper == 'INVOICE' ? 'Invoice / 發票' : kind.title|upper) } only %}
     <div class="invoice-body">
         {% embed 'maxeme/document/_header.html.twig' with { sectionTitles: isQuote, vehicle: { name: invoice.vehicleFullName, mileage: invoice.vehicleMileage, mileageUnit: invoice.vehicleMileageUnit ? invoice.vehicleMileageUnit.label, license: invoice.vehicleLicense, vin: invoice.vehicleVin } } %}
             {% block meta %}
