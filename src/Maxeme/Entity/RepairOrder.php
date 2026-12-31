@@ -376,7 +376,7 @@ class RepairOrder implements HasNotes
 
     /**
      * Paid, so locked (mockup ee7a843): an Invoiced repair order and its appointments are read-only
-     * except notes, until its paid invoice is marked unpaid or cancelled (a refund).
+     * (its notes too, except for a Super Admin, MA-063), until its paid invoice is marked unpaid or cancelled (a refund).
      */
     public function isLocked(): bool
     {

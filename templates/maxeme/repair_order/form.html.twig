@@ -33,9 +33,9 @@
     {# P3: no Repair Order | Invoices sub-tabs (mockup); the invoices list is under Invoice ▾. #}
     {% set locked = repairOrder.id and repairOrder.locked %}
     {% if locked %}
-        {# Paid, so locked (mockup ee7a843): read-only except notes. #}
+        {# Paid, so locked (mockup ee7a843), its notes too except for a Super Admin (MA-063). #}
         <div class="mx-alert mx-alert-info" id="ro-locked" role="status"><div><strong>&#128274; Paid and locked.</strong>
-            <p class="muted-line">This repair order and its appointments are read-only (notes can still be added). To change them, mark the invoice unpaid or cancelled first, for example for a refund.</p>
+            <p class="muted-line">This repair order and its appointments are read-only ({{ is_granted('ROLE_SUPER_ADMIN') ? 'as a Super Admin you can still add and change notes' : 'only a Super Admin can add or change notes' }}). To change them, mark the invoice unpaid or cancelled first, for example for a refund.</p>
             {# QA #35: whether the car has left, recordable after payment. #}
             <p id="ro-picked-up">{% if repairOrder.pickedUp %}<strong>Car picked up.</strong>{% else %}<strong>Car still here.</strong>{% endif %}</p></div>
             {% if not repairOrder.pickedUp and is_granted('/work-order/edit') %}
@@ -267,7 +267,7 @@
                 updateUrl: path('maxeme_repair_order_note_update', { id: repairOrder.id }),
                 deleteRoute: 'maxeme_repair_order_note_delete',
                 routeParams: { id: repairOrder.id },
-                canEdit: is_granted('/work-order/edit'),
+                canEdit: is_granted('/work-order/edit') and (not locked or is_granted('ROLE_SUPER_ADMIN')),
             } only %}
 
             <section class="table-card no-paginate" id="ro-history">
