@@ -28,7 +28,7 @@ Confirm that a shop Admin shouldn't reach Settings. · 6323129, e873e2a, cbe62f1
 Accepted. The spec lists "Promised" on the RO header but also pairs each appointment with its own promise (§7 Appt 1/Promised 1…). Stored as `Appointment::$promisedAt`, with no header field.
 
 ## ADR-006 RO appointments are edited inline
-Accepted. Current appointments on the RO are edited inline rather than through an [Edit] button. Check-in shows only while the status is `new`; past rows are read-only.
+Accepted. Current appointments on the RO are edited inline rather than through an [Edit] button. Check-in shows only while the status is `new`. Past appointments stay editable (MA-058/060/062): staff must be able to correct an imported or stale one; only a paid (locked) repair order is read-only.
 
 ## ADR-007 Appointment status value `complete`
 Accepted. The stored value stays the legacy `complete` (labelled "Completed") so imported appointments need no rewrite. The other five values match the spec.

@@ -10,8 +10,8 @@ use Symfony\Component\Validator\Constraints as Assert;
 /**
  * One appointment row on the repair order page (appointments[n][id|start|duration|promised]), times
  * in shop time as a datetime-local input posts them ("2026-09-24T15:00"), the duration in hours
- * (mockup 2371126: a new appointment lasts two hours). Past appointments are not posted: they are
- * shown, not edited.
+ * (mockup 2371126: a new appointment lasts two hours). Past appointments are posted
+ * and edited like any other.
  */
 final class RepairOrderAppointmentData
 {

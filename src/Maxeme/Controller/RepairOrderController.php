@@ -244,9 +244,6 @@ final class RepairOrderController extends AbstractMaxemeController
     public function deleteAppointment(#[MapEntity] RepairOrder $repairOrder, int $appointmentId, AppointmentService $appointments): JsonResponse
     {
         $appointment = $this->appointmentOf($repairOrder, $appointmentId);
-        if ($appointment->isPast()) {
-            return $this->json(['message' => 'A past appointment cannot be deleted.'], Response::HTTP_CONFLICT);
-        }
         try {
             $appointments->delete($appointment, keepRepairOrder: true);
         } catch (\DomainException $exception) {
@@ -402,7 +399,7 @@ final class RepairOrderController extends AbstractMaxemeController
     }
 
     /**
-     * The Appointments section: past ones shown as they were, upcoming ones editable (as posted, when a
+     * The Appointments section: every one editable, past ones included (as posted, when a
      * save was refused), each numbered in time order.
      *
      * @return list<array{appointment: ?Appointment, data: ?RepairOrderAppointmentData}>
@@ -417,10 +414,6 @@ final class RepairOrderController extends AbstractMaxemeController
             }
         }
         foreach ($repairOrder->getAppointments() as $appointment) {
-            if ($appointment->isPast()) {
-                $rows[] = ['appointment' => $appointment, 'data' => null];
-                continue;
-            }
             $data = $postedById[(string) $appointment->getId()] ?? null;
             if ($data === null) {
                 $data = new RepairOrderAppointmentData();

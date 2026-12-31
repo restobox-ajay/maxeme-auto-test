@@ -543,8 +543,7 @@ final class RepairOrderWriter
     }
 
     /**
-     * Appointments need the vehicle, belong to the repair order's customer, and only upcoming ones
-     * change; past ones are not posted.
+     * Appointments need the vehicle and belong to the repair order's customer; past ones can be edited too.
      *
      * @param list<RepairOrderAppointmentData> $rows
      *
@@ -564,8 +563,8 @@ final class RepairOrderWriter
             foreach (FieldErrors::from($this->validator->validate($row)) as $property => $message) {
                 $errors[sprintf('appointments.%d.%s', $n, $property)] = sprintf('Appointment %d: %s', $n + 1, $message);
             }
-            if ($row->id !== null && $this->appointment($repairOrder, $row)?->isPast() !== false) {
-                $errors[sprintf('appointments.%d.start', $n)] = sprintf('Appointment %d: a past appointment cannot be changed.', $n + 1);
+            if ($row->id !== null && $this->appointment($repairOrder, $row) === null) {
+                $errors[sprintf('appointments.%d.start', $n)] = sprintf('Appointment %d: it is not on this repair order.', $n + 1);
             }
             if ($vehicle === null) {
                 $errors[sprintf('appointments.%d.start', $n)] = sprintf('Appointment %d: choose the vehicle before booking an appointment.', $n + 1);
@@ -612,7 +611,7 @@ final class RepairOrderWriter
             $existing = $row->id !== null ? $this->appointment($repairOrder, $row) : null;
             $moved = $existing === null || $existing->getStartTime()->getTimestamp() !== $start->getTimestamp();
             if ($moved && $start < $now->modify('-15 minutes')) {
-                $errors[$key] = sprintf('Appointment %d: %s is in the past. Check the date (a past appointment cannot be changed or deleted afterwards).', $n + 1, $this->schedule->toLocal($start)->format('m/d/Y g:i A'));
+                $errors[$key] = sprintf('Appointment %d: %s is in the past. Check the date (check the year).', $n + 1, $this->schedule->toLocal($start)->format('m/d/Y g:i A'));
             } elseif (isset($starts[$start->getTimestamp()])) {
                 $errors[$key] = sprintf('Appointment %d: this repair order already has an appointment at %s.', $n + 1, $this->schedule->toLocal($start)->format('m/d/Y g:i A'));
             }
@@ -634,7 +633,7 @@ final class RepairOrderWriter
         }
         // The repair order's upcoming appointments follow it to another of the customer's vehicles.
         foreach ($repairOrder->getAppointments() as $appointment) {
-            if (!$appointment->isPast() && $appointment->getVehicle() !== $vehicle) {
+            if ($appointment->getVehicle() !== $vehicle) {
                 $appointment->changeVehicle($vehicle);
             }
         }
