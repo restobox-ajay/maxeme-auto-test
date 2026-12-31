@@ -19,6 +19,7 @@ use App\Maxeme\Enum\RepairOrderStatus;
 use App\Maxeme\Enum\ServiceLineType;
 use App\Maxeme\Enum\ServiceReminderQueueStatus;
 use App\Maxeme\Enum\WorkStatus;
+use App\Service\AppSettings;
 use App\Validation\StrictDate;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -323,7 +324,7 @@ final class HistorySentence
         }
         $moment = StrictDate::parseLoose($value, [], new \DateTimeZone('UTC'));
 
-        return $moment?->setTimezone(new \DateTimeZone($this->timezone))->format('m/d/Y g:i A');
+        return $moment?->setTimezone(AppSettings::withBcPermanentTime(new \DateTimeZone($this->timezone)))->format('m/d/Y g:i A');
     }
 
     /** "RepairOrderJob#12" → that record's name now, or null when it is gone or has none. */
@@ -357,7 +358,7 @@ final class HistorySentence
         $record = $this->current($log);
 
         return $record !== null && method_exists($record, 'getStartTime') && $record->getStartTime() instanceof \DateTimeInterface
-            ? \DateTimeImmutable::createFromInterface($record->getStartTime())->setTimezone(new \DateTimeZone($this->timezone))->format('m/d/Y g:i A')
+            ? \DateTimeImmutable::createFromInterface($record->getStartTime())->setTimezone(AppSettings::withBcPermanentTime(new \DateTimeZone($this->timezone)))->format('m/d/Y g:i A')
             : null;
     }
 
