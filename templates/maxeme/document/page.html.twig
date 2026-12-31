@@ -13,10 +13,13 @@
     <style>
         {% include 'maxeme/invoice/_document_styles.html.twig' only %}
         {% if document.kind.value == 'invoice' %}
-        {# MA-048: the paper around the invoice's white card is shaded to the end of the last page. #}
+        {# MA-048: the paper around the invoice's white part is shaded to the end of the last page. #}
         @media print {
             html, body, body .app-shell, body .content-frame, body #main-content, body .invoice-page-container { background: #f7f7f7 !important; }
-            .invoice-print .invoice-body { margin-bottom: 0; }
+            {# MA-059: the white part reaches both edges of the paper; the text keeps its 0.4in from them. #}
+            .invoice-document.invoice-print { padding: 0.3in 0 !important; }
+            .invoice-print .inv-band { padding: 0.1in 0.4in 8px; }
+            .invoice-print .invoice-body { margin-bottom: 0; padding: 12px 0.4in 16px; }
         }
         {% endif %}
     </style>

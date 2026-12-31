@@ -203,8 +203,11 @@ final class AppSettings
      * (Yukon: UTC−7 all year since 2020) — the same offset from 8 March 2026 on. Older dates shown in
      * the winters of 2020–2026 then read an hour later than they were; current work is right. Once
      * the database knows the BC rule (Vancouver at UTC−7 in December), Vancouver is used as is.
+     *
+     * Public for code that reads or shows shop times without the setting (the legacy import, the
+     * history sentences): it must follow the same rule, or its times are an hour off the screens'.
      */
-    private static function withBcPermanentTime(\DateTimeZone $zone): \DateTimeZone
+    public static function withBcPermanentTime(\DateTimeZone $zone): \DateTimeZone
     {
         if ($zone->getName() !== 'America/Vancouver') {
             return $zone;

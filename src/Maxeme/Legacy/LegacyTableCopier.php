@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Maxeme\Legacy;
 
+use App\Service\AppSettings;
 use App\Validation\StrictDate;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\Platforms\AbstractMySQLPlatform;
@@ -31,7 +32,8 @@ final class LegacyTableCopier
         #[Autowire(param: 'maxeme.timezone')]
         string $legacyTimezone,
     ) {
-        $this->legacyZone = new \DateTimeZone($legacyTimezone);
+        // The zone rule the screens use: 10:00 in the old app must show as 10:00 here.
+        $this->legacyZone = AppSettings::withBcPermanentTime(new \DateTimeZone($legacyTimezone));
     }
 
     /**

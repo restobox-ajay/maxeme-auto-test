@@ -41,8 +41,8 @@ final class ScheduleCalendar
     }
 
     /**
-     * One event: "[status] vehicle", the customer, the phone and the description (the repair order's
-     * short description, else the appointment's note) on lines of their own; coloured by its
+     * One event: "[status] vehicle", the customer, the phone and the description (the
+     * appointment's note, as the old system showed it, MA-061; else the repair order's short description) on lines of their own; coloured by its
      * service (or its own colour), else by its status.
      *
      * @return array<string, mixed>
@@ -53,7 +53,7 @@ final class ScheduleCalendar
         $id = ['id' => $appointment->getId()];
         $repairOrder = $appointment->getRepairOrder();
         $type = $appointment->getType();
-        $description = $repairOrder?->getName() ?: $appointment->getNote();
+        $description = $appointment->getNote() ?: $repairOrder?->getName();
         $lines = [
             // "[New] 2011 TOYOTA CAMRY"; a direct booking says what it is for: "[New · Bodywork] …".
             sprintf('[%s%s] %s', $appointment->getStatus()->label(), $type->hasRepairOrder() ? '' : ' · ' . $type->label(), $appointment->getVehicle()?->getFullName() ?? '(no vehicle)'),
