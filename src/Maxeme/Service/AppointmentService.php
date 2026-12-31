@@ -225,6 +225,10 @@ final class AppointmentService
         if ($appointment->getStatus() === AppointmentStatus::Complete) {
             throw new \DomainException('A completed appointment cannot be deleted.');
         }
+        // From the repair order's page a past appointment can be deleted, but never its bill with it.
+        if ($keepRepairOrder && $appointment->isPast() && $this->invoices->existsFor($appointment)) {
+            throw new \DomainException('This past appointment has an invoice, which would be deleted with it, so it cannot be deleted here.');
+        }
         $repairOrder = $appointment->getRepairOrder();
         $dropRepairOrder = !$keepRepairOrder && $repairOrder !== null && $this->isEmptyShell($repairOrder, $appointment);
         $this->invoices->deleteFor($appointment);

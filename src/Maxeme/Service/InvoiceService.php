@@ -107,6 +107,11 @@ final class InvoiceService
         $this->entityManager->flush();
     }
 
+    public function existsFor(Appointment $appointment): bool
+    {
+        return $this->invoices->findOneByAppointment($appointment) !== null;
+    }
+
     /** Deleting an appointment deletes its invoice (legacy orphanRemoval). */
     public function deleteFor(Appointment $appointment): void
     {
