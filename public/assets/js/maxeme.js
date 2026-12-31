@@ -148,8 +148,8 @@
 
     /*
      * Click-to-edit cells (the Services list): <tr data-inline-url> holds <td data-inline-field="name">.
-     * Enter POSTs { field, value, _token } and shows the JSON { value } it answers; Esc or leaving
-     * the cell cancels. data-inline-options='{"value":"Label"}' edits the cell with a select, and
+     * Enter or leaving the cell POSTs { field, value, _token } and shows the JSON { value } it answers
+     * (MA-064: leaving it used to drop the change without a word); Esc, or no change, cancels. data-inline-options='{"value":"Label"}' edits the cell with a select, and
      * data-inline-value is the value it starts from when the text shown is not (the select's key,
      * a price without its thousands separators); the answer's { raw } replaces it.
      */
@@ -177,6 +177,8 @@
         $input.trigger('focus');
 
         function save() {
+            if ($input.prop('disabled')) { return; }
+            if (String($input.val()).trim() === initial) { closeInline($cell, original); return; }
             $input.prop('disabled', true);
             $.post($cell.closest('tr').data('inline-url'), {
                 field: $cell.data('inline-field'),
@@ -194,12 +196,11 @@
 
         $input.on('keydown', function (event) {
             if (event.key === 'Enter') { event.preventDefault(); save(); }
-            if (event.key === 'Escape') { closeInline($cell, original); }
+            // Its blur (the field goes away) must not save.
+            if (event.key === 'Escape') { $input.off('blur'); closeInline($cell, original); }
         });
         if (options) { $input.on('change', save); }
-        $input.on('blur', function () {
-            if (!$input.prop('disabled')) { closeInline($cell, original); }
-        });
+        $input.on('blur', save);
     });
 
     /* Email PDF modals (legacy validation): required, and every comma-separated entry an address. */
