@@ -631,9 +631,10 @@ final class RepairOrderWriter
         if ($vehicle === null) {
             return;
         }
-        // The repair order's upcoming appointments follow it to another of the customer's vehicles.
+        // The repair order's upcoming appointments follow it to another of the customer's vehicles;
+        // past ones keep the vehicle that was booked.
         foreach ($repairOrder->getAppointments() as $appointment) {
-            if ($appointment->getVehicle() !== $vehicle) {
+            if (!$appointment->isPast() && $appointment->getVehicle() !== $vehicle) {
                 $appointment->changeVehicle($vehicle);
             }
         }
