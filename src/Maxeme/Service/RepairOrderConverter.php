@@ -18,7 +18,8 @@ use Doctrine\DBAL\Connection;
  * Turns the work recorded before repair orders existed into repair orders, so every visit has one:
  *
  *  - each invoice (and the appointment it was made from) becomes a repair order of the same
- *    customer, vehicle, mileage and tax rates, Invoiced when paid and Completed otherwise; its
+ *    customer, vehicle, mileage and tax rates, Invoiced when paid, In Progress while its
+ *    appointment still is (MA-058), and Completed otherwise; its
  *    service lines become services (a quantity above 1 is kept in the name, "× 2", as a service has
  *    no quantity), a service's parts become its part lines, a part billed on its own becomes a
  *    service with that part as its line, and its discount a custom discount;
@@ -53,7 +54,7 @@ final class RepairOrderConverter
 
     private function convertInvoices(): int
     {
-        $invoices = $this->connection->fetchAllAssociative('SELECT * FROM maxeme_invoice WHERE repair_order_id IS NULL ORDER BY id');
+        $invoices = $this->connection->fetchAllAssociative('SELECT i.*, a.status AS appointment_status FROM maxeme_invoice i LEFT JOIN maxeme_appointment a ON a.id = i.appointment_id WHERE i.repair_order_id IS NULL ORDER BY i.id');
         if ($invoices === []) {
             return 0;
         }
@@ -101,7 +102,11 @@ final class RepairOrderConverter
             $this->connection->insert('maxeme_repair_order', [
                 'client_id' => $invoice['client_id'],
                 'vehicle_id' => $invoice['vehicle_id'],
-                'status' => ($invoice['status'] === InvoiceStatus::Paid->value ? RepairOrderStatus::Invoiced : RepairOrderStatus::Completed)->value,
+                'status' => (match (true) {
+                    $invoice['status'] === InvoiceStatus::Paid->value => RepairOrderStatus::Invoiced,
+                    $invoice['appointment_status'] === AppointmentStatus::InProgress->value => RepairOrderStatus::InProgress,
+                    default => RepairOrderStatus::Completed,
+                })->value,
                 'mileage' => $invoice['vehicle_mileage'] !== null ? mb_substr((string) $invoice['vehicle_mileage'], 0, 20) : null,
                 'name' => $jobs !== [] ? mb_substr(implode(', ', array_column($jobs, 'name')), 0, 255) : null,
                 'concern' => $invoice['note'],
